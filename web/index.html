@@ -91,7 +91,6 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <div class="g2"><div><label for="s_avb">Avb con by (default)</label><input id="s_avb"></div><div><label for="s_rate">Rate con by (default)</label><input id="s_rate"></div></div>
   <div class="g2"><div><label for="s_fh">File handler (default)</label><input id="s_fh"></div><div><label for="s_res">Reservation (default)</label><input id="s_res"></div></div>
   <label for="s_pay">Payment inquiries contacts (one per line)</label><textarea id="s_pay" rows="3"></textarea>
-  <label for="s_dpay">Default payment terms</label><input id="s_dpay">
   <label for="s_dinstr">Default other instructions (one per line)</label><textarea id="s_dinstr" rows="4"></textarea>
   <label for="s_foot">Footer line</label><input id="s_foot">
   <label>Backup</label><div class="row" style="margin-top:0"><button id="bexp" type="button">Export backup</button><button id="bimp" type="button">Import backup</button><input id="impf" type="file" accept=".json,application/json" class="hide"></div><div id="bmsg" style="font-size:13px;color:var(--mu);margin-top:6px">Import also reads backups from the offline version. Bookings already here are never replaced; settings in the file are.</div>
@@ -115,7 +114,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <div class="g2"><div><label for="f_avb">Avb con by</label><input id="f_avb"></div><div><label for="f_rate">Rate con by</label><input id="f_rate"></div></div>
   <div class="g2"><div><label for="f_fh">File handler</label><input id="f_fh" placeholder="Name - contact"></div><div><label for="f_rs">Reservation</label><input id="f_rs" placeholder="Name - contact"></div></div>
   <label for="f_am">Amendment remarks</label><textarea id="f_am" rows="2"></textarea>
-  <label for="f_pt">Payment terms</label><input id="f_pt">
+  <label for="f_pt">Payment terms (the same on every voucher)</label><input id="f_pt" readonly>
   <label for="f_oi">Other instructions (one per line)</label><textarea id="f_oi" rows="4"></textarea>
   <div id="clash"></div>
   <div class="row"><button class="p" id="fsave">Save &amp; create voucher</button><button id="fcancel">Cancel</button></div>
