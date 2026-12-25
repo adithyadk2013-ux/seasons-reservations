@@ -1,4 +1,4 @@
-/* The printed voucher, taken unchanged from Reservation-Voucher-System-Offline.html.
+/* The printed voucher, taken from Reservation-Voucher-System-Offline.html, plus the amendment number in the title.
    The company settings are passed in instead of being a global. */
 window.V=(function(){
 var VCSS='.v{background:#fff;color:#111;font:13px/1.4 Cambria,Georgia,serif;padding:18px;border:1px solid #ccc}'
@@ -22,12 +22,13 @@ function cnt(n){n=Number(n)||0;return n>0?String(n).padStart(2,'0'):'-'}
 function today(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function vno(b){return b.voucherNo||b.ref||''}
 function kv(k,v){return '<div class="kv"><b>'+k+'</b><span>'+esc(v)+'</span></div>'}
+function type(b){var t=String(b.type||'New Booking');return t==='Amendment'&&b.amendNo?t+' '+b.amendNo:t}
 function voucherHTML(b,S){
  var rooms=(b.rooms||[]).map(function(r){return '<tr><td>'+esc(r.type)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.basis)+'</td><td>'+esc(r.cur)+'</td><td>'+esc(r.rate)+'</td></tr>'}).join('');
  var instr=String(b.otherInstr||'').split('\n').filter(function(x){return x.trim()}).map(function(x){return '• '+esc(x.trim())}).join('<br>');
  var sg=[['Avb Con By',b.avbBy||S.avb],['Rate Con By',b.rateBy||S.rate],['File Handler',b.fileHandler||S.fh],['Reservation',b.reservation||S.res]].map(function(x){return kv(x[0],x[1])}).join('');
  return '<div class="v"><div class="hd"><div class="co"><b>'+esc(S.name)+'</b>'+esc(S.addr)+'<br>Tel : '+esc(S.tel)+'<br>Email : '+esc(S.email)+'<br>Web : '+esc(S.web)+'</div><div class="logo">'+esc(S.logo)+'</div></div>'
- +'<div class="ttl">RESERVATION VOUCHER &nbsp;&nbsp;–&nbsp;&nbsp; '+esc(String(b.type||'New Booking').toUpperCase())+'</div>'
+ +'<div class="ttl">RESERVATION VOUCHER &nbsp;&nbsp;–&nbsp;&nbsp; '+esc(type(b).toUpperCase())+'</div>'
  +'<div class="hn"><b>Hotel Name</b><span>'+esc(b.hotel)+'</span></div>'
  +'<div class="info"><div>'+kv('Tour No',b.tourNo)+kv('Guest Name',b.guest)+kv('Nationality',b.nationality)+kv('Check In Date',fd(b.checkin))+kv('No of Nights',b.nights)+'</div>'
  +'<div>'+kv('Date',fd(b.date))+kv('Voucher No',vno(b))+kv('Adults',cnt(b.adults))+kv('Children',cnt(b.children))+kv('Infants',cnt(b.infants))+'</div></div>'
@@ -39,5 +40,5 @@ function voucherHTML(b,S){
  +'<div class="pt"><div class="r"><b>Payments Terms</b><div><b>'+esc(b.payTerms)+'</b></div></div><div class="r"><b style="color:#444;font-weight:400">Other Instructions</b><div>'+instr+'</div></div></div>'
  +'<div class="ft">'+esc(S.foot)+'</div></div>';
 }
-return {css:VCSS,esc:esc,fd:fd,today:today,vno:vno,html:voucherHTML};
+return {css:VCSS,esc:esc,fd:fd,today:today,vno:vno,type:type,html:voucherHTML};
 })();

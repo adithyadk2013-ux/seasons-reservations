@@ -95,6 +95,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
  <div class="card hide" id="fw">
   <h2 id="ft">RESERVATION VOUCHER - New Booking</h2>
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
+  <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><select id="f_amno"><option value="">Choose the number...</option></select></div>
   <label for="f_hotel">Hotel name</label><input id="f_hotel" list="hotels" autocomplete="off"><datalist id="hotels"></datalist>
   <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno">Voucher no (auto if empty)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
