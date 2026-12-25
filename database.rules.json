@@ -67,6 +67,25 @@
             ".validate": "newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 4000)"
           }
         }
+      },
+      "hotels": {
+        ".read": "auth != null && auth.token.email_verified === true && root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()",
+        "$id": {
+          ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'editor') : auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host')",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

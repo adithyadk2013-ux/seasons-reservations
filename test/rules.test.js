@@ -39,7 +39,7 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
     await no(who.viewer, 'PUT', M + key('view@x.com'), { role: 'editor', name: 'V' });
   });
   await t.test('members see everything, others nothing', async () => {
-    for (const at of ['bookings', 'settings', 'members', 'counter']) {
+    for (const at of ['bookings', 'settings', 'members', 'counter', 'hotels']) {
       for (const w of ['owner', 'host', 'editor', 'viewer']) await yes(who[w], 'GET', R + at);
       for (const w of ['stranger', 'guest']) await no(who[w], 'GET', R + at);
       await no(token('view@x.com', false), 'GET', R + at);
@@ -71,6 +71,17 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
     await no(who.viewer, 'PUT', R + 'counter', 1001);
     await yes(who.editor, 'PUT', R + 'counter', 1001);
     await no(who.editor, 'PUT', R + 'counter', 1000);
+  });
+  await t.test('hotels: editors add and change, hosts delete', async () => {
+    const H = R + 'hotels/h1';
+    await no(who.viewer, 'PUT', H, { name: 'Sea' });
+    await no(who.stranger, 'PUT', H, { name: 'Sea' });
+    await no(who.editor, 'PUT', H, { name: '' });
+    await no(who.editor, 'PUT', H, { name: 'Sea', extra: 1 });
+    await yes(who.editor, 'PUT', H, { name: 'Sea', phone: '1', email: '' });
+    await yes(who.editor, 'PUT', H, { name: 'Sea View' });
+    await no(who.editor, 'DELETE', H);
+    await yes(who.host, 'DELETE', H);
   });
   await t.test('a removed person loses access', async () => {
     await yes(who.host, 'DELETE', M + key('ed.it@x.com'));

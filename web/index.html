@@ -28,7 +28,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .b{padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}.b:first-of-type{border-top:0}.b small{color:var(--mu)}
 .hide{display:none!important}.vs{overflow-x:auto}.vs .v{min-width:660px}
-.top{flex-wrap:wrap}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.top{flex-wrap:wrap}.top>div{display:flex;flex-wrap:wrap;gap:6px}.pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.ho{padding:10px 0;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}.ho small{color:var(--mu)}.ho .row{margin:0}.ho button{padding:6px 11px}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
 #net{background:#f4b93a;color:#2b1d00;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:14px}
@@ -50,7 +50,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 </head>
 <body>
 <div class="wrap">
- <div class="top"><h1 id="co">Reservations</h1><div><button id="brep" class="hide">Reports</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
+ <div class="top"><h1 id="co">Reservations</h1><div><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
 
  <div class="who hide" id="who"></div>
  <div id="net" class="hide" role="status">No internet connection. You can read, but saving has to wait.</div>
@@ -59,10 +59,12 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 
  <div class="card hide" id="pw"></div>
 
+ <div class="card hide" id="hw"></div>
+
  <div class="card hide" id="rw">
   <h2>Hotel bookings report</h2>
   <div class="noprint">
-   <label for="r_hotel">Hotel name</label><input id="r_hotel" list="hotels" autocomplete="off" placeholder="All hotels - type or choose a name">
+   <label for="r_hotel">Hotel name</label><select id="r_hotel"></select>
    <div class="g2"><div><label for="r_from">From date</label><input id="r_from" type="date"></div><div><label for="r_to">To date</label><input id="r_to" type="date"></div></div>
    <div class="m">Fill both dates for a period, or only one for that single day.</div>
    <details id="r_more"><summary>More options</summary>
@@ -95,8 +97,8 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
  <div class="card hide" id="fw">
   <h2 id="ft">RESERVATION VOUCHER - New Booking</h2>
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
-  <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><select id="f_amno"><option value="">Choose the number...</option></select></div>
-  <label for="f_hotel">Hotel name</label><input id="f_hotel" list="hotels" autocomplete="off"><datalist id="hotels"></datalist>
+  <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><input id="f_amno" type="number" min="1" max="999" step="1" inputmode="numeric"><div class="m" id="amhint"></div></div>
+  <label for="f_hotel">Hotel name</label><div class="pick"><select id="f_hotel"></select><button type="button" id="hadd">+ Add hotel</button></div><div id="hnew" class="note hide"><label for="hn_name" style="margin-top:0">New hotel name</label><input id="hn_name" maxlength="200"><div class="row"><button type="button" class="p" id="hn_ok">Add to list</button><button type="button" id="hn_no">Cancel</button></div><div class="m err" id="hn_msg" role="alert"></div></div>
   <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno">Voucher no (auto if empty)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
   <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
