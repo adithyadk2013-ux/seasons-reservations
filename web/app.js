@@ -366,6 +366,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     return Object.keys(up).length;
   }
   let hEdit = null;
+  const openH = new Set();
   const val = (i) => ($(i) ? $(i).value : '');
   const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
   function drawPersons(g, list) {
@@ -379,7 +380,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address]].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
     Object.keys(GROUPS).forEach((g) => drawPersons(g, persons(h, g)));
   }
-  $('bhot').onclick = () => { if (leaveForm()) { hEdit = null; $('hw').textContent = $('tw').textContent = ''; show('hw'); drawHotels(); } };
+  $('home').onclick = () => { if (role && bookings && leaveForm()) { hEdit = editing = null; sEdit = {}; backTo = 'lw'; show('lw'); scrollTo(0, 0); } };
+  $('bhot').onclick = () => { if (leaveForm()) { hEdit = null; openH.clear(); $('hw').textContent = $('tw').textContent = ''; show('hw'); drawHotels(); } };
   function drawHotels() {
     const keep = $('h_name') ? readHotel() : {}, was = document.activeElement, focus = was && was.id, caret = was && was.selectionStart;
     /* The details were off when this hotel was opened, and have just been switched on. */
@@ -390,7 +392,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
 ${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
 ${used ? `<div class="m">A new name is also changed on ${many(used, 'booking')} for this hotel.</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
 ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in bookings ${more.length === 1 ? 'is' : 'are'} not in this list: ${more.slice(0, 5).map(esc).join(', ')}${more.length > 5 ? '...' : ''}<div class="row"><button type="button" id="h_all">Add ${more.length === 1 ? 'it' : 'them all'}</button></div></div>` : ''}
-<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div><strong>${esc(h.name)}</strong><br><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), many(count(h.name), 'booking')].filter(Boolean).map(esc).join('<br>')}</small></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
+<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), many(count(h.name), 'booking')].filter(Boolean).map(esc).join('<br>')}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
     if ($('hf')) fillHotel(keep);
     if (focus && $(focus)) { $(focus).focus(); if (typeof caret === 'number') $(focus).setSelectionRange(caret, caret); }
     Object.keys(GROUPS).forEach((g) => { if ($('h_add_' + g)) $('h_add_' + g).onclick = () => { const l = readHotel()[g]; drawPersons(g, [...l, {}]); $(g + l.length + 'name').focus(); }; });
@@ -425,6 +427,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
         tell(hotelWhy(x), true);
       }
     };
+    $('hw').querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => { const on = !openH.has(b.dataset.o); if (on) openH.add(b.dataset.o); else openH.delete(b.dataset.o); b.setAttribute('aria-expanded', on); b.nextElementSibling.classList.toggle('hide', !on); }; });
     $('hw').querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => load(find(b.dataset.e)); });
     $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; blank(); show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
     $('hw').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => {
