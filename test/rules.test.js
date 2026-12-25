@@ -79,7 +79,14 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
     await no(who.editor, 'PUT', H, { name: '' });
     await no(who.editor, 'PUT', H, { name: 'Sea', extra: 1 });
     await yes(who.editor, 'PUT', H, { name: 'Sea', phone: '1', email: '' });
-    await yes(who.editor, 'PUT', H, { name: 'Sea View' });
+    await yes(who.editor, 'PUT', H, { name: 'Sea View', address: 'Galle', sales: [{ name: 'A', phone: '1', email: '' }, { name: 'B' }], accounts: [{ name: 'C', email: 'c@x.com' }] });
+    await no(who.editor, 'PUT', H, { name: 'Sea View', sales: [{ phone: '1' }] });
+    await no(who.editor, 'PUT', H, { name: 'Sea View', accounts: [{ phone: '1' }] });
+    await no(who.editor, 'PUT', H, { name: 'Sea View', sales: { x: { name: 'A' } } });
+    await no(who.editor, 'PUT', H, { name: 'Sea View', sales: [{ name: 'A', extra: 1 }] });
+    await no(who.stranger, 'GET', R + 'hotelDetails');
+    await yes(who.viewer, 'GET', R + 'hotelDetails');
+    await no(who.owner, 'PUT', R + 'hotelDetails', 1);
     await no(who.editor, 'DELETE', H);
     await yes(who.host, 'DELETE', H);
   });
