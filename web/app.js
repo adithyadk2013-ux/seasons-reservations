@@ -28,7 +28,7 @@
   $('f_nat').onchange = () => { showOther(); if ($('f_nat').value === '*') $('f_nato').focus(); };
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, cur = null, editing = null, view = 'aw';
-  let dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
+  let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
   const keyOf = (mail) => mail.trim().toLowerCase().replaceAll('.', ','), mailOf = (key) => String(key || '').replaceAll(',', '.');
   const nameOf = (key) => (people[key] && people[key].name) || mailOf(key) || 'someone';
@@ -44,11 +44,11 @@
     try { return await Promise.race([work(), new Promise((_, no) => { t = setTimeout(() => no(new Error('The connection is very slow. Check the list before trying again: it may still be saved.')), 20000); })]); } finally { clearTimeout(t); }
   }
   const leaveForm = () => { if (dirty && !confirm('Leave without saving your changes?')) return false; dirty = false; return true; };
-  function show(w) { view = w; ['aw', 'pw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); bar(); }
+  function show(w) { view = w; ['aw', 'pw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); bar(); }
   function bar() {
     $('co').textContent = (role && settings.name) || 'Reservations';
-    document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) : $('co').textContent;
-    $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
+    document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) : view === 'rw' ? 'Hotel report ' + period() : $('co').textContent;
+    $('brep').classList.toggle('hide', !role); $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
     $('who').classList.toggle('hide', !role);
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
   }
@@ -102,7 +102,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
-    stops.forEach((f) => f()); stops = []; bookings = null; settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; $('rres').textContent = $('r_hotel').textContent = $('r_q').value = ''; settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; });
   }
@@ -148,8 +148,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     render(); bar();
     if (view === 'aw') show('lw');
     else if (view === 'pw') drawPeople();
+    else if (view === 'rw') drawReport();
     else if (view === 'fw') clash();
-    else if (view === 'vw') { const b = bookings.find((x) => x.id === cur.id); if (b) openV(b); else { cur = null; $('vbox').textContent = ''; show('lw'); } }
+    else if (view === 'vw') { const b = bookings.find((x) => x.id === cur.id); if (b) openV(b); else { cur = null; $('vbox').textContent = ''; goBack(); } }
   }
   let netT;
   F.onValue(F.ref(db, '.info/connected'), (s) => { clearTimeout(netT); if (s.val()) { online = true; $('net').classList.add('hide'); } else netT = setTimeout(() => { online = false; $('net').classList.toggle('hide', !role); }, 2500); });
@@ -164,7 +165,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${esc(b.guest || '(no name)')}${b.hotel ? ' · ' + esc(b.hotel) : ''}</strong><div><small>${[vno(b), b.type, b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${bookings.length ? 'No matches.' : 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '')}</small>`;
   }
-  const openRow = (e) => { const r = e.target.closest('.b'); if (r) { openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
+  const openRow = (e) => { const r = e.target.closest('.b'); if (r) { backTo = 'lw'; openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
   $('list').onclick = openRow;
   $('list').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRow(e); } };
   $('q').oninput = render;
@@ -178,7 +179,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`);
     show('vw');
   }
-  $('vback').onclick = () => show('lw');
+  /* Back returns to the report when the voucher was opened from there. */
+  function goBack() { if (backTo === 'rw') { show('rw'); drawReport(); } else show('lw'); }
+  $('vback').onclick = goBack;
   $('vprint').onclick = () => print();
   $('vedit').onclick = () => openForm(cur);
   $('vdel').onclick = () => {
@@ -205,7 +208,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); scrollTo(0, 0);
   }
   $('fw').oninput = () => { dirty = true; };
-  $('bnew').onclick = () => { if (leaveForm()) openForm(null); };
+  $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; openForm(null); } };
   $('addroom').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
   /* One shared counter, so two people saving at once never get the same number. */
@@ -247,6 +250,70 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('cmine').onclick = () => { editing = live || null; box.textContent = ''; save(); };
     return true;
   }
+
+  /* ---------- report ---------- */
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number), x = new Date(Date.UTC(y, m - 1, d + n)); return x.toISOString().slice(0, 10); };
+  const checkout = (b) => addDays(b.checkin, Math.min(Math.max(Math.round(Number(b.nights)) || 0, 0), 3650));
+  const isDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s || '');
+  const same = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const PRESET = {
+    today: () => [today(), today()], tomorrow: () => [addDays(today(), 1), addDays(today(), 1)], next7: () => [today(), addDays(today(), 6)], all: () => ['', ''],
+    week: () => { const t = today(), n = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7; return [addDays(t, -n), addDays(t, 6 - n)]; },
+    month: () => monthOf(0), nextmonth: () => monthOf(1),
+  };
+  function monthOf(n) { const [y, m] = today().split('-').map(Number), f = (a, d) => new Date(Date.UTC(y, a, d)).toISOString().slice(0, 10); return [f(m - 1 + n, 1), f(m + n, 0)]; }
+  function period() { const a = $('r_from').value, z = $('r_to').value; return !a && !z ? 'all dates' : a === z ? fd(a) : !z ? 'from ' + fd(a) : !a ? 'up to ' + fd(z) : fd(a) + ' to ' + fd(z); }
+  function reportRows() {
+    const a = $('r_from').value || '0000-00-00', z = $('r_to').value || '9999-99-99', by = $('r_by').value, hotel = $('r_hotel').value, q = same($('r_q').value), can = $('r_can').checked;
+    return bookings.filter((b) => {
+      if (!isDate(b.checkin) || (!can && b.type === 'Cancellation') || (hotel && same(b.hotel) !== hotel)) return false;
+      if (q && !same([b.guest, b.hotel, b.nationality, b.tourNo, b.voucherNo].join(' ')).includes(q)) return false;
+      const i = b.checkin, o = checkout(b);
+      /* Nobody sleeps in the hotel on the day they check out, so that day does not count as staying. */
+      return by === 'in' ? i >= a && i <= z : by === 'out' ? o >= a && o <= z : i <= z && (o > a || i >= a);
+    }).sort((x, y) => (x.checkin < y.checkin ? -1 : x.checkin > y.checkin ? 1 : String(x.guest).localeCompare(String(y.guest))));
+  }
+  const pax = (b) => (Number(b.adults) || 0) + (Number(b.children) || 0) + (Number(b.infants) || 0);
+  const paxText = (b) => [[b.adults, 'adult', 'adults'], [b.children, 'child', 'children'], [b.infants, 'infant', 'infants']].filter(([n]) => Number(n) > 0).map(([n, one, more]) => n + ' ' + (Number(n) === 1 ? one : more)).join(', ');
+  const roomsOf = (b) => b.rooms.reduce((t, r) => t + (parseInt(r.n, 10) || 0), 0);
+  const roomText = (b) => b.rooms.map((r) => [r.n, r.type, r.basis].filter(Boolean).join(' ')).join(', ');
+  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  function byHotel(rows) {
+    const m = new Map();
+    rows.forEach((b) => { const k = same(b.hotel); if (!m.has(k)) m.set(k, { name: String(b.hotel || '').trim() || '(no hotel)', rows: [] }); m.get(k).rows.push(b); });
+    return [...m.values()].sort((x, y) => x.name.localeCompare(y.name));
+  }
+  function drawReport() {
+    if (!bookings) return;
+    const now = $('r_hotel').value, all = byHotel(bookings);
+    $('r_hotel').innerHTML = '<option value="">All hotels</option>' + all.map((h) => `<option value="${esc(same(h.name === '(no hotel)' ? '' : h.name)) || '-'}">${esc(h.name)}</option>`).join('');
+    $('r_hotel').value = now; if ($('r_hotel').selectedIndex < 0) $('r_hotel').value = '';
+    $('r_pre').querySelectorAll('button').forEach((b) => { const [a, z] = PRESET[b.dataset.p](); b.setAttribute('aria-pressed', String(a === $('r_from').value && z === $('r_to').value)); });
+    const rows = reportRows(), hotels = byHotel(rows), live = rows.filter((b) => b.type !== 'Cancellation'), sum = (f, l) => l.reduce((t, b) => t + f(b), 0);
+    const by = { stay: 'Staying', in: 'Checking in', out: 'Checking out' }[$('r_by').value], q = $('r_q').value.trim();
+    const noDate = bookings.filter((b) => !isDate(b.checkin)).length;
+    $('rres').innerHTML = `<p class="rcap"><b>${by}: ${esc(period())}</b>${$('r_hotel').value ? ' · ' + esc($('r_hotel').selectedOptions[0].text) : ''}${q ? ' · search “' + esc(q) + '”' : ''}</p>
+<div class="sum"><div><b>${live.length}</b>Bookings</div><div><b>${new Set(live.map((b) => same(b.hotel))).size}</b>Hotels</div><div><b>${sum(roomsOf, live)}</b>Rooms</div><div><b>${sum(pax, live)}</b>Guests</div></div>
+${rows.length > live.length ? `<p class="rcap">Totals leave out ${many(rows.length - live.length, 'cancelled booking')}.</p>` : ''}
+${hotels.map((h) => { const l = h.rows.filter((b) => b.type !== 'Cancellation'); return `<div class="hr"><h3>${esc(h.name)}</h3><small>${many(l.length, 'booking')} · ${many(sum(roomsOf, l), 'room')} · ${many(sum(pax, l), 'guest')}</small><div class="rt"><table><thead><tr><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Guest</th><th>People</th><th>Rooms</th><th>Voucher no</th></tr></thead><tbody>${h.rows.map((b) => `<tr${b.type === 'Cancellation' ? ' class="off"' : ''}><td>${esc(fd(b.checkin))}</td><td>${esc(fd(checkout(b)))}</td><td>${esc(b.nights)}</td><td><button class="lk" data-id="${esc(b.id)}">${esc(b.guest)}</button>${b.type === 'Cancellation' ? ' (cancelled)' : ''}</td><td>${esc(paxText(b))}</td><td>${esc(roomText(b))}</td><td>${esc(vno(b))}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('') || '<p class="rcap">No bookings match. Try other dates or press All dates.</p>'}
+${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date ${noDate === 1 ? 'is' : 'are'} not in this report.</p>` : ''}`;
+    $('r_print').disabled = $('r_csv').disabled = !rows.length;
+    bar();
+  }
+  $('brep').onclick = () => { if (!leaveForm()) return; if (!$('rres').textContent) { [$('r_from').value, $('r_to').value] = PRESET.next7(); } show('rw'); drawReport(); };
+  $('r_back').onclick = () => show('lw');
+  $('r_pre').onclick = (e) => { const p = e.target.dataset.p; if (p) { [$('r_from').value, $('r_to').value] = PRESET[p](); drawReport(); } };
+  $('r_from').onchange = () => { if ($('r_to').value && $('r_from').value > $('r_to').value) $('r_to').value = $('r_from').value; drawReport(); };
+  $('r_to').onchange = () => { if ($('r_to').value && $('r_from').value > $('r_to').value) $('r_from').value = $('r_to').value; drawReport(); };
+  $('r_q').oninput = drawReport; ['r_by', 'r_hotel', 'r_can'].forEach((i) => { $(i).onchange = drawReport; });
+  $('r_print').onclick = () => print();
+  $('rres').onclick = (e) => { const r = e.target.closest('[data-id]'); if (r) { backTo = 'rw'; openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
+  $('r_csv').onclick = () => {
+    /* A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe. */
+    const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, b.infants, roomsOf(b), roomText(b), b.tourNo, vno(b), b.type]));
+    dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', 'Guest', 'Nationality', 'Adults', 'Children', 'Infants', 'No of rooms', 'Rooms', 'Tour no', 'Voucher no', 'Type'], ...lines].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+  };
 
   /* ---------- people ---------- */
   const opts = (now) => (role === 'owner' ? ['host', 'editor', 'viewer'] : ['editor', 'viewer']).map((r) => `<option value="${r}"${r === now ? ' selected' : ''}>${ROLES[r]}</option>`).join('');
