@@ -32,6 +32,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
 #net{background:#f4b93a;color:#2b1d00;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+input[readonly]{background:transparent;border-style:dashed;cursor:not-allowed}
 #co{display:block;height:52px;width:auto;max-width:100%;object-fit:contain}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #co{background:#fff;border-radius:8px;padding:5px 9px}}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) 110px 92px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}.pr small{color:var(--mu)}
@@ -101,7 +102,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
   <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><input id="f_amno" type="number" min="1" max="999" step="1" inputmode="numeric"><div class="m" id="amhint"></div></div>
   <label for="f_hotel">Hotel name</label><select id="f_hotel"></select>
-  <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno">Voucher no (auto if empty)</label><input id="f_vno"></div></div>
+  <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno" id="vnl">Voucher no (automatic)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
   <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
   <div class="g2"><div><label for="f_cin">Check-in date</label><input id="f_cin" type="date"></div><div><label for="f_nn">No of nights</label><input id="f_nn" type="number" min="0"></div></div>

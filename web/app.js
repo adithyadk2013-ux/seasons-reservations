@@ -32,11 +32,40 @@
     const t = $('f_type').value;
     $('amrow').classList.toggle('hide', t !== 'Amendment');
     $('ft').textContent = 'RESERVATION VOUCHER - ' + V.type({ type: t, amendNo: $('f_amno').value }) + (editing ? ' (' + vno(editing) + ')' : '');
+    showV();
   }
+  /* Voucher numbers: tour number - running number, and - A2 for the second amendment.
+     The booking keeps its running number for life. Only the owner may type another number. */
+  let vnTyped = false, given = null;
+  const joinV = (tour, n) => (tour ? tour + ' - ' : '') + n;
+  const bareV = (b) => (b.type === 'Amendment' ? vno(b).replace(/ - A\d+$/, '') : vno(b)).trim();
+  const suffix = () => ($('f_type').value === 'Amendment' && Number($('f_amno').value) > 0 ? ' - A' + Number($('f_amno').value) : '');
+  /* An amendment started with + New belongs to the one booking that has the same tour number and hotel. */
+  function relative() {
+    const t = same($('f_tno').value), h = same($('f_hotel').value);
+    if (editing || $('f_type').value !== 'Amendment' || !t || !h) return null;
+    const l = bookings.filter((b) => vno(b) && same(b.tourNo) === t && same(b.hotel) === h);
+    return new Set(l.map(bareV)).size === 1 ? l[0] : null;
+  }
+  function autoV() {
+    const tour = $('f_tno').value.trim(), b = editing || given || relative();
+    if (!b || !vno(b)) return '';
+    if (editing && b.type === $('f_type').value && String(b.tourNo || '').trim() === tour && (Number(b.amendNo) || 0) === (Number($('f_amno').value) || 0)) return vno(b);
+    /* A number that was not made this way, such as one the owner typed, keeps its text when the tour number changes. */
+    const base = bareV(b), n = /(\d+)$/.exec(base);
+    return (n && base === joinV(String(b.tourNo || '').trim(), n[1]) ? joinV(tour, n[1]) : base) + suffix();
+  }
+  function showV() {
+    $('f_vno').readOnly = role !== 'owner'; $('vnl').textContent = role === 'owner' ? 'Voucher no (automatic - only you can change it)' : 'Voucher no (automatic)';
+    if (role !== 'owner') vnTyped = false;
+    if (!vnTyped) $('f_vno').value = autoV();
+    $('f_vno').placeholder = joinV($('f_tno').value.trim() || 'Tour no', 'next number') + suffix();
+  }
+
   /* One more than the highest amendment of this booking: the same voucher number, or the same tour number at the same hotel. */
   function nextAm() {
-    const v = same($('f_vno').value), t = same($('f_tno').value), h = same($('f_hotel').value);
-    return Math.min(999, bookings.filter((b) => (editing && b.id === editing.id) || (v && same(b.voucherNo) === v) || (t && h && same(b.tourNo) === t && same(b.hotel) === h)).reduce((m, b) => Math.max(m, Number(b.amendNo) || 0), 0) + 1);
+    const v = same(bareV({ type: $('f_type').value, voucherNo: $('f_vno').value })), t = same($('f_tno').value), h = same($('f_hotel').value);
+    return Math.min(999, bookings.filter((b) => (editing && b.id === editing.id) || (v && same(bareV(b)) === v) || (t && h && same(b.tourNo) === t && same(b.hotel) === h)).reduce((m, b) => Math.max(m, Number(b.amendNo) || 0), 0) + 1);
   }
   let amTyped = false;
   function recommend() {
@@ -49,7 +78,9 @@
   }
   $('f_type').onchange = () => { amTyped = false; title(); recommend(); };
   $('f_amno').oninput = () => { amTyped = true; recommend(); };
-  $('f_vno').onchange = $('f_tno').onchange = $('f_hotel').onchange = recommend;
+  $('f_vno').oninput = () => { vnTyped = $('f_vno').value.trim() !== ''; };
+  $('f_tno').oninput = showV;
+  $('f_vno').onchange = $('f_tno').onchange = $('f_hotel').onchange = () => { showV(); recommend(); };
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, cur = null, editing = null, view = 'aw';
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
@@ -232,7 +263,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function openForm(b) {
     const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, payTerms: s.dpay, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: s.fh, reservation: s.res };
     editing = b;
-    fillHotels(d.hotel); amTyped = false;
+    fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
     setNat(d.nationality); title();
     $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
@@ -245,9 +276,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* One shared counter, so two people saving at once never get the same number. */
   async function nextV(tno) {
     let top = 1000;
-    bookings.forEach((b) => { const m = /(\d+)\s*$/.exec(b.voucherNo || ''); if (m && m[1].length < 10) top = Math.max(top, +m[1]); });
+    bookings.forEach((b) => { const m = /(\d+)$/.exec(bareV(b)); if (m && m[1].length < 10) top = Math.max(top, +m[1]); });
     const r = await F.runTransaction(at('counter'), (n) => Math.max(n || 0, top) + 1, { applyLocally: false });
-    return (tno ? tno + ' - ' : '') + r.snapshot.val();
+    return joinV(tno, r.snapshot.val());
   }
   async function save() {
     if (saving || clash()) return;
@@ -257,13 +288,16 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (o.type !== 'Amendment') o.amendNo = '';
     else if (!(Number.isInteger(o.amendNo) && o.amendNo >= 1 && o.amendNo <= 999)) { say('msg', 'Type the amendment number: 1, 2, 3...', true); $('f_amno').focus(); return; }
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }
+    if (!o.tourNo && !(was && !was.tourNo)) { say('msg', 'Type the tour number. The voucher number starts with it.', true); $('f_tno').focus(); return; }
+    if (!vnTyped) o.voucherNo = autoV();
     o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.type || r.rate || r.basis);
     const id = was ? was.id : F.push(at('bookings')).key;
     saving = true; $('fsave').disabled = true; say('msg', 'Saving...');
     let bad = null;
     try {
       await send(async () => {
-        if (!o.voucherNo) $('f_vno').value = o.voucherNo = await nextV(o.tourNo);
+        /* The number is remembered, so trying again after a failed save does not use up another one. */
+        if (!o.voucherNo) { given = { type: 'New Booking', tourNo: o.tourNo, voucherNo: await nextV(o.tourNo) }; o.voucherNo = given.voucherNo + (o.type === 'Amendment' ? ' - A' + o.amendNo : ''); }
         await F.set(at('bookings/' + id), { ...o, rev: was ? was.rev + 1 : 1, created: was ? was.created : F.serverTimestamp(), createdBy: was ? was.createdBy : me, updated: F.serverTimestamp(), updatedBy: me });
       });
     } catch (e) { bad = e; }
@@ -280,7 +314,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (live && live.rev === editing.rev) { box.textContent = ''; return false; }
     box.innerHTML = `<div class="note"><b>${live ? esc(nameOf(live.updatedBy)) + ' changed this booking while you were editing.' : 'This booking was deleted while you were editing.'}</b><div class="row">${live ? '<button type="button" id="ctheirs">Load their version</button>' : ''}<button type="button" id="cmine">${live ? 'Keep mine and replace theirs' : 'Keep mine as a new booking'}</button></div></div>`;
     if (live) $('ctheirs').onclick = () => openForm(live);
-    $('cmine').onclick = () => { editing = live || null; box.textContent = ''; save(); };
+    $('cmine').onclick = () => { if (!live) given = { type: 'New Booking', tourNo: editing.tourNo, voucherNo: bareV(editing) }; editing = live || null; box.textContent = ''; save(); };
     return true;
   }
 
