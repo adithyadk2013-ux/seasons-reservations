@@ -126,7 +126,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; hEdit = null; $('rres').textContent = $('hw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = $('hn_name').value = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; hEdit = null; rulesText = ''; $('rres').textContent = $('hw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = $('hn_name').value = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; });
   }
@@ -165,7 +165,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     on('settings', (v) => { settings = v; });
     on('members', (v) => { people = v; });
     /* Refused until the database rules with the hotels part are published; the names in the bookings are used until then. */
-    stops.push(F.onValue(at('hotels'), (s) => { hotelsOff = false; hotels = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { hotelsOff = true; hotels = []; fresh(); }));
+    let off = () => {}, again;
+    const watch = () => { off = F.onValue(at('hotels'), (s) => { hotelsOff = false; hotels = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { const first = !hotelsOff; hotelsOff = true; hotels = []; if (first) fresh(); again = setTimeout(watch, 5000); }); };
+    watch(); stops.push(() => { clearTimeout(again); off(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -284,7 +286,15 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- hotels ---------- */
   const usedNames = () => byHotel(bookings.filter((b) => same(b.hotel))).map((h) => h.name);
   const notListed = () => usedNames().filter((n) => !hotels.some((h) => same(h.name) === same(n)));
-  const RULES = 'The hotel list is not switched on yet. The owner needs to publish the new database rules in Firebase, then refresh this page.';
+  const RULES = 'The hotel list is not switched on yet. Press Hotels at the top to see what to do.';
+  /* The owner can copy the rules here, with their own email already filled in, instead of handling a file. */
+  let rulesText = '';
+  const fixRules = () => (role !== 'owner' ? '<b>The hotel list is not switched on yet.</b><br>Ask the owner to open this page and follow the steps.'
+    : `<b>The hotel list is not switched on yet.</b> Firebase is still using the old rules. Do this once:<ol style="padding-left:20px;margin:8px 0"><li>Press <b>Copy the rules</b>.</li><li>Press <b>Open Firebase</b>. It opens the Rules page.</li><li>Click inside the box with the code. Press Ctrl + A, then Ctrl + V.</li><li>Press <b>Publish</b>, then come back here. This message goes away by itself.</li></ol><div class="row"><button type="button" class="p" id="ru_cp">Copy the rules</button><button type="button" id="ru_go">Open Firebase</button></div><div class="m" id="ru_msg" role="status"></div>`);
+  async function getRules() {
+    if (!rulesText) { const r = await fetch('database.rules.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const t = await r.text(); JSON.parse(t); rulesText = t.replace('put-your-email-here', mailOf(me)); }
+    return rulesText;
+  }
   const hotelWhy = (e) => (hotelsOff ? RULES : why(e));
   function fillHotels(name) {
     const names = hotels.length ? hotels.map((h) => h.name) : usedNames(), known = names.find((n) => same(n) === same(name));
@@ -320,12 +330,17 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const keep = $('h_name') ? ['h_name', 'h_phone', 'h_email'].map((i) => [i, $(i).value]) : [], focus = document.activeElement && document.activeElement.id;
     if (hEdit && !hotels.some((h) => h.id === hEdit.id)) hEdit = null;
     const count = (n) => bookings.filter((b) => same(b.hotel) === same(n)).length, more = hotelsOff ? [] : notListed(), used = hEdit ? count(hEdit.name) : 0;
-    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? `<div class="note">${RULES}</div>` : `<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Email</label><input id="h_email" maxlength="200"></div></div>
+    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? `<div class="note">${fixRules()}</div>` : `<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Email</label><input id="h_email" maxlength="200"></div></div>
 ${used ? `<div class="m">A new name is also changed on ${many(used, 'booking')} for this hotel.</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
 ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in bookings ${more.length === 1 ? 'is' : 'are'} not in this list: ${more.slice(0, 5).map(esc).join(', ')}${more.length > 5 ? '...' : ''}<div class="row"><button type="button" id="h_all">Add ${more.length === 1 ? 'it' : 'them all'}</button></div></div>` : ''}
 <div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div><strong>${esc(h.name)}</strong><br><small>${[h.phone, h.email, many(count(h.name), 'booking')].filter(Boolean).map(esc).join(' · ')}</small></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
     keep.forEach(([i, v]) => { if ($(i)) $(i).value = v; });
     if (focus && $(focus)) $(focus).focus();
+    if ($('ru_cp')) {
+      getRules().catch(() => {});
+      $('ru_go').onclick = () => open('https://console.firebase.google.com/project/' + cfg.projectId + '/database/' + cfg.projectId + '-default-rtdb/rules', '_blank', 'noopener');
+      $('ru_cp').onclick = () => getRules().then((t) => navigator.clipboard.writeText(t)).then(() => say('ru_msg', 'Copied. Now press Open Firebase.'), () => say('ru_msg', 'Could not copy. Refresh the page and try again.', true));
+    }
     const tell = (t, bad) => { if ($('hmsg')) say('hmsg', t, bad); }, find = (id) => hotels.find((h) => h.id === id);
     const load = (h) => { hEdit = h; $('hw').textContent = ''; drawHotels(); if (h) { $('h_name').value = h.name; $('h_phone').value = h.phone || ''; $('h_email').value = h.email || ''; scrollTo(0, 0); $('h_name').focus(); } };
     $('hclose').onclick = () => { hEdit = null; show('lw'); };

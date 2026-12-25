@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: for f in web/*.js; do node --check "$f"; done
+      # The version on each address stops a browser from mixing a new page with old code.
+      - run: |
+          cp database.rules.json web/
+          sed -i -E "s/(src=\"[a-z\/.]+\.js)\"/\1?v=${GITHUB_SHA::10}\"/" web/index.html
+          test "$(grep -c "?v=${GITHUB_SHA::10}" web/index.html)" = 5
       - uses: actions/upload-pages-artifact@v5
         with: { path: web }
   # A job of its own, so "Re-run failed jobs" does not upload the files a second time.
