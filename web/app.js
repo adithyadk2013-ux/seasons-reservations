@@ -15,6 +15,18 @@
   Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).maxLength = i === 'f_guest' ? 200 : 4000; });
   Object.values(SM).forEach((i) => { $(i).maxLength = 3000; });
 
+  /* Nationality is a dropdown. Anything not in the list, such as text from an old booking, is kept under Other. */
+  const natList = (a) => a.map((n) => `<option>${esc(n)}</option>`).join('');
+  $('f_nat').innerHTML = `<option value="">Choose...</option><optgroup label="Most used">${natList(NATIONALITIES.COMMON)}</optgroup><option value="*">Other (type it)</option><optgroup label="All nationalities">${natList(NATIONALITIES.ALL)}</optgroup>`;
+  const showOther = () => $('f_nato').classList.toggle('hide', $('f_nat').value !== '*');
+  function setNat(v) {
+    v = String(v ?? '').trim();
+    const known = [...NATIONALITIES.COMMON, ...NATIONALITIES.ALL].find((n) => n.toLowerCase() === v.toLowerCase());
+    $('f_nat').value = v && !known ? '*' : known || ''; $('f_nato').value = known ? '' : v; showOther();
+  }
+  const getNat = () => ($('f_nat').value === '*' ? $('f_nato').value.trim() : $('f_nat').value);
+  $('f_nat').onchange = () => { showOther(); if ($('f_nat').value === '*') $('f_nato').focus(); };
+
   let me = '', role = null, bookings = null, settings = {}, people = {}, cur = null, editing = null, view = 'aw';
   let dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
@@ -92,7 +104,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     stops.forEach((f) => f()); stops = []; bookings = null; settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
-    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); Object.values(SM).forEach((i) => { $(i).value = ''; });
+    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; });
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
 
@@ -188,6 +200,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, payTerms: s.dpay, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: s.fh, reservation: s.res };
     editing = b; $('ft').textContent = b ? 'Edit booking ' + vno(b) : 'RESERVATION VOUCHER - New Booking';
     Object.keys(FM).forEach((k) => { $(FM[k]).value = d[k] ?? ''; });
+    setNat(d.nationality);
     $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); scrollTo(0, 0);
   }
@@ -206,6 +219,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (saving || clash()) return;
     const o = {}, was = editing;
     Object.keys(FM).forEach((k) => { const v = $(FM[k]).value.trim(); o[k] = NUM[k] && v !== '' ? Number(v) : v; });
+    o.nationality = getNat();
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }
     o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.type || r.rate || r.basis);
     const id = was ? was.id : F.push(at('bookings')).key;

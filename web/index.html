@@ -74,7 +74,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
   <label for="f_hotel">Hotel name</label><input id="f_hotel">
   <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno">Voucher no (auto if empty)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
-  <div class="g2"><div><label for="f_nat">Nationality</label><input id="f_nat"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
+  <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
   <div class="g2"><div><label for="f_cin">Check-in date</label><input id="f_cin" type="date"></div><div><label for="f_nn">No of nights</label><input id="f_nn" type="number" min="0"></div></div>
   <div class="g3"><div><label for="f_ad">Adults</label><input id="f_ad" type="number" min="0"></div><div><label for="f_ch">Children</label><input id="f_ch" type="number" min="0"></div><div><label for="f_inf">Infants</label><input id="f_inf" type="number" min="0"></div></div>
   <label for="f_cat">Room category</label><input id="f_cat" placeholder="Superior">
@@ -107,6 +107,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 <script src="setup.js"></script>
 <script src="vendor/firebase.min.js"></script>
 <script src="voucher.js"></script>
+<script src="nationalities.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
