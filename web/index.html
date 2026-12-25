@@ -5,9 +5,10 @@
 <title>Hotel Reservation System</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f6e56">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-512.png">
-<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" type="image/svg+xml" href="tab.svg">
+<link rel="alternate icon" href="icon-512.png?v=2">
+<link rel="apple-touch-icon" href="icon-512.png?v=2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--bd:#dedcd4;--ac:#0f6e56;--acx:#fff;--dg:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -144,7 +145,9 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label for="s_web">Web</label><input id="s_web">
   <div class="g2"><div><label for="s_avb">Avb con by (default)</label><input id="s_avb"></div><div><label for="s_rate">Rate con by (default)</label><input id="s_rate"></div></div>
   <div class="g2"><div><label for="s_fh">File handler (default)</label><input id="s_fh"><select id="s_fh_l" class="hide"></select></div><div><label for="s_res">Reservation (default)</label><input id="s_res"><select id="s_res_l" class="hide"></select></div></div>
-  <label for="s_pay">Payment inquiries contacts (one per line)</label><textarea id="s_pay" rows="3"></textarea>
+  <h3 style="margin:22px 0 0;font-size:15px">For payment inquiries, please contact</h3><textarea id="s_pay" class="hide" aria-hidden="true" tabindex="-1"></textarea>
+  <div class="g2"><div><label for="s_pn1">Name 1</label><input id="s_pn1" maxlength="80"></div><div><label for="s_pp1">Phone 1</label><input id="s_pp1" type="tel" maxlength="40"></div></div>
+  <div class="g2"><div><label for="s_pn2">Name 2</label><input id="s_pn2" maxlength="80"></div><div><label for="s_pp2">Phone 2</label><input id="s_pp2" type="tel" maxlength="40"></div></div>
   <label for="s_dinstr">Default other instructions (one per line)</label><textarea id="s_dinstr" rows="4"></textarea>
   <label for="s_foot">Footer line</label><input id="s_foot">
   <label>Backup</label><div class="row" style="margin-top:0"><button id="bexp" type="button">Export backup</button><button id="bimp" type="button">Import backup</button><input id="impf" type="file" accept=".json,application/json" class="hide"></div><div id="bmsg" style="font-size:13px;color:var(--mu);margin-top:6px">Import also reads backups from the offline version. Bookings already here are never replaced; settings in the file are.</div>

@@ -163,7 +163,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
-    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPicks();
+    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
 
@@ -654,7 +654,15 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
   }
 
   /* ---------- settings and backup ---------- */
-  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); drawPicks(); };
+  /* Two payment contacts, kept in the one hidden box as "Name : phone" lines. Any further lines from an old backup stay. */
+  const payLines = () => $('s_pay').value.split('\n').filter((l) => l.trim());
+  function drawPay() { const l = payLines(); [1, 2].forEach((n) => { const p = parts(l[n - 1]); $('s_pn' + n).value = p.name; $('s_pp' + n).value = p.phone; }); }
+  [1, 2].forEach((n) => ['s_pn', 's_pp'].forEach((i) => { $(i + n).oninput = () => {
+    const now = [1, 2].map((k) => [$('s_pn' + k).value.trim(), $('s_pp' + k).value.trim()].filter(Boolean).join(' : '));
+    $('s_pay').value = [...now, ...more].filter(Boolean).join('\n');
+  }; }));
+  let more = [];
+  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); more = payLines().slice(2); drawPay(); drawPicks(); };
   $('bset').onclick = () => { if (leaveForm()) { fillS(); say('smsg', ''); show('sw'); } };
   $('sw').oninput = (e) => { if (e.target.id !== 'impf') dirty = true; };
   $('sclose').onclick = () => { if (leaveForm()) show('lw'); };
