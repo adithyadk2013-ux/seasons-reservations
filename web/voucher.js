@@ -1,9 +1,10 @@
-/* The printed voucher, taken from Reservation-Voucher-System-Offline.html, plus the amendment number in the title.
+/* The printed voucher, taken from Reservation-Voucher-System-Offline.html, plus the amendment number in the title and the logo picture.
    The company settings are passed in instead of being a global. */
 window.V=(function(){
 var VCSS='.v{background:#fff;color:#111;font:13px/1.4 Cambria,Georgia,serif;padding:18px;border:1px solid #ccc}'
 +'.v .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.v .co b{font-size:21px;font-style:italic;display:block;margin-bottom:2px}'
 +'.v .logo{font-size:23px;font-style:italic;font-weight:700;text-align:right;line-height:1.1;color:#333}'
++'.v .logo img{display:block;width:240px;height:auto}'
 +'.v .ttl{font:700 17px Arial,Helvetica,sans-serif;border-bottom:3px solid #111;margin:18px 0 8px;padding-bottom:3px}'
 +'.v .hn{display:flex;border:1.5px solid #111;margin-bottom:12px;font-style:italic}.v .hn b{padding:5px 9px;border-right:1.5px solid #111}.v .hn span{padding:5px 14px;font-weight:700}'
 +'.v .info{display:grid;grid-template-columns:1.25fr 1fr;border:1.5px solid #111}.v .info>div{padding:6px 10px}.v .info>div:first-child{border-right:1.5px solid #111}'
@@ -27,7 +28,7 @@ function voucherHTML(b,S){
  var rooms=(b.rooms||[]).map(function(r){return '<tr><td>'+esc(r.type)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.basis)+'</td><td>'+esc(r.cur)+'</td><td>'+esc(r.rate)+'</td></tr>'}).join('');
  var instr=String(b.otherInstr||'').split('\n').filter(function(x){return x.trim()}).map(function(x){return '• '+esc(x.trim())}).join('<br>');
  var sg=[['Avb Con By',b.avbBy||S.avb],['Rate Con By',b.rateBy||S.rate],['File Handler',b.fileHandler||S.fh],['Reservation',b.reservation||S.res]].map(function(x){return kv(x[0],x[1])}).join('');
- return '<div class="v"><div class="hd"><div class="co"><b>'+esc(S.name)+'</b>'+esc(S.addr)+'<br>Tel : '+esc(S.tel)+'<br>Email : '+esc(S.email)+'<br>Web : '+esc(S.web)+'</div><div class="logo">'+esc(S.logo)+'</div></div>'
+ return '<div class="v"><div class="hd"><div class="co"><b>'+esc(S.name)+'</b>'+esc(S.addr)+'<br>Tel : '+esc(S.tel)+'<br>Email : '+esc(S.email)+'<br>Web : '+esc(S.web)+'</div><div class="logo"><img src="'+LOGO+'" alt="'+esc(S.logo||S.name)+'"></div></div>'
  +'<div class="ttl">RESERVATION VOUCHER &nbsp;&nbsp;–&nbsp;&nbsp; '+esc(type(b).toUpperCase())+'</div>'
  +'<div class="hn"><b>Hotel Name</b><span>'+esc(b.hotel)+'</span></div>'
  +'<div class="info"><div>'+kv('Tour No',b.tourNo)+kv('Guest Name',b.guest)+kv('Nationality',b.nationality)+kv('Check In Date',fd(b.checkin))+kv('No of Nights',b.nights)+'</div>'

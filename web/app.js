@@ -2,7 +2,7 @@
    What each person may do is enforced by database.rules.json; the checks in here only decide which buttons to show. */
 (function () {
   const $ = (i) => document.getElementById(i), { esc, fd, today, vno } = V, F = window.FB, cfg = window.SETUP.firebase;
-  $('vs').textContent = V.css;
+  $('vs').textContent = V.css; $('co').src = LOGO;
   if (!cfg) { $('aw').textContent = 'This app is not connected to its database yet. The steps are in README.md.'; return; }
   const fb = F.initializeApp(cfg), auth = F.getAuth(fb), db = F.getDatabase(fb);
   if (cfg.test) { F.connectAuthEmulator(auth, cfg.test.auth, { disableWarnings: true }); F.connectDatabaseEmulator(db, cfg.test.host, cfg.test.port); }
@@ -10,7 +10,7 @@
 
   const ROLES = { owner: 'Owner', host: 'Host', editor: 'Editor', viewer: 'Viewer' };
   const FM = { type: 'f_type', amendNo: 'f_amno', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', category: 'f_cat', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
-  const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', logo: 's_logo', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dpay: 's_dpay', dinstr: 's_dinstr', foot: 's_foot' };
+  const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dpay: 's_dpay', dinstr: 's_dinstr', foot: 's_foot' };
   const NUM = { amendNo: 1, nights: 1, adults: 1, children: 1, infants: 1 }, ROOM = ['type', 'n', 'basis', 'cur', 'rate'];
   Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).maxLength = i === 'f_guest' ? 200 : 4000; });
   Object.values(SM).forEach((i) => { $(i).maxLength = 3000; });
@@ -70,8 +70,9 @@
   const leaveForm = () => { if (dirty && !confirm('Leave without saving your changes?')) return false; dirty = false; return true; };
   function show(w) { view = w; ['aw', 'pw', 'hw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); bar(); }
   function bar() {
-    $('co').textContent = (role && settings.name) || 'Reservations';
-    document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : $('co').textContent;
+    const name = (role && settings.name) || 'Reservations';
+    $('co').alt = name;
+    document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
     $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
     $('who').classList.toggle('hide', !role);
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }

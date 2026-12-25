@@ -32,6 +32,8 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
 #net{background:#f4b93a;color:#2b1d00;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+#co{display:block;height:52px;width:auto;max-width:100%;object-fit:contain}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #co{background:#fff;border-radius:8px;padding:5px 9px}}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) 110px 92px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}.pr small{color:var(--mu)}
 .roles{font-size:13px;color:var(--mu)}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}button:disabled{opacity:.5}
 .tick{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:12px}.tick input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
@@ -50,7 +52,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 </head>
 <body>
 <div class="wrap">
- <div class="top"><h1 id="co">Reservations</h1><div><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
+ <div class="top"><h1><img id="co" alt="Reservations" width="701" height="155"></h1><div><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
 
  <div class="who hide" id="who"></div>
  <div id="net" class="hide" role="status">No internet connection. You can read, but saving has to wait.</div>
@@ -82,8 +84,8 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <h2>Company settings</h2>
   <label for="s_name">Company name</label><input id="s_name">
   <label for="s_addr">Address</label><input id="s_addr">
-  <div class="g2"><div><label for="s_tel">Tel</label><input id="s_tel"></div><div><label for="s_logo">Logo text (top right)</label><input id="s_logo"></div></div>
-  <div class="g2"><div><label for="s_email">Email</label><input id="s_email"></div><div><label for="s_web">Web</label><input id="s_web"></div></div>
+  <div class="g2"><div><label for="s_tel">Tel</label><input id="s_tel"></div><div><label for="s_email">Email</label><input id="s_email"></div></div>
+  <label for="s_web">Web</label><input id="s_web">
   <div class="g2"><div><label for="s_avb">Avb con by (default)</label><input id="s_avb"></div><div><label for="s_rate">Rate con by (default)</label><input id="s_rate"></div></div>
   <div class="g2"><div><label for="s_fh">File handler (default)</label><input id="s_fh"></div><div><label for="s_res">Reservation (default)</label><input id="s_res"></div></div>
   <label for="s_pay">Payment inquiries contacts (one per line)</label><textarea id="s_pay" rows="3"></textarea>
@@ -133,6 +135,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 
 <script src="setup.js"></script>
 <script src="vendor/firebase.min.js"></script>
+<script src="logo.js"></script>
 <script src="voucher.js"></script>
 <script src="nationalities.js"></script>
 <script src="app.js"></script>
