@@ -126,6 +126,21 @@
       },
       "hotelDetails": {
         ".read": "auth != null && auth.token.email_verified === true && root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()"
+      },
+      "lists": {
+        ".read": "auth != null && auth.token.email_verified === true && root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()",
+        "$list": {
+          "$id": {
+            ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'editor') : auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host')",
+            ".validate": "$list.matches(/^[A-Za-z]+$/) && $list.length <= 30 && newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+            },
+            "$field": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            }
+          }
+        }
       }
     }
   }

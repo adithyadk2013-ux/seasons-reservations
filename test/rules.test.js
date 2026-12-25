@@ -90,6 +90,18 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
     await no(who.editor, 'DELETE', H);
     await yes(who.host, 'DELETE', H);
   });
+  await t.test('saved lists: editors add and change, hosts delete', async () => {
+    const L = R + 'lists/fileHandlers/a';
+    await no(who.viewer, 'PUT', L, { name: 'N' });
+    await no(who.stranger, 'GET', R + 'lists');
+    await no(who.editor, 'PUT', L, { phone: '1' });
+    await no(who.editor, 'PUT', L, { name: 'N', phone: 1 });
+    await no(who.editor, 'PUT', R + 'lists/bad-name/a', { name: 'N' });
+    await yes(who.editor, 'PUT', L, { name: 'N', phone: '070' });
+    await yes(who.viewer, 'GET', R + 'lists');
+    await no(who.editor, 'DELETE', L);
+    await yes(who.host, 'DELETE', L);
+  });
   await t.test('a removed person loses access', async () => {
     await yes(who.host, 'DELETE', M + key('ed.it@x.com'));
     await no(who.editor, 'GET', R + 'bookings');
