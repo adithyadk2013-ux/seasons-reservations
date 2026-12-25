@@ -19,7 +19,7 @@ The offline RESERVATION page as a shared app: same form and A4 voucher, but ever
 4. In its **Rules** tab, paste the text of `database.rules.json`, change `put-your-email-here` to the owner's email in small letters, and press **Publish**.
 5. **Project settings > Your apps > `</>`**: register a web app, and copy the `{ apiKey: ..., databaseURL: ... }` part into `web/setup.js` in place of what is there. Check it has a `databaseURL`; if not, copy the address at the top of the Realtime Database page.
 6. On GitHub, **Settings > Pages > Source: GitHub Actions**. Every push to `main` then puts `web/` online.
-7. Open the app, press **Create an account** with the owner's email and confirm it. Then add your team under **People**.
+7. Open the app, press **Create an account** with the owner's email and confirm it. Then add your team: press the logo circle beside **+ New**, then **Add or change people**.
 
 Never put the owner's email in this file or in the rules file here if the repository is public; only in Firebase.
 

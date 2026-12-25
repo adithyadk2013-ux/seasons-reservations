@@ -102,12 +102,12 @@
   /* The Menu button exists on phones only; choosing a page closes it. */
   const openMenu = (on) => { document.querySelector('.top').classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
-  function show(w) { view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
     const name = (role && settings.name) || 'Reservations';
     $('co').alt = name;
     document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
-    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
+    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit()); $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
   }
@@ -162,7 +162,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
-    $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
+    $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPicks();
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
@@ -607,10 +607,23 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* ---------- people ---------- */
   const opts = (now) => (role === 'owner' ? ['host', 'editor', 'viewer'] : ['editor', 'viewer']).map((r) => `<option value="${r}"${r === now ? ' selected' : ''}>${ROLES[r]}</option>`).join('');
   const mayChange = (k) => k !== me && people[k].role !== 'owner' && (role === 'owner' || (role === 'host' && people[k].role !== 'host'));
-  $('bppl').onclick = () => { if (leaveForm()) { show('pw'); drawPeople(); } };
+  const byRole = () => { const order = Object.keys(ROLES); return Object.keys(people).sort((a, b) => order.indexOf(people[a].role) - order.indexOf(people[b].role) || nameOf(a).localeCompare(nameOf(b))); };
+  /* The circle: hovering opens it (index.html), a click keeps it open; another click, Escape or a click elsewhere closes it. */
+  function pin(on) { $('pc').classList.toggle('on', on); $('pc').classList.toggle('shut', !on && $('pc').matches(':hover')); $('pcb').setAttribute('aria-expanded', on); }
+  $('pcb').onclick = () => pin(!$('pc').classList.contains('on'));
+  $('pc').onpointerleave = () => $('pc').classList.remove('shut');
+  document.addEventListener('pointerdown', (e) => { if ($('pc').classList.contains('on') && !$('pc').contains(e.target)) pin(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pc').matches('.on,:hover')) pin(false); });
+  let circleHtml = '';
+  function drawCircle() {
+    const h = role ? `<h2>People (${Object.keys(people).length})</h2><div class="pcl">${byRole().map((k) => `<div class="pcp"><i aria-hidden="true">${esc([...nameOf(k)][0].toUpperCase())}</i><span>${esc(nameOf(k))}${k === me ? ' (you)' : ''}</span><small>${ROLES[people[k].role] || ''}</small></div>`).join('')}</div><button type="button" id="pcm">${canRun() ? 'Add or change people' : 'Open the People page'}</button>` : '';
+    if (circleHtml === h && $('pcard').firstChild) return;
+    $('pcard').innerHTML = h; circleHtml = h;
+    if (h) $('pcm').onclick = () => { pin(false); if (leaveForm()) { show('pw'); drawPeople(); } };
+  }
   function drawPeople() {
     const keep = $('p_mail') ? ['p_name', 'p_mail', 'p_role'].map((i) => [i, $(i).value]) : [], focus = document.activeElement && document.activeElement.id;
-    const order = Object.keys(ROLES), keys = Object.keys(people).sort((a, b) => order.indexOf(people[a].role) - order.indexOf(people[b].role) || nameOf(a).localeCompare(nameOf(b)));
+    const keys = byRole();
     $('pw').innerHTML = `<h2>People</h2>${canRun() ? `<form id="pf"><div class="g3"><div><label for="p_name">Name</label><input id="p_name" maxlength="80" required></div><div><label for="p_mail">Email</label><input id="p_mail" type="email" required></div><div><label for="p_role">Role</label><select id="p_role">${opts('editor')}</select></div></div><div class="row"><button class="p">Add person</button></div></form>` : ''}<div class="m" id="pmsg" role="alert"></div>
 ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite)}<div class="row"><button id="i_cp">Copy message</button><button id="i_wa">Send on WhatsApp</button><button class="lk" id="i_ok">Done</button></div></div>` : ''}
 <div style="margin-top:14px">${keys.map((k) => `<div class="pr"><div><strong>${esc(nameOf(k))}</strong>${k === me ? ' (you)' : ''}<br><small>${esc(mailOf(k))}</small></div>${mayChange(k) ? `<select data-r="${esc(k)}" aria-label="Role for ${esc(nameOf(k))}">${opts(people[k].role)}</select><button class="d" data-x="${esc(k)}">Remove</button>` : `<span>${ROLES[people[k].role] || ''}</span>`}</div>`).join('')}</div>
