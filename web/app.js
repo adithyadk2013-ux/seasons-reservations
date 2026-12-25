@@ -35,7 +35,7 @@
     showV();
   }
   /* Voucher numbers: tour number - running number, and - A2 for the second amendment.
-     The booking keeps its running number for life. Anyone who can edit bookings may type another number. */
+     The booking keeps its running number for life. Only the owner may type another number. */
   let vnTyped = false, given = null;
   const joinV = (tour, n) => (tour ? tour + ' - ' : '') + n;
   const bareV = (b) => (b.type === 'Amendment' ? vno(b).replace(/ - A\d+$/, '') : vno(b)).trim();
@@ -56,6 +56,8 @@
     return (n && base === joinV(String(b.tourNo || '').trim(), n[1]) ? joinV(tour, n[1]) : base) + suffix();
   }
   function showV() {
+    $('f_vno').readOnly = role !== 'owner'; $('vnl').textContent = role === 'owner' ? 'Voucher no (automatic - only you can change it)' : 'Voucher no (automatic)';
+    if (role !== 'owner') vnTyped = false;
     if (!vnTyped) $('f_vno').value = autoV();
     $('f_vno').placeholder = joinV($('f_tno').value.trim() || 'Tour no', 'next number') + suffix();
   }
@@ -268,7 +270,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     editing = b;
     fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
-    if (!$('f_pt').value.trim()) $('f_pt').value = V.terms;
+    $('f_pt').value = V.terms;
     setNat(d.nationality); title();
     $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); recommend(); scrollTo(0, 0);
