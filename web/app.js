@@ -126,7 +126,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; hEdit = null; rulesText = ''; $('rres').textContent = $('hw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = $('hn_name').value = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; hEdit = null; rulesText = ''; $('rres').textContent = $('hw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; });
   }
@@ -231,13 +231,13 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function openForm(b) {
     const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, payTerms: s.dpay, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: s.fh, reservation: s.res };
     editing = b;
-    fillHotels(d.hotel); addingHotel(false); amTyped = false;
+    fillHotels(d.hotel); amTyped = false;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
     setNat(d.nationality); title();
     $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); recommend(); scrollTo(0, 0);
   }
-  $('fw').oninput = (e) => { if (e.target.id !== 'hn_name') dirty = true; };
+  $('fw').oninput = () => { dirty = true; };
   $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; openForm(null); } };
   $('addroom').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
@@ -286,7 +286,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- hotels ---------- */
   const usedNames = () => byHotel(bookings.filter((b) => same(b.hotel))).map((h) => h.name);
   const notListed = () => usedNames().filter((n) => !hotels.some((h) => same(h.name) === same(n)));
-  const RULES = 'The hotel list is not switched on yet. Press Hotels at the top to see what to do.';
+  const RULES = 'The hotel list is not switched on yet.';
   /* The owner can copy the rules here, with their own email already filled in, instead of handling a file. */
   let rulesText = '';
   const fixRules = () => (role !== 'owner' ? '<b>The hotel list is not switched on yet.</b><br>Ask the owner to open this page and follow the steps.'
@@ -300,7 +300,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const names = hotels.length ? hotels.map((h) => h.name) : usedNames(), known = names.find((n) => same(n) === same(name));
     /* A booking keeps its hotel even if that hotel was deleted from the list. */
     if (name && !known) names.unshift(name);
-    $('f_hotel').innerHTML = `<option value="">${names.length ? 'Choose a hotel...' : 'No hotels yet - press Add hotel'}</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    $('f_hotel').innerHTML = `<option value="">${names.length ? 'Choose a hotel...' : 'No hotels yet - add them under Hotels at the top'}</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
     $('f_hotel').value = known || name || '';
   }
   async function addHotels(list) {
@@ -309,21 +309,6 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (Object.keys(up).length) await send(() => F.update(F.ref(db, 'reservations'), up));
     return Object.keys(up).length;
   }
-  const addingHotel = (on) => { $('hnew').classList.toggle('hide', !on); say('hn_msg', '', true); $('hn_name').value = ''; if (on) $('hn_name').focus(); };
-  $('hadd').onclick = () => addingHotel($('hnew').classList.contains('hide'));
-  $('hn_no').onclick = () => addingHotel(false);
-  $('hn_name').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('hn_ok').click(); } };
-  $('hn_ok').onclick = async () => {
-    const name = $('hn_name').value.trim().replace(/\s+/g, ' '), was = hotels.find((h) => same(h.name) === same(name));
-    if (!name) { say('hn_msg', 'Type the hotel name.', true); return; }
-    $('hn_ok').disabled = true;
-    try {
-      /* The first hotel added must not hide the ones that so far exist only in bookings. */
-      if (!was) await addHotels([...(hotels.length ? [] : usedNames().map((n) => ({ name: n }))), { name }]);
-      if (view === 'fw') { fillHotels(was ? was.name : name); addingHotel(false); dirty = true; recommend(); }
-    } catch (e) { say('hn_msg', hotelWhy(e), true); }
-    $('hn_ok').disabled = false;
-  };
   let hEdit = null;
   $('bhot').onclick = () => { if (leaveForm()) { hEdit = null; $('hw').textContent = ''; show('hw'); drawHotels(); } };
   function drawHotels() {
@@ -351,17 +336,20 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
       const o = { name: $('h_name').value.trim().replace(/\s+/g, ' '), phone: $('h_phone').value.trim(), email: $('h_email').value.trim() }, was = hEdit;
       if (!o.name) { tell('Type the hotel name.', true); return; }
       if (hotels.some((h) => same(h.name) === same(o.name) && (!was || h.id !== was.id))) { tell(o.name + ' is already in the list.', true); return; }
-      $('h_go').disabled = true;
+      /* Empty the form at once, so a name typed while this one is saving is never taken for the same hotel. */
+      const before = hotels; load(null);
       try {
         if (was) {
           /* The hotel and its bookings change together, or not at all. */
           const up = { ['hotels/' + was.id]: o }, hit = was.name === o.name ? [] : bookings.filter((b) => same(b.hotel) === same(was.name));
           hit.forEach((b) => { const p = 'bookings/' + b.id + '/'; up[p + 'hotel'] = o.name; up[p + 'rev'] = b.rev + 1; up[p + 'updated'] = F.serverTimestamp(); up[p + 'updatedBy'] = me; });
           await send(() => F.update(F.ref(db, 'reservations'), up));
-        } else await addHotels([o]);
-        if (view === 'hw') { load(null); tell(o.name + (was ? ' saved.' : ' added.')); }
-      } catch (x) { tell(hotelWhy(x), true); }
-      if ($('h_go')) $('h_go').disabled = false;
+        } else await addHotels([...(before.length ? [] : usedNames().filter((n) => same(n) !== same(o.name)).map((name) => ({ name }))), o]); /* The first hotel must not hide the ones that so far exist only in bookings. */
+        tell(o.name + (was ? ' saved.' : ' added.'));
+      } catch (x) {
+        if (view === 'hw' && $('h_name') && !$('h_name').value) { if (was) load(was); $('h_name').value = o.name; $('h_phone').value = o.phone; $('h_email').value = o.email; }
+        tell(hotelWhy(x), true);
+      }
     };
     $('hw').querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => load(find(b.dataset.e)); });
     $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; blank(); show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
