@@ -52,6 +52,42 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 .m{font-size:13px;color:var(--mu);margin-top:8px}.m:empty{display:none}
 @media(max-width:520px){input,select,textarea{font-size:16px}.pr{grid-template-columns:minmax(0,1fr) 92px}.pr>:first-child{grid-column:1/-1}}
 #msg{font-size:13px;color:var(--mu);margin-top:8px}
+#menu,#vtap{display:none}
+/* Phones only. Computers keep the layout above. */
+@media screen and (max-width:600px){
+body{font-size:16px}.wrap{padding:18px 16px 110px}
+.card{padding:20px 18px;border-radius:16px;margin-bottom:20px}
+h2{font-size:20px;margin-bottom:6px}label{font-size:14px;margin:18px 0 7px}
+input,select,textarea{padding:13px 12px;border-radius:10px}textarea{line-height:1.5}
+.m,#msg{font-size:14px;line-height:1.5;margin-top:12px}.roles{font-size:14px;line-height:1.7}
+button{min-height:46px;border-radius:10px}.lk{min-height:40px}#home{min-height:0}
+.row{gap:12px;margin-top:22px}.row>button{flex:1 1 auto}form>.row>.p,#fsave,#vprint,#r_print{flex-basis:100%}
+.top{gap:12px;margin-bottom:14px}.top h1{flex:1 1 calc(100% - 112px);min-width:0}#co{height:auto;width:220px}
+#menu{display:block;flex:none}#menu.hide{display:none}
+.top>div{display:contents}.top>div button{flex:1 1 40%;min-height:52px;font-size:16px}.top:not(.open)>div button:not(#bnew){display:none}
+.who{font-size:14px;margin:0 0 18px;gap:10px}
+#bnew{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:5;min-height:56px!important;padding:0 24px;border-radius:28px;font-size:17px!important;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+body:not([data-view=lw]) #bnew{display:none!important}
+#lw{background:none;border:0;padding:0}#q{background:var(--card);padding:15px 14px}#list{margin-top:18px!important}
+.b,.b:first-of-type{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px;overflow-wrap:anywhere}
+.b .dt{display:none}.b .gu{display:block;font-size:18px;line-height:1.3}.b .hl{display:block;font-weight:500;margin-top:4px}.b small{display:block;font-size:14px;line-height:1.6;margin-top:10px}.b .vn{display:block}
+.g2,.g3{gap:14px}.st,#hw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3{grid-template-columns:minmax(0,1fr);gap:0}
+#f_pt{font-size:14px}
+.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.rr input{padding:13px 10px}
+.sp{padding:16px;margin-top:18px}.note{padding:16px;margin-top:18px}
+.ho{padding:18px 0;gap:14px}.ho>div:first-child{flex:1 1 100%}.ho strong{font-size:17px}.ho small{font-size:14px;line-height:1.7}.ho .row{width:100%;gap:10px}.ho .row button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}.hopen{width:100%;font-size:17px}
+.pr{padding:18px 0;gap:12px;overflow-wrap:anywhere}.pr small{font-size:14px}
+.sum{gap:12px;margin:20px 0}.sum div{padding:14px;font-size:14px}.hr{margin-top:28px}.hr h3{font-size:18px}
+.vs.fit .v{zoom:var(--z)}#vtap{display:block}
+.rt table,.rt tbody{display:block;font-size:14px}.rt thead{display:none}
+.rt tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:16px 0;border-top:1px solid var(--bd)}
+.rt td{border:0;padding:0;white-space:normal;min-width:0!important;overflow-wrap:anywhere}.rt td::before{color:var(--mu)}
+.rt td:nth-child(4){order:-1;grid-column:1/-1;font-weight:600;font-size:16px}
+.rt td:nth-child(1)::before{content:"In: "}.rt td:nth-child(2)::before{content:"Out: "}.rt td:nth-child(3)::before{content:"Nights: "}.rt td:nth-child(5)::before{content:"People: "}.rt td:nth-child(6)::before{content:"Rooms: "}.rt td:nth-child(7)::before{content:"Voucher: "}
+}
+@media screen and (max-width:359px){.g2{grid-template-columns:minmax(0,1fr);gap:0}#ti{font-size:16px}}
+/* Tablets used by touch: the computer layout with bigger, more separate things to press. */
+@media screen and (min-width:601px) and (max-width:1100px) and (pointer:coarse){button{min-height:46px}#home{min-height:0}input,select,textarea{font-size:16px;padding:12px}label{font-size:13px;margin-top:14px}.card{padding:22px}.b,.ho{padding:16px 0}.row{gap:12px;margin-top:18px}.g2,.g3{gap:16px}}
 @media print{body{background:#fff}.wrap>*,.no,.noprint{display:none!important}body:not(.rep) #vw,body.rep #rw{display:block!important}body.rep{--card:#fff;--tx:#111;--mu:#444;--bd:#bbb;--ac:#111;color:#111}.rt{overflow:visible}.rt .lk{text-decoration:none}.rt tr,.hr h3{break-inside:avoid;break-after:avoid-page}.rt tbody tr{break-after:auto}.card{border:0;padding:0}.vs .v{border:0;min-width:0}@page{size:A4;margin:12mm}}
 </style>
 <style id="vs"></style>
@@ -59,7 +95,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 <body>
 <canvas id="bg" class="noprint" aria-hidden="true"></canvas>
 <div class="wrap">
- <div class="top"><h1><button type="button" id="home" title="Go to the bookings list"><img id="co" alt="Reservations" width="701" height="155"></button><span id="ti">Hotel Reservation System</span></h1><div><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bsta" class="hide">Staff</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
+ <div class="top"><h1><button type="button" id="home" title="Go to the bookings list"><img id="co" alt="Reservations" width="701" height="155"></button><span id="ti">Hotel Reservation System</span></h1><button type="button" id="menu" class="hide" aria-expanded="false" aria-controls="nav">Menu</button><div id="nav"><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bsta" class="hide">Staff</button> <button id="bppl" class="hide">People</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button></div></div>
 
  <div class="who hide" id="who"></div>
  <div id="net" class="hide" role="status">No internet connection. You can read, but saving has to wait.</div>
@@ -109,7 +145,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
   <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><input id="f_amno" type="number" min="1" max="999" step="1" inputmode="numeric"><div class="m" id="amhint"></div></div>
   <label for="f_hotel">Hotel name</label><select id="f_hotel"></select>
-  <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno" id="vnl">Voucher no (automatic)</label><input id="f_vno"></div></div>
+  <div class="g2 st"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno" id="vnl">Voucher no (automatic)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
   <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
   <div class="g2"><div><label for="f_cin">Check-in date</label><input id="f_cin" type="date"></div><div><label for="f_nn">No of nights</label><input id="f_nn" type="number" min="0"></div></div>
@@ -118,8 +154,8 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
   <label>Rooms (type · no. of rooms · basis · currency · rate)</label><div id="rooms"></div>
   <button id="addroom" type="button">+ Add room row</button>
   <label for="f_rem">Remarks / Special requests</label><textarea id="f_rem" rows="3"></textarea>
-  <div class="g2"><div><label for="f_avb">Avb con by</label><input id="f_avb"></div><div><label for="f_rate">Rate con by</label><input id="f_rate"></div></div>
-  <div class="g2"><div><label for="f_fh">File handler</label><input id="f_fh" placeholder="Name - contact"><select id="f_fh_l" class="hide"></select></div><div><label for="f_rs">Reservation</label><input id="f_rs" placeholder="Name - contact"><select id="f_rs_l" class="hide"></select></div></div>
+  <div class="g2 st"><div><label for="f_avb">Avb con by</label><input id="f_avb"></div><div><label for="f_rate">Rate con by</label><input id="f_rate"></div></div>
+  <div class="g2 st"><div><label for="f_fh">File handler</label><input id="f_fh" placeholder="Name - contact"><select id="f_fh_l" class="hide"></select></div><div><label for="f_rs">Reservation</label><input id="f_rs" placeholder="Name - contact"><select id="f_rs_l" class="hide"></select></div></div>
   <label for="f_am">Amendment remarks</label><textarea id="f_am" rows="2"></textarea>
   <label for="f_pt">Payment terms (the same on every voucher)</label><input id="f_pt" readonly>
   <label for="f_oi">Other instructions (one per line)</label><textarea id="f_oi" rows="4"></textarea>
@@ -129,7 +165,8 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
  </div>
 
  <div class="card hide" id="vw">
-  <div class="vs"><div id="vbox"></div></div>
+  <div class="vs" id="vfit"><div id="vbox"></div></div>
+  <div class="m noprint" id="vtap">Tap the voucher to make it bigger or smaller.</div>
   <div class="row no"><button class="p" id="vprint">Print / Save as PDF</button><button id="vdl">Download voucher</button><button id="vedit">Edit</button><button id="vdel" class="d">Delete</button><button id="vback">Back</button></div>
   <div class="no m" id="vby"></div>
   <div class="no" id="vmsg" style="font-size:13px;color:var(--mu);margin-top:8px">Print opens your browser’s print window (A4). Choose “Save as PDF” there to get a PDF.</div>

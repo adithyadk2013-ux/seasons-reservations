@@ -99,12 +99,15 @@
     try { return await Promise.race([work(), new Promise((_, no) => { t = setTimeout(() => no(new Error('The connection is very slow. Check the list before trying again: it may still be saved.')), 20000); })]); } finally { clearTimeout(t); }
   }
   const leaveForm = () => { if (dirty && !confirm('Leave without saving your changes?')) return false; dirty = false; return true; };
-  function show(w) { view = w; ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); bar(); }
+  /* The Menu button exists on phones only; choosing a page closes it. */
+  const openMenu = (on) => { document.querySelector('.top').classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
+  $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
+  function show(w) { view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
     const name = (role && settings.name) || 'Reservations';
     $('co').alt = name;
     document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
-    $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
+    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bppl').classList.toggle('hide', !role); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit());
     $('who').classList.toggle('hide', !role);
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
   }
@@ -231,7 +234,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (!bookings) return;
     const q = $('q').value.toLowerCase().trim();
     const rows = bookings.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.created || 0) - (a.created || 0));
-    $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${esc(b.guest || '(no name)')}${b.hotel ? ' · ' + esc(b.hotel) : ''}</strong><div><small>${[vno(b), V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
+    $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong><span class="gu">${esc(b.guest || '(no name)')}</span>${b.hotel ? '<span class="dt"> · </span><span class="hl">' + esc(b.hotel) + '</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${bookings.length ? 'No matches.' : 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '')}</small>`;
   }
   const openRow = (e) => { const r = e.target.closest('.b'); if (r) { backTo = 'lw'; openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
@@ -251,6 +254,10 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Back returns to the report when the voucher was opened from there. */
   function goBack() { if (backTo === 'rw') { show('rw'); drawReport(); } else show('lw'); }
   $('vback').onclick = goBack;
+  /* On a phone the whole voucher is shrunk to fit; a tap shows it full size. The styles use this on small screens only. */
+  function fitV() { const w = $('vfit').clientWidth; if (w) $('vfit').style.setProperty('--z', Math.min(1, w / 660).toFixed(4)); }
+  $('vfit').onclick = () => { $('vfit').classList.toggle('fit'); };
+  addEventListener('resize', fitV);
   $('vprint').onclick = () => print();
   $('vedit').onclick = () => openForm(cur);
   $('vdel').onclick = () => {
