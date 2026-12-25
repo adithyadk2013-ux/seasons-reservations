@@ -102,7 +102,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; $('rres').textContent = $('r_hotel').textContent = $('r_q').value = ''; settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; $('rres').textContent = $('hotels').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; });
   }
@@ -160,6 +160,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- list and voucher ---------- */
   function render() {
     if (!bookings) return;
+    /* Names already used are suggested in the booking form and the report, so a hotel keeps one spelling. */
+    $('hotels').innerHTML = byHotel(bookings.filter((b) => same(b.hotel))).map((h) => `<option value="${esc(h.name)}">`).join('');
     const q = $('q').value.toLowerCase().trim();
     const rows = bookings.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.created || 0) - (a.created || 0));
     $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${esc(b.guest || '(no name)')}${b.hotel ? ' · ' + esc(b.hotel) : ''}</strong><div><small>${[vno(b), b.type, b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
@@ -257,16 +259,19 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const isDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s || '');
   const same = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
   const PRESET = {
-    today: () => [today(), today()], tomorrow: () => [addDays(today(), 1), addDays(today(), 1)], next7: () => [today(), addDays(today(), 6)], all: () => ['', ''],
+    today: () => [today(), today()], tomorrow: () => [addDays(today(), 1), addDays(today(), 1)], next7: () => [today(), addDays(today(), 6)],
     week: () => { const t = today(), n = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7; return [addDays(t, -n), addDays(t, 6 - n)]; },
     month: () => monthOf(0), nextmonth: () => monthOf(1),
   };
   function monthOf(n) { const [y, m] = today().split('-').map(Number), f = (a, d) => new Date(Date.UTC(y, a, d)).toISOString().slice(0, 10); return [f(m - 1 + n, 1), f(m + n, 0)]; }
-  function period() { const a = $('r_from').value, z = $('r_to').value; return !a && !z ? 'all dates' : a === z ? fd(a) : !z ? 'from ' + fd(a) : !a ? 'up to ' + fd(z) : fd(a) + ' to ' + fd(z); }
+  /* Both boxes filled: that period, whichever way round. Only one filled: that single day. */
+  function range() { const a = $('r_from').value, z = $('r_to').value; return [a || z, z || a].sort(); }
+  function period() { const [a, z] = range(); return !a ? 'all dates' : a === z ? fd(a) : fd(a) + ' to ' + fd(z); }
+  function blank() { ['r_hotel', 'r_from', 'r_to', 'r_q'].forEach((i) => { $(i).value = ''; }); $('r_by').value = 'stay'; $('r_can').checked = false; }
   function reportRows() {
-    const a = $('r_from').value || '0000-00-00', z = $('r_to').value || '9999-99-99', by = $('r_by').value, hotel = $('r_hotel').value, q = same($('r_q').value), can = $('r_can').checked;
+    const r = range(), a = r[0] || '0000-00-00', z = r[1] || '9999-99-99', by = $('r_by').value, hotel = same($('r_hotel').value), q = same($('r_q').value), can = $('r_can').checked;
     return bookings.filter((b) => {
-      if (!isDate(b.checkin) || (!can && b.type === 'Cancellation') || (hotel && same(b.hotel) !== hotel)) return false;
+      if (!isDate(b.checkin) || (!can && b.type === 'Cancellation') || (hotel && !same(b.hotel).includes(hotel))) return false;
       if (q && !same([b.guest, b.hotel, b.nationality, b.tourNo, b.voucherNo].join(' ')).includes(q)) return false;
       const i = b.checkin, o = checkout(b);
       /* Nobody sleeps in the hotel on the day they check out, so that day does not count as staying. */
@@ -285,27 +290,23 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   function drawReport() {
     if (!bookings) return;
-    const now = $('r_hotel').value, all = byHotel(bookings);
-    $('r_hotel').innerHTML = '<option value="">All hotels</option>' + all.map((h) => `<option value="${esc(same(h.name === '(no hotel)' ? '' : h.name)) || '-'}">${esc(h.name)}</option>`).join('');
-    $('r_hotel').value = now; if ($('r_hotel').selectedIndex < 0) $('r_hotel').value = '';
     $('r_pre').querySelectorAll('button').forEach((b) => { const [a, z] = PRESET[b.dataset.p](); b.setAttribute('aria-pressed', String(a === $('r_from').value && z === $('r_to').value)); });
     const rows = reportRows(), hotels = byHotel(rows), live = rows.filter((b) => b.type !== 'Cancellation'), sum = (f, l) => l.reduce((t, b) => t + f(b), 0);
     const by = { stay: 'Staying', in: 'Checking in', out: 'Checking out' }[$('r_by').value], q = $('r_q').value.trim();
     const noDate = bookings.filter((b) => !isDate(b.checkin)).length;
-    $('rres').innerHTML = `<p class="rcap"><b>${by}: ${esc(period())}</b>${$('r_hotel').value ? ' · ' + esc($('r_hotel').selectedOptions[0].text) : ''}${q ? ' · search “' + esc(q) + '”' : ''}</p>
+    $('rres').innerHTML = `<p class="rcap"><b>${by}: ${esc(period())}</b>${$('r_hotel').value.trim() ? ' · hotel “' + esc($('r_hotel').value.trim()) + '”' : ''}${q ? ' · search “' + esc(q) + '”' : ''}</p>
 <div class="sum"><div><b>${live.length}</b>Bookings</div><div><b>${new Set(live.map((b) => same(b.hotel))).size}</b>Hotels</div><div><b>${sum(roomsOf, live)}</b>Rooms</div><div><b>${sum(pax, live)}</b>Guests</div></div>
 ${rows.length > live.length ? `<p class="rcap">Totals leave out ${many(rows.length - live.length, 'cancelled booking')}.</p>` : ''}
-${hotels.map((h) => { const l = h.rows.filter((b) => b.type !== 'Cancellation'); return `<div class="hr"><h3>${esc(h.name)}</h3><small>${many(l.length, 'booking')} · ${many(sum(roomsOf, l), 'room')} · ${many(sum(pax, l), 'guest')}</small><div class="rt"><table><thead><tr><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Guest</th><th>People</th><th>Rooms</th><th>Voucher no</th></tr></thead><tbody>${h.rows.map((b) => `<tr${b.type === 'Cancellation' ? ' class="off"' : ''}><td>${esc(fd(b.checkin))}</td><td>${esc(fd(checkout(b)))}</td><td>${esc(b.nights)}</td><td><button class="lk" data-id="${esc(b.id)}">${esc(b.guest)}</button>${b.type === 'Cancellation' ? ' (cancelled)' : ''}</td><td>${esc(paxText(b))}</td><td>${esc(roomText(b))}</td><td>${esc(vno(b))}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('') || '<p class="rcap">No bookings match. Try other dates or press All dates.</p>'}
+${hotels.map((h) => { const l = h.rows.filter((b) => b.type !== 'Cancellation'); return `<div class="hr"><h3>${esc(h.name)}</h3><small>${many(l.length, 'booking')} · ${many(sum(roomsOf, l), 'room')} · ${many(sum(pax, l), 'guest')}</small><div class="rt"><table><thead><tr><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Guest</th><th>People</th><th>Rooms</th><th>Voucher no</th></tr></thead><tbody>${h.rows.map((b) => `<tr${b.type === 'Cancellation' ? ' class="off"' : ''}><td>${esc(fd(b.checkin))}</td><td>${esc(fd(checkout(b)))}</td><td>${esc(b.nights)}</td><td><button class="lk" data-id="${esc(b.id)}">${esc(b.guest)}</button>${b.type === 'Cancellation' ? ' (cancelled)' : ''}</td><td>${esc(paxText(b))}</td><td>${esc(roomText(b))}</td><td>${esc(vno(b))}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('') || '<p class="rcap">No bookings match. Try another hotel name or other dates.</p>'}
 ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date ${noDate === 1 ? 'is' : 'are'} not in this report.</p>` : ''}`;
     $('r_print').disabled = $('r_csv').disabled = !rows.length;
     bar();
   }
-  $('brep').onclick = () => { if (!leaveForm()) return; if (!$('rres').textContent) { [$('r_from').value, $('r_to').value] = PRESET.next7(); } show('rw'); drawReport(); };
+  $('brep').onclick = () => { if (!leaveForm()) return; show('rw'); drawReport(); };
   $('r_back').onclick = () => show('lw');
   $('r_pre').onclick = (e) => { const p = e.target.dataset.p; if (p) { [$('r_from').value, $('r_to').value] = PRESET[p](); drawReport(); } };
-  $('r_from').onchange = () => { if ($('r_to').value && $('r_from').value > $('r_to').value) $('r_to').value = $('r_from').value; drawReport(); };
-  $('r_to').onchange = () => { if ($('r_to').value && $('r_from').value > $('r_to').value) $('r_from').value = $('r_to').value; drawReport(); };
-  $('r_q').oninput = drawReport; ['r_by', 'r_hotel', 'r_can'].forEach((i) => { $(i).onchange = drawReport; });
+  $('r_clear').onclick = () => { blank(); drawReport(); };
+  $('r_q').oninput = $('r_hotel').oninput = drawReport; ['r_from', 'r_to', 'r_by', 'r_can'].forEach((i) => { $(i).onchange = drawReport; });
   $('r_print').onclick = () => print();
   $('rres').onclick = (e) => { const r = e.target.closest('[data-id]'); if (r) { backTo = 'rw'; openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
   $('r_csv').onclick = () => {

@@ -35,12 +35,12 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .pr{display:grid;grid-template-columns:minmax(0,1fr) 110px 92px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}.pr small{color:var(--mu)}
 .roles{font-size:13px;color:var(--mu)}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}button:disabled{opacity:.5}
 .tick{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:12px}.tick input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
-#r_pre button{padding:6px 11px;font-size:14px}#r_pre [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6px 11px;font-size:14px}#r_pre [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.sum div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mu)}.sum b{display:block;font-size:22px;line-height:1.2;color:var(--tx)}
 .hr{margin-top:18px}.hr h3{font-size:15px;margin:0}.hr small,.rcap{color:var(--mu)}.rcap{margin:16px 0 0;font-size:14px}
 .rt{overflow-x:auto}.rt table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.rt th,.rt td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--bd);vertical-align:top;white-space:nowrap}.rt th{color:var(--mu);font-weight:400}.rt td:nth-child(4),.rt td:nth-child(6){white-space:normal;min-width:110px}.rt .lk{padding:0;text-align:left;font:inherit}.off td{color:var(--mu)}
 .g2>*,.g3>*{min-width:0}
-@media(max-width:520px){.sum{grid-template-columns:1fr 1fr}#rw .g2+.g2{grid-template-columns:1fr;gap:0}#rw input[type=date]{padding-inline:6px}}
+@media(max-width:520px){.sum{grid-template-columns:1fr 1fr}#rw input[type=date]{padding-inline:6px}}
 .m{font-size:13px;color:var(--mu);margin-top:8px}.m:empty{display:none}
 @media(max-width:520px){input,select,textarea{font-size:16px}.pr{grid-template-columns:minmax(0,1fr) 92px}.pr>:first-child{grid-column:1/-1}}
 #msg{font-size:13px;color:var(--mu);margin-top:8px}
@@ -62,14 +62,18 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
  <div class="card hide" id="rw">
   <h2>Hotel bookings report</h2>
   <div class="noprint">
-   <label for="r_q">Search</label><input id="r_q" type="search" placeholder="Guest, hotel, nationality, tour no, voucher no...">
-   <div class="row" id="r_pre"><button type="button" data-p="today">Today</button><button type="button" data-p="tomorrow">Tomorrow</button><button type="button" data-p="week">This week</button><button type="button" data-p="next7">Next 7 days</button><button type="button" data-p="month">This month</button><button type="button" data-p="nextmonth">Next month</button><button type="button" data-p="all">All dates</button></div>
-   <div class="g2"><div><label for="r_from">From</label><input id="r_from" type="date"></div><div><label for="r_to">To</label><input id="r_to" type="date"></div></div>
-   <div class="g2"><div><label for="r_by">Show guests who are</label><select id="r_by"><option value="stay">Staying on these dates</option><option value="in">Checking in on these dates</option><option value="out">Checking out on these dates</option></select></div><div><label for="r_hotel">Hotel</label><select id="r_hotel"></select></div></div>
-   <label class="tick"><input type="checkbox" id="r_can"> Include cancelled bookings</label>
+   <label for="r_hotel">Hotel name</label><input id="r_hotel" list="hotels" autocomplete="off" placeholder="All hotels - type or choose a name">
+   <div class="g2"><div><label for="r_from">From date</label><input id="r_from" type="date"></div><div><label for="r_to">To date</label><input id="r_to" type="date"></div></div>
+   <div class="m">Fill both dates for a period, or only one for that single day.</div>
+   <details id="r_more"><summary>More options</summary>
+    <div class="row" id="r_pre"><button type="button" data-p="today">Today</button><button type="button" data-p="tomorrow">Tomorrow</button><button type="button" data-p="week">This week</button><button type="button" data-p="next7">Next 7 days</button><button type="button" data-p="month">This month</button><button type="button" data-p="nextmonth">Next month</button></div>
+    <label for="r_q">Search guest, nationality, tour no or voucher no</label><input id="r_q" type="search">
+    <label for="r_by">Show guests who are</label><select id="r_by"><option value="stay">Staying on these dates</option><option value="in">Checking in on these dates</option><option value="out">Checking out on these dates</option></select>
+    <label class="tick"><input type="checkbox" id="r_can"> Include cancelled bookings</label>
+   </details>
   </div>
   <div id="rres" aria-live="polite"></div>
-  <div class="row noprint"><button class="p" id="r_print">Print / Save as PDF</button><button id="r_csv">Download for Excel</button><button id="r_back">Back</button></div>
+  <div class="row noprint"><button class="p" id="r_print">Print / Save as PDF</button><button id="r_csv">Download for Excel</button><button id="r_clear">Clear</button><button id="r_back">Back</button></div>
  </div>
 
  <div class="card hide" id="sw">
@@ -91,7 +95,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
  <div class="card hide" id="fw">
   <h2 id="ft">RESERVATION VOUCHER - New Booking</h2>
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
-  <label for="f_hotel">Hotel name</label><input id="f_hotel">
+  <label for="f_hotel">Hotel name</label><input id="f_hotel" list="hotels" autocomplete="off"><datalist id="hotels"></datalist>
   <div class="g2"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno">Voucher no (auto if empty)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
   <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
