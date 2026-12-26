@@ -167,6 +167,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <h2 id="ft">RESERVATION VOUCHER - New Booking</h2>
   <label for="f_type">Voucher type</label><select id="f_type"><option>New Booking</option><option>Amendment</option><option>Cancellation</option></select>
   <div id="amrow" class="hide"><label for="f_amno">Amendment number</label><input id="f_amno" type="number" min="1" max="999" step="1" inputmode="numeric"><div class="m" id="amhint"></div></div>
+  <div id="whyrow" class="hide"><label for="f_why" id="whyl">Reason for amendment (optional)</label><textarea id="f_why" rows="2"></textarea></div>
   <label for="f_hotel">Hotel name</label><select id="f_hotel"></select>
   <div class="g2 st"><div><label for="f_tno">Tour no</label><input id="f_tno" placeholder="26/ATD/3117"></div><div><label for="f_vno" id="vnl">Voucher no (automatic)</label><input id="f_vno"></div></div>
   <label for="f_guest">Guest name</label><input id="f_guest">
@@ -205,8 +206,8 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 <script src="vendor/firebase.min.js"></script>
 <script src="backdrop.js"></script>
 <script src="logo.js"></script>
-<script src="voucher.js"></script>
+<script src="voucher.js?v=2"></script>
 <script src="nationalities.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ var VCSS='.v{background:#fff;color:#111;font:13px/1.4 Cambria,Georgia,serif;padd
 +'.v table{border-collapse:collapse;margin:6px 0 12px;font-size:12px}.v th,.v td{border:1px solid #bbb;padding:3px 12px;text-align:center}.v th{font-weight:700}'
 +'.v .two{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}.v .rm{border:1px solid #bbb;min-height:120px;padding:8px;white-space:pre-wrap}'
 +'.v .sec{font-weight:700;margin:12px 0 4px}.v .sg .kv{border-bottom:1px solid #ddd}.v .sg .kv b{width:95px}.v .pre{white-space:pre-wrap;margin:4px 0}'
-+'.v .am{min-height:130px;white-space:pre-wrap;padding:4px 2px}'
++'.v .am{min-height:130px;white-space:pre-wrap;padding:4px 2px}.v .am.s{min-height:64px}.v .why{white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 2px}'
 +'.v .pt{border:1px solid #bbb}.v .pt .r{display:flex}.v .pt .r+.r{border-top:1px solid #bbb}.v .pt .r>b{width:130px;padding:6px 8px;flex:none}.v .pt .r>div{padding:6px 8px;flex:1}'
 +'.v .ft{text-align:center;font-weight:700;margin-top:14px}';
 var TERMS='Payment by SEASONS HOLIDAYS without Extras';
@@ -25,7 +25,10 @@ function today(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')
 function vno(b){return b.voucherNo||b.ref||''}
 function kv(k,v){return '<div class="kv"><b>'+k+'</b><span>'+esc(v)+'</span></div>'}
 function type(b){var t=String(b.type||'New Booking');return t==='Amendment'&&b.amendNo?t+' '+b.amendNo:t}
+/* Only these two can have a reason. It is optional: without one, nothing about it is printed. */
+function hasReason(t){return t==='Amendment'||t==='Cancellation'}
 function voucherHTML(b,S){
+ var why=hasReason(b.type)?String(b.reason||'').trim():'';
  var rooms=(b.rooms||[]).map(function(r){return '<tr><td>'+esc(r.type)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.basis)+'</td><td>'+esc(r.cur)+'</td><td>'+esc(r.rate)+'</td></tr>'}).join('');
  /* Printed on every voucher, whatever an old booking has saved. */
  var instr=String(b.otherInstr||'').split('\n').filter(function(x){return x.trim()}).map(function(x){return '• '+esc(x.trim())}).join('<br>');
@@ -39,9 +42,10 @@ function voucherHTML(b,S){
  +'<table><tr><th>Room Type</th><th>No of Rooms</th><th>Basis</th><th>Currency</th><th>Room Rates</th></tr>'+rooms+'</table>'
  +'<div class="two"><div><div class="sec">Remarks / Special Requests</div><div class="rm">'+esc(b.remarks)+'</div></div>'
  +'<div class="sg" style="padding-top:22px">'+sg+'<div class="pre" style="margin-top:12px">For payment inquiries, please contact:</div><div class="pre" style="margin-top:10px">'+esc(S.pay)+'</div></div></div>'
- +'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am">'+esc(b.amend)+'</div>'
+ +(why?'<div class="sec" style="margin-top:16px">Reason for '+b.type+'</div><div class="why">'+esc(why)+'</div>':'')
+ +'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am'+(why?' s':'')+'">'+esc(b.amend)+'</div>'
  +'<div class="pt"><div class="r"><b>Payments Terms</b><div><b>'+TERMS+'</b></div></div><div class="r"><b style="color:#444;font-weight:400">Other Instructions</b><div>'+instr+'</div></div></div>'
  +'<div class="ft">'+esc(S.foot)+'</div></div>';
 }
-return {terms:TERMS,css:VCSS,esc:esc,fd:fd,today:today,vno:vno,type:type,html:voucherHTML};
+return {terms:TERMS,css:VCSS,esc:esc,fd:fd,today:today,vno:vno,type:type,hasReason:hasReason,html:voucherHTML};
 })();

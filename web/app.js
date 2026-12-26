@@ -9,7 +9,7 @@
   const at = (p) => F.ref(db, 'reservations/' + p);
 
   const ROLES = { owner: 'Owner', host: 'Host', editor: 'Editor', viewer: 'Viewer' };
-  const FM = { type: 'f_type', amendNo: 'f_amno', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', category: 'f_cat', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
+  const FM = { type: 'f_type', amendNo: 'f_amno', reason: 'f_why', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', category: 'f_cat', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
   const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dinstr: 's_dinstr', foot: 's_foot' };
   const NUM = { amendNo: 1, nights: 1, adults: 1, children: 1, infants: 1 }, ROOM = ['type', 'n', 'basis', 'cur', 'rate'];
   Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).maxLength = i === 'f_guest' ? 200 : 4000; });
@@ -31,6 +31,7 @@
   function title() {
     const t = $('f_type').value;
     $('amrow').classList.toggle('hide', t !== 'Amendment');
+    $('whyrow').classList.toggle('hide', !V.hasReason(t)); $('whyl').textContent = `Reason for ${t.toLowerCase()} (optional)`;
     $('ft').textContent = 'RESERVATION VOUCHER - ' + V.type({ type: t, amendNo: $('f_amno').value }) + (editing ? ' (' + vno(editing) + ')' : '');
     showV();
   }
@@ -76,7 +77,9 @@
     else { $('amhint').innerHTML = `Next number: ${n} <button type="button" class="lk" id="amuse">Use ${n}</button>`; $('amuse').onclick = () => { $('f_amno').value = n; amTyped = dirty = true; recommend(); }; }
     title();
   }
-  $('f_type').onchange = () => { amTyped = false; title(); recommend(); };
+  /* An amendment and a cancellation each keep their own reason, so changing the type never puts one under the other's name. */
+  let whys = {}, whyOf = '';
+  $('f_type').onchange = () => { whys[whyOf] = $('f_why').value; whyOf = $('f_type').value; $('f_why').value = whys[whyOf] || ''; amTyped = false; title(); recommend(); };
   $('f_amno').oninput = () => { amTyped = true; recommend(); };
   $('f_vno').oninput = () => { vnTyped = $('f_vno').value.trim() !== ''; };
   $('f_tno').oninput = showV;
@@ -163,7 +166,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
-    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
+    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
 
@@ -280,6 +283,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     editing = b;
     fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
+    whys = {}; whyOf = $('f_type').value;
     $('f_pt').value = V.terms; drawPicks();
     setNat(d.nationality); title();
     $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
@@ -301,6 +305,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const o = {}, was = editing;
     Object.keys(FM).forEach((k) => { const v = $(FM[k]).value.trim(); o[k] = NUM[k] && v !== '' ? Number(v) : v; });
     o.nationality = getNat();
+    if (!V.hasReason(o.type)) o.reason = '';
     if (o.type !== 'Amendment') o.amendNo = '';
     else if (!(Number.isInteger(o.amendNo) && o.amendNo >= 1 && o.amendNo <= 999)) { say('msg', 'Type the amendment number: 1, 2, 3...', true); $('f_amno').focus(); return; }
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }

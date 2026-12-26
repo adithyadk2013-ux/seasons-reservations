@@ -55,7 +55,7 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
     await no(who.stranger, 'PUT', B, booking('nobody@x.com'));
     await no(who.guest, 'PUT', B, booking('x'));
     await no(who.editor, 'PUT', B, booking('host@x.com'));
-    await yes(who.editor, 'PUT', B, booking('ed.it@x.com', { created: 5, rooms: [{ type: 'DBL', n: '1' }], nights: 2, showPay: true }));
+    await yes(who.editor, 'PUT', B, booking('ed.it@x.com', { created: 5, rooms: [{ type: 'DBL', n: '1' }], nights: 2, showPay: true, reason: 'Guest asked' }));
     const next = (o) => booking('host@x.com', { created: 5, createdBy: key('ed.it@x.com'), ...o });
     await no(who.host, 'PUT', B, next({ rev: 1 }));
     await no(who.host, 'PUT', B, next({ rev: 3 }));
