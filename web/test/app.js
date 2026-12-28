@@ -609,16 +609,21 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const hnbAcc = () => (owns().find((a) => a.code === HNB) || {}).accNo || '';
   const isSet = () => !!hnbAcc();
   let ownPick = '';
-  const ours = () => { const l = owns(), a = l.find((x) => x.accNo === ownPick) || l[0]; return a ? { ourBank: a.bank, ourAcc: a.accNo, ourCode: a.code } : null; };
+  const ours = () => { const l = owns(), a = l.find((x) => x.accNo === ownPick); return a ? { ourBank: a.bank, ourAcc: a.accNo, ourCode: a.code } : null; };
   function drawOurs() {
     const l = owns(), o = ours() || { ourBank: '', ourAcc: '', ourCode: '' }, wait = payFile === null || ourBanks === null;
     $('g_ob').value = o.ourBank; $('g_oa').value = o.ourAcc; $('g_oc').value = o.ourCode;
-    $('g_ownbox').classList.toggle('hide', l.length < 2); $('g_own').innerHTML = l.map((a) => `<option value="${esc(a.accNo)}">${esc(a.bank + ' · ' + a.accNo)}</option>`).join(''); $('g_own').value = o.ourAcc;
-    $('g_onote').innerHTML = canRun() ? `${l.length || wait ? '' : 'Our bank account is not saved yet. '}<button type="button" class="lk" id="g_oset">${l.length ? 'Change our bank details' : 'Add our bank details'}</button>` : l.length || wait ? '' : 'Our bank account is not saved yet. Ask a host or the owner to add it.';
+    $('g_own').innerHTML = `<option value="">${l.length || !wait ? 'Choose...' : 'Loading...'}</option>` + l.map((a) => `<option value="${esc(a.accNo)}">${esc(a.bank + ' · ' + a.accNo)}</option>`).join(''); $('g_own').value = o.ourAcc;
+    /* Nothing else can be filled in until our bank is chosen. What was already typed stays. */
+    const logo = ownLogo(o); $('g_ologo').classList.toggle('hide', !logo); if (logo) $('g_ologo').src = logo; else $('g_ologo').removeAttribute('src');
+    $('g_rest').disabled = !o.ourAcc; if (!saving) $('gsave').disabled = !o.ourAcc;
+    const pick = l.length && !o.ourAcc ? 'Choose our bank account first. Then the rest of the voucher can be filled in. ' : '';
+    $('g_onote').innerHTML = canRun() ? `${l.length || wait ? pick : 'Our bank account is not saved yet. Add it first. '}<button type="button" class="lk" id="g_oset">${l.length ? 'Change our bank details' : 'Add our bank details'}</button>` : l.length || wait ? pick : 'Our bank account is not saved yet. Ask a host or the owner to add it.';
     if ($('g_oset')) $('g_oset').onclick = $('bown').onclick;
     drawTotal();
   }
-  $('g_own').oninput = () => { ownPick = $('g_own').value; drawOurs(); };
+  /* Choosing the bank alone is not yet something to lose, so it does not count as a change. */
+  $('g_own').oninput = (e) => { e.stopPropagation(); ownPick = $('g_own').value; drawOurs(); };
   let cEdit = null, cSure = '', cLogo = '', cRead = 0;
   function setLogo(d) { cRead++; cLogo = d || ''; $('c_file').value = ''; $('c_lbox').classList.toggle('hide', !cLogo); if (cLogo) $('c_logo').src = cLogo; else $('c_logo').removeAttribute('src'); }
   /* Any picture becomes a small PNG, so vouchers stay quick to open and print. */
@@ -641,7 +646,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const on = !!(ourBanks && payFile), l = owns(); $('cf').classList.toggle('hide', !on || !canRun());
     if (ourBanks === false || payFile === false) { if (!$('c_note').querySelector('#ru_cp')) { $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('This page is not switched on yet.')}</div>`; wireRules(); } }
     else $('c_note').textContent = '';
-    $('clist').innerHTML = l.map((a, i) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px">` : ''}<strong>${esc(a.bank)}</strong>${i === 0 && l.length > 1 ? '<span class="cx ok">Chosen first</span>' : ''}<br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
+    $('clist').innerHTML = l.map((a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
   }
   /* The account from before moves into the list with the first change. */
   const ownWrite = (more) => { const old = owns()[0], move = old && !old.id ? { ['ourBanks/' + F.push(at('ourBanks')).key]: { bank: old.bank, accNo: old.accNo, code: old.code } } : {}; return F.update(F.ref(db, home), { ...(payFile && payFile.from ? { payFile: null } : {}), ...more(move) }); };
@@ -1082,7 +1087,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (saving) return;
     const o = {}; Object.keys(GM).forEach((k) => { o[k] = $(GM[k]).value.trim(); });
     /* Kept on the voucher, so a later change never alters one already made. Cash does not come from the account. */
-    if (o.method !== 'Cash' && ours()) Object.assign(o, ours());
+    if (!ours()) { say('gmsg', 'Choose our bank account first.', true); return; }
+    if (o.method !== 'Cash') Object.assign(o, ours());
     o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
     const fee = chargeNow(); if (fee) o.charge = String(fee);
     if (!o.payTo) { say('gmsg', 'Choose who is being paid.', true); return; }
