@@ -456,7 +456,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
 
   /* ---------- staff: saved file handlers and reservation people ---------- */
-  /* A booking stores the finished text, such as "Nethmi - 070 711 4680", because that is what the voucher prints. */
+  /* A booking stores the finished text, such as "Name - 070 000 0000", because that is what the voucher prints. */
   const KINDS = {
     fileHandlers: { title: 'File handlers', one: 'file handler', field: 'fileHandler', set: 'fh', sep: ' - ', inputs: ['f_fh', 's_fh'] },
     reservation: { title: 'Reservation', one: 'reservation person', field: 'reservation', set: 'res', sep: ' : ', inputs: ['f_rs', 's_res'] },
