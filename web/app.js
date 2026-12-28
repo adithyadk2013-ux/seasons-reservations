@@ -6,7 +6,9 @@
   if (!cfg) { $('aw').textContent = 'This app is not connected to its database yet. The steps are in README.md.'; return; }
   const fb = F.initializeApp(cfg), auth = F.getAuth(fb), db = F.getDatabase(fb);
   if (cfg.test) { F.connectAuthEmulator(auth, cfg.test.auth, { disableWarnings: true }); F.connectDatabaseEmulator(db, cfg.test.host, cfg.test.port); }
-  const at = (p) => F.ref(db, 'reservations/' + p);
+  /* The testing copy sets its own section in setup.js, so it never touches the real bookings. */
+  const home = window.SETUP.section || 'reservations';
+  const at = (p) => F.ref(db, home + '/' + p);
 
   const ROLES = { owner: 'Owner', host: 'Host', editor: 'Editor', viewer: 'Viewer' };
   const FM = { type: 'f_type', amendNo: 'f_amno', reason: 'f_why', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', category: 'f_cat', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
@@ -84,6 +86,32 @@
   $('f_vno').oninput = () => { vnTyped = $('f_vno').value.trim() !== ''; };
   $('f_tno').oninput = showV;
   $('f_vno').onchange = $('f_tno').onchange = $('f_hotel').onchange = () => { showV(); recommend(); };
+
+  /* Tour number to guest name. The database lets nobody list these; a name is given only for a complete tour number.
+     Until its rules are published, the bookings on screen are used. */
+  const tourKey = (t) => encodeURIComponent(String(t || '').replace(/\s+/g, '').toLowerCase()).replaceAll('.', '%2E');
+  async function findTour(t) {
+    const k = tourKey(t); if (!k || k.length > 300) return '';
+    const saved = await Promise.race([F.get(at('tours/' + k)).then((s) => s.val(), () => ''), new Promise((ok) => { setTimeout(ok, 4000, ''); })]);
+    if (saved) return saved;
+    const b = (bookings || []).filter((x) => x.guest && tourKey(x.tourNo) === k).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0];
+    return b ? b.guest : '';
+  }
+  const saveTour = (t, guest) => { const k = tourKey(t); if (k && k.length <= 300 && guest) F.set(at('tours/' + k), guest.slice(0, 200)).catch(() => {}); };
+  /* Fills the guest box from the tour number, but never replaces a name that someone typed. */
+  function tourFill(tour, guest, hint) {
+    let mine = '', t;
+    $(tour).addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
+      const asked = $(tour).value;
+      if ($(guest).value && $(guest).value !== mine) return;
+      const name = await findTour(asked);
+      if ($(tour).value !== asked || ($(guest).value && $(guest).value !== mine)) return;
+      $(guest).value = mine = name; $(hint).textContent = name ? 'Filled in from the tour number.' : '';
+    }, 300); });
+    $(guest).addEventListener('input', () => { mine = ''; $(hint).textContent = ''; });
+    return () => { mine = ''; clearTimeout(t); $(hint).textContent = ''; };
+  }
+  const newTour = tourFill('f_tno', 'f_guest', 'ghint');
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
@@ -280,7 +308,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   function openForm(b) {
     const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: current('fileHandlers', s.fh), reservation: current('reservation', s.res) };
-    editing = b;
+    editing = b; newTour();
     fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
     whys = {}; whyOf = $('f_type').value;
@@ -295,8 +323,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
   /* One shared counter, so two people saving at once never get the same number. */
   async function nextV(tno) {
-    let top = 1000;
-    bookings.forEach((b) => { const m = /(\d+)$/.exec(bareV(b)); if (m && m[1].length < 10) top = Math.max(top, +m[1]); });
+    const testing = window.SETUP.lastNumber; let top = testing || 1000;
+    /* 9001 to 9999 belong to the testing copy; its bookings must not push the real numbers up after a merge. */
+    bookings.forEach((b) => { const m = /(\d+)$/.exec(bareV(b)); if (m && m[1].length < 10 && (testing || !(+m[1] > 9000 && +m[1] < 10000))) top = Math.max(top, +m[1]); });
     const r = await F.runTransaction(at('counter'), (n) => Math.max(n || 0, top) + 1, { applyLocally: false });
     return joinV(tno, r.snapshot.val());
   }
@@ -323,6 +352,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
       });
     } catch (e) { bad = e; }
     saving = false; $('fsave').disabled = false;
+    if (!bad) saveTour(o.tourNo, o.guest);
     if (view !== 'fw' || editing !== was) return;
     if (bad) { say('msg', ''); if (!clash()) say('msg', why(bad), true); return; }
     dirty = false; editing = null; openV(bookings.find((b) => b.id === id)); scrollTo(0, 0);
@@ -374,7 +404,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   async function addHotels(list) {
     const up = {}, seen = new Set(hotels.map((h) => same(h.name)));
     list.forEach((h) => { const o = record(h); if (!o.name || seen.has(same(o.name))) return; seen.add(same(o.name)); up['hotels/' + F.push(at('hotels')).key] = o; });
-    if (Object.keys(up).length) await send(() => F.update(F.ref(db, 'reservations'), up));
+    if (Object.keys(up).length) await send(() => F.update(F.ref(db, home), up));
     return Object.keys(up).length;
   }
   let hEdit = null;
@@ -437,7 +467,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
           /* The hotel and its bookings change together, or not at all. */
           const up = { ['hotels/' + was.id]: o }, hit = was.name === o.name ? [] : bookings.filter((b) => same(b.hotel) === same(was.name));
           hit.forEach((b) => { const p = 'bookings/' + b.id + '/'; up[p + 'hotel'] = o.name; up[p + 'rev'] = b.rev + 1; up[p + 'updated'] = F.serverTimestamp(); up[p + 'updatedBy'] = me; });
-          await send(() => F.update(F.ref(db, 'reservations'), up));
+          await send(() => F.update(F.ref(db, home), up));
         } else await addHotels([...(before.length ? [] : usedNames().filter((n) => same(n) !== same(o.name)).map((name) => ({ name }))), o]); /* The first hotel must not hide the ones that so far exist only in bookings. */
         tell(o.name + (was ? ' saved.' : ' added.'));
       } catch (x) {
@@ -483,7 +513,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   async function addStaff(k, list) {
     const up = {}, seen = new Set((staff[k] || []).map((p) => canon(textOf(k, p))));
     list.forEach((p) => { const o = { name: cut(p.name, 200), phone: cut(p.phone, 100) }, c = canon(textOf(k, o)); if (!o.name || seen.has(c)) return; seen.add(c); up['lists/' + k + '/' + F.push(at('lists/' + k)).key] = o; });
-    if (Object.keys(up).length) await send(() => F.update(F.ref(db, 'reservations'), up));
+    if (Object.keys(up).length) await send(() => F.update(F.ref(db, home), up));
     return Object.keys(up).length;
   }
   $('bsta').onclick = () => { if (leaveForm()) { sEdit = {}; $('hw').textContent = $('tw').textContent = ''; show('tw'); drawStaff(); } };
@@ -531,7 +561,7 @@ ${more.length ? `<div class="note">Already used, but not in this list: ${more.sl
               bookings.filter((b) => same(b[K.field]) && canon(b[K.field]) === canon(old)).forEach((b) => { const p = 'bookings/' + b.id + '/'; up[p + K.field] = t; up[p + 'rev'] = b.rev + 1; up[p + 'updated'] = F.serverTimestamp(); up[p + 'updatedBy'] = me; });
               if (canRun() && same(settings[K.set]) && canon(settings[K.set]) === canon(old)) up['settings/' + K.set] = t;
             }
-            await send(() => F.update(F.ref(db, 'reservations'), up));
+            await send(() => F.update(F.ref(db, home), up));
           } else await addStaff(k, [o]);
           tell(o.name + (ed ? ' saved.' : ' added.'));
         } catch (x) {

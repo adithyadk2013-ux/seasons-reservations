@@ -23,6 +23,14 @@ The offline RESERVATION page as a shared app: same form and A4 voucher, but ever
 
 Never put the owner's email in this file or in the rules file here if the repository is public; only in Firebase.
 
+## The testing copy
+
+`web/test/` is a full copy of the app, online at `/test/`. It keeps its data in its own section (`reservationsTest`) with its own people, and its voucher numbers start at 9001. New things are tried there first. Only its `setup.js` differs from the real app.
+
+- Test to real app (logic and design): `sh merge.sh to-real`
+- Real app to test (start again from the real one): `sh merge.sh to-test`
+- Data: **Settings > Export backup** in the testing copy, then **Settings > Import backup** in the real app. Bookings already there are never replaced; filled-in company settings in the file are taken over.
+
 ## Check the rules
 
     npx firebase-tools emulators:exec --only database --project demo-res "node --test test/rules.test.js"

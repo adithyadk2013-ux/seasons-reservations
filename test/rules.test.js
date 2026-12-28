@@ -13,11 +13,11 @@ const call = async (as, method, at, body) => {
 };
 const yes = async (...a) => assert.equal(await call(...a), 200, a.slice(1, 3).join(' '));
 const no = async (...a) => assert.ok([400, 401, 403].includes(await call(...a)), 'should be refused: ' + a.slice(1, 3).join(' '));
-const R = 'reservations/', M = R + 'members/';
 const who = { owner: token(OWNER), host: token('host@x.com'), editor: token('ed.it@x.com'), viewer: token('view@x.com'), stranger: token('nobody@x.com'), guest: token('') };
 const booking = (mail, more) => ({ guest: 'Ann', rev: 1, created: NOW, createdBy: key(mail), updated: NOW, updatedBy: key(mail), ...more });
 
-test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
+for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { skip: !HOST && 'no emulator' }, async (t) => {
+  const M = R + 'members/';
   const rules = fs.readFileSync(path.join(__dirname, '../database.rules.json'), 'utf8').replaceAll('put-your-email-here', OWNER);
   assert.equal(await call('owner', 'PUT', '.settings/rules', JSON.parse(rules)), 200);
 
@@ -105,5 +105,25 @@ test('reservations access', { skip: !HOST && 'no emulator' }, async (t) => {
   await t.test('a removed person loses access', async () => {
     await yes(who.host, 'DELETE', M + key('ed.it@x.com'));
     await no(who.editor, 'GET', R + 'bookings');
+  });
+  await t.test('accounts people and payment vouchers', async () => {
+    const acc = token('acc@x.com'), full = token('full@x.com'), res = token('res@x.com'), view = token('v2@x.com'), P = R + 'payments/';
+    for (const [m, role] of [['acc@x.com', 'accounts'], ['full@x.com', 'full'], ['res@x.com', 'editor'], ['v2@x.com', 'viewer']]) await yes(who.host, 'PUT', M + key(m), { role, name: 'N' });
+    await no(who.host, 'PUT', M + key('bad@x.com'), { role: 'boss', name: 'N' });
+    await no(acc, 'PUT', M + key('acc@x.com'), { role: 'full', name: 'N' });
+    const pay = (mail, more) => ({ payTo: 'Hotel', no: 'PV-1', rev: 1, created: NOW, createdBy: key(mail), updated: NOW, updatedBy: key(mail), lines: [{ d: 'Room', a: '10' }], ...more });
+    await yes(acc, 'PUT', P + 'a1', pay('acc@x.com')); await yes(full, 'PUT', P + 'a2', pay('full@x.com')); await yes(who.host, 'PUT', P + 'a3', pay('host@x.com'));
+    await no(res, 'PUT', P + 'a4', pay('res@x.com')); await no(view, 'PUT', P + 'a4', pay('v2@x.com')); await no(acc, 'PUT', P + 'a1', pay('acc@x.com'));
+    for (const w of [acc, full, view, who.host, who.owner]) await yes(w, 'GET', R + 'payments');
+    for (const w of [res, who.stranger]) await no(w, 'GET', R + 'payments');
+    await no(acc, 'DELETE', P + 'a1'); await no(full, 'DELETE', P + 'a1'); await yes(who.host, 'DELETE', P + 'a1');
+    await yes(acc, 'GET', R + 'bookings'); await no(acc, 'PUT', R + 'bookings/zz1', booking('acc@x.com')); await yes(full, 'PUT', R + 'bookings/zz1', booking('full@x.com'));
+    await yes(acc, 'PUT', R + 'payCounter', 5); await no(res, 'PUT', R + 'payCounter', 6); await no(acc, 'PUT', R + 'counter', 999999);
+  });
+  await t.test('tour names: one at a time, never the list', async () => {
+    const T = R + 'tours/', acc = token('acc@x.com');
+    await yes(who.owner, 'PUT', T + 'zt1', 'Ann'); await yes(acc, 'PUT', T + 'zt2', 'Bob'); await yes(acc, 'GET', T + 'zt1');
+    for (const w of [who.owner, who.host, acc]) await no(w, 'GET', R + 'tours');
+    await no(who.stranger, 'GET', T + 'zt1'); await no(token('v2@x.com'), 'PUT', T + 'zt1', 'X'); await no(who.owner, 'DELETE', T + 'zt1'); await no(who.owner, 'PUT', T + 'zt1', { a: 1 });
   });
 });
