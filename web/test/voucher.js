@@ -36,7 +36,9 @@ function voucherHTML(b,S){
  /* Printed on every voucher, whatever an old booking has saved. */
  var instr=String(b.otherInstr||'').split('\n').filter(function(x){return x.trim()}).map(function(x){return '• '+esc(x.trim())}).join('<br>');
  var sg=[['Avb Con By',b.avbBy||S.avb],['Rate Con By',b.rateBy||S.rate],['File Handler',b.fileHandler||S.fh],['Reservation',b.reservation||S.res]].map(function(x){return kv(x[0],x[1])}).join('');
- return '<div class="v"><div class="hd"><div class="co"><b>'+esc(S.name)+'</b>'+esc(S.addr)+'<br>Tel : '+esc(S.tel)+'<br>Email : '+esc(S.email)+'<br>Web : '+esc(S.web)+'</div><div class="logo"><img src="'+LOGO+'" alt="'+esc(S.logo||S.name)+'"></div></div>'
+ /* The same red band as on a cancelled payment voucher; the reason stands in it. */
+ var off=b.type==='Cancellation'?'<div style="border:3px solid #b3261e;color:#b3261e;font:700 20px Arial,sans-serif;text-align:center;letter-spacing:2px;padding:6px;margin-bottom:12px">CANCELLED'+(why?'<div style="font-size:12px;font-weight:400;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(why)+'</div>':'')+'</div>':'';
+ return '<div class="v">'+off+'<div class="hd"><div class="co"><b>'+esc(S.name)+'</b>'+esc(S.addr)+'<br>Tel : '+esc(S.tel)+'<br>Email : '+esc(S.email)+'<br>Web : '+esc(S.web)+'</div><div class="logo"><img src="'+LOGO+'" alt="'+esc(S.logo||S.name)+'"></div></div>'
  +'<div class="ttl">RESERVATION VOUCHER &nbsp;&nbsp;–&nbsp;&nbsp; '+esc(type(b).toUpperCase())+'</div>'
  +'<div class="hn"><b>Hotel Name</b><span>'+esc(b.hotel)+'</span></div>'
  +'<div class="info"><div>'+kv('Tour No',b.tourNo)+kv('Guest Name',b.guest)+kv('Nationality',b.nationality)+kv('Check In Date',fd(b.checkin))+kv('No of Nights',b.nights)+'</div>'
@@ -45,8 +47,8 @@ function voucherHTML(b,S){
  +'<table><tr>'+(cats?'<th>Room Category</th>':'')+'<th>Room Type</th><th>No of Rooms</th><th>Basis</th><th>Currency</th><th>Room Rates</th></tr>'+rooms+'</table>'
  +'<div class="two"><div><div class="sec">Remarks / Special Requests</div><div class="rm">'+esc(b.remarks)+'</div></div>'
  +'<div class="sg" style="padding-top:22px">'+sg+'<div class="pre" style="margin-top:12px">For payment inquiries, please contact:</div><div class="pre" style="margin-top:10px">'+esc(S.pay)+'</div></div></div>'
- +(why?'<div class="sec" style="margin-top:16px">Reason for '+b.type+'</div><div class="why">'+esc(why)+'</div>':'')
- +'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am'+(why?' s':'')+'">'+esc(b.amend)+'</div>'
+ +(why&&!off?'<div class="sec" style="margin-top:16px">Reason for '+b.type+'</div><div class="why">'+esc(why)+'</div>':'')
+ +'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am'+(why||off?' s':'')+'">'+esc(b.amend)+'</div>'
  +'<div class="pt"><div class="r"><b>Payments Terms</b><div><b>'+TERMS+'</b></div></div><div class="r"><b style="color:#444;font-weight:400">Other Instructions</b><div>'+instr+'</div></div></div>'
  +'<div class="ft">'+esc(S.foot)+'</div></div>';
 }
