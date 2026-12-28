@@ -18,7 +18,7 @@ window.PV = (function () {
   function html(p, S) {
     const t = total(p), inLkr = p.cur && p.cur !== 'LKR' ? lkr(p) : null, rows = (p.lines || []).map((l) => `<tr><td style="text-align:left;white-space:pre-wrap">${esc(l.d)}</td><td style="text-align:right;white-space:nowrap">${money(cents(l.a))}</td></tr>`).join('');
     const sign = (k, v) => `<div style="flex:1;text-align:center"><div style="min-height:34px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px">${esc(v)}</div><div style="border-top:1px solid #111;padding-top:4px;font-weight:700">${k}</div></div>`;
-    return `<div class="v"><div class="hd"><div class="co"><b>${esc(S.name)}</b>${esc(S.addr)}<br>Tel : ${esc(S.tel)}<br>Email : ${esc(S.email)}<br>Web : ${esc(S.web)}</div><div class="logo"><img src="${LOGO}" alt="${esc(S.name)}"></div></div>
+    return `<div class="v">${p.cancelled ? `<div style="border:3px solid #b3261e;color:#b3261e;font:700 20px Arial,sans-serif;text-align:center;letter-spacing:2px;padding:6px;margin-bottom:12px">CANCELLED${p.cancelled.why ? `<div style="font-size:12px;font-weight:400;letter-spacing:0">${esc(p.cancelled.why)}</div>` : ''}</div>` : ''}<div class="hd"><div class="co"><b>${esc(S.name)}</b>${esc(S.addr)}<br>Tel : ${esc(S.tel)}<br>Email : ${esc(S.email)}<br>Web : ${esc(S.web)}</div><div class="logo"><img src="${LOGO}" alt="${esc(S.name)}"></div></div>
 <div class="ttl">PAYMENT VOUCHER</div>
 <div class="hn"><b>Pay To</b><span>${esc(p.payTo)}</span></div>
 <div class="info"><div>${kv('Tour No', p.tourNo)}${kv('Guest Name', p.guest)}${p.resNo ? kv('Reservation', p.resNo) : ''}</div><div>${kv('Date', fd(p.date))}${kv('Voucher No', p.no)}${kv('Payment By', p.method)}${kv('Cheque / Ref', p.refNo)}</div></div>

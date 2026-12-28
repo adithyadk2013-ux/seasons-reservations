@@ -118,7 +118,15 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     for (const w of [[acc, 'acc@x.com'], [full, 'full@x.com'], [who.host, 'host@x.com'], [who.owner, 'boss@example.com']]) { await no(w[0], 'PUT', P + 'a1', pay(w[1], { rev: 2, createdBy: key('acc@x.com') })); await no(w[0], 'PATCH', P + 'a1', { payTo: 'Other', rev: 2, updated: NOW, updatedBy: key(w[1]) }); await no(w[0], 'PUT', P + 'a1/payTo', 'Other'); }
     for (const w of [acc, full, view, who.host, who.owner]) await yes(w, 'GET', R + 'payments');
     for (const w of [res, who.stranger]) await no(w, 'GET', R + 'payments');
-    await no(acc, 'DELETE', P + 'a1'); await no(full, 'DELETE', P + 'a1'); await yes(who.host, 'DELETE', P + 'a1');
+    await no(acc, 'DELETE', P + 'a1'); await no(full, 'DELETE', P + 'a1'); await no(who.host, 'DELETE', P + 'a1');
+    /* Cancelled once, for good; only the owner deletes. */
+    const C = R + 'payCancels/', off = (mail, more) => ({ by: key(mail), at: NOW, why: 'wrong hotel', ...more });
+    for (const [w, m] of [[res, 'res@x.com'], [view, 'v2@x.com']]) await no(w, 'PUT', C + 'a1', off(m));
+    await no(acc, 'PUT', C + 'nothing', off('acc@x.com')); await no(acc, 'PUT', C + 'a1', off('full@x.com')); await no(acc, 'PUT', C + 'a1', off('acc@x.com', { why: 'x'.repeat(501) }));
+    await yes(acc, 'PUT', C + 'a1', off('acc@x.com')); await yes(full, 'PUT', C + 'a2', off('full@x.com')); await yes(who.host, 'PUT', C + 'a3', off('host@x.com'));
+    await no(full, 'PUT', C + 'a1', off('full@x.com')); for (const w of [acc, full, who.host]) await no(w, 'DELETE', C + 'a1');
+    await yes(view, 'GET', R + 'payCancels'); await no(res, 'GET', R + 'payCancels');
+    await yes(who.owner, 'PATCH', R.replace(/\/$/, ''), { 'payments/a1': null, 'payCancels/a1': null });
     await yes(acc, 'GET', R + 'bookings'); await no(acc, 'PUT', R + 'bookings/zz1', booking('acc@x.com')); await yes(full, 'PUT', R + 'bookings/zz1', booking('full@x.com'));
     await yes(acc, 'PUT', R + 'payCounter', 5); await no(res, 'PUT', R + 'payCounter', 6); await no(acc, 'PUT', R + 'counter', 999999);
   });

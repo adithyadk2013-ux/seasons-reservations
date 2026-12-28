@@ -72,7 +72,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 @media screen and (min-width:800px){.top{flex-wrap:nowrap}.top h1{min-width:0}#nav{flex:none!important;flex-wrap:nowrap!important}#ti{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){#pcard{transition:none!important}}
 #tadd{margin-bottom:12px}#tf{background:var(--card);margin-top:0}
-.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 0}.tabs [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.cx{margin-left:8px;color:#b3261e;border:1px solid;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 0}.tabs [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .lr{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px;margin-bottom:6px}.lr input{min-width:0}.lr button{padding:6px 11px}#g_tot{font-weight:600;margin:10px 0}
 #menu,#vtap,.lng{display:none}#nav>button{padding-left:11px;padding-right:11px}
 /* Phones only. Computers keep the layout above. */
@@ -246,7 +246,8 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="card hide" id="vw">
   <div class="vs" id="vfit"><div id="vbox"></div></div>
   <div class="m noprint" id="vtap">Tap the voucher to make it bigger or smaller.</div>
-  <div class="row no"><button class="p" id="vprint">Print / Save as PDF</button><button id="vdl">Download voucher</button><button id="vpay" class="hide">Create payment voucher</button><button id="vedit">Edit</button><button id="vdel" class="d">Delete</button><button id="vback">Back</button></div>
+  <div class="row no"><button class="p" id="vprint">Print / Save as PDF</button><button id="vdl">Download voucher</button><button id="vpay" class="hide">Create payment voucher</button><button id="vedit">Edit</button><button id="vcan" class="d">Cancel voucher</button><button id="vdel" class="d">Delete</button><button id="vback">Back</button></div>
+  <form class="note no hide" id="vcf"><b id="vc_t"></b><div>It stays in the list, marked as cancelled, and is left out of the totals. This cannot be undone.</div><label for="vc_why">Reason (if any)</label><input id="vc_why" maxlength="500"><div class="row"><button class="p" id="vc_go">Yes, cancel it</button><button type="button" id="vc_x">Keep it</button></div></form>
   <div class="no m" id="vbank" role="status"></div>
   <div class="no m" id="vby"></div>
   <div class="no" id="vmsg" style="font-size:13px;color:var(--mu);margin-top:8px">Print opens your browser’s print window (A4). Choose “Save as PDF” there to get a PDF.</div>
