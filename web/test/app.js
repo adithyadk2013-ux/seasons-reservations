@@ -197,7 +197,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); tourForm(false); say('tmsg', '');
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', '');
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -273,12 +273,52 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   F.onAuthStateChanged(auth, (u) => { if (!u || !u.email) { if (stopMe) stopMe(); stopMe = null; clear(); signIn(); } else if (!u.emailVerified) verify(u); else enter(u); });
   addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
+  /* ---------- the letters at the right of a long list ---------- */
+  let azOrder = false, azFrame = 0;
+  const newest = (a, b) => (b.created || 0) - (a.created || 0);
+  const inOrder = (name) => (azOrder ? (a, b) => String(name(a) || '').trim().localeCompare(String(name(b) || '').trim(), undefined, { sensitivity: 'base' }) || newest(a, b) : newest);
+  /* Names that begin with a number or a sign share the # at the top, where the sorting puts them too. */
+  const letterOf = (t) => { const c = String(t || '').trim().normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+  const AZ = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  function azRows() {
+    const [rows, name] = view === 'lw' ? ['#list .b', '.l1'] : view === 'rw' && !$('rres').querySelector('.pt') ? ['#rres .hr', 'h3'] : view === 'hw' ? ['#hw .ho', '.hopen'] : view === 'uw' ? ['#ulist .ho', 'strong'] : [];
+    return rows ? [...document.querySelectorAll(rows)].map((el) => ({ el, l: letterOf((el.querySelector(name) || el).textContent) })) : [];
+  }
+  /* Shown only when the list is longer than the screen and holds more than one letter. */
+  function drawAz() {
+    azFrame = 0; const rows = azRows(), has = new Set(rows.map((r) => r.l)), on = !!role && has.size > 1 && document.documentElement.scrollHeight > innerHeight + 150;
+    $('az').classList.toggle('hide', !on); $('order').classList.toggle('hide', view !== 'lw' || !(on || (azOrder && rows.length > 1)));
+    $('o_new').setAttribute('aria-pressed', !azOrder); $('o_az').setAttribute('aria-pressed', azOrder);
+    if (on) [...$('az').children].forEach((s) => s.classList.toggle('no1', !has.has(s.textContent)));
+  }
+  const soonAz = () => { if (!azFrame) azFrame = requestAnimationFrame(drawAz); };
+  function setOrder(v) { if (azOrder === v) return; azOrder = v; render(); drawAz(); }
+  /* To the first name with this letter, or the next one that has any. */
+  function goLetter(l) {
+    if (view === 'lw') setOrder(true);
+    const rows = azRows(), n = AZ.indexOf(l), r = rows.find((x) => AZ.indexOf(x.l) >= n) || rows[rows.length - 1]; if (!r) return;
+    scrollTo(0, r.el.getBoundingClientRect().top + scrollY - 12);
+    /* Near the end of a list the name cannot reach the top, so it is also marked for a moment. */
+    document.querySelectorAll('.azhit').forEach((x) => x.classList.remove('azhit')); void r.el.offsetWidth; r.el.classList.add('azhit');
+    $('azb').textContent = r.l; $('azb').classList.remove('hide');
+  }
+  $('az').innerHTML = AZ.map((l) => `<span>${l}</span>`).join('');
+  let azHeld = '';
+  const azAt = (e) => { const b = $('az').getBoundingClientRect(), i = Math.min(AZ.length - 1, Math.max(0, Math.floor((e.clientY - b.top) / b.height * AZ.length))); if (AZ[i] !== azHeld) { azHeld = AZ[i]; goLetter(azHeld); } };
+  const azEnd = () => { azHeld = ''; $('azb').classList.add('hide'); };
+  $('az').onpointerdown = (e) => { e.preventDefault(); $('az').setPointerCapture(e.pointerId); azHeld = ''; azAt(e); };
+  $('az').onpointermove = (e) => { if (azHeld) azAt(e); };
+  $('az').onpointerup = $('az').onpointercancel = $('az').onlostpointercapture = azEnd;
+  $('o_new').onclick = () => setOrder(false); $('o_az').onclick = () => setOrder(true);
+  new MutationObserver(soonAz).observe(document.querySelector('.wrap'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', soonAz);
+
   /* ---------- list and voucher ---------- */
   function render() {
     if (!bookings) return;
     if (tab === 'pay') { renderPay(); return; }
     const q = $('q').value.toLowerCase().trim();
-    const rows = bookings.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.created || 0) - (a.created || 0));
+    const rows = bookings.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((b) => b.hotel));
     $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${bookings.length ? 'No matches.' : 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '')}</small>`;
   }
@@ -932,7 +972,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, p.guest, p.tourNo, p.no, p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.created || 0) - (a.created || 0));
+    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, p.guest, p.tourNo, p.no, p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(p.no)}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
