@@ -291,7 +291,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const disarm = () => { armed = ''; clearTimeout(armT); $('vdel').textContent = 'Delete'; };
   function openV(b) {
     if (!cur || cur.id !== b.id) { disarm(); say('vby', ''); say('vbank', ''); cancelBox(false); }
-    cur = b; $('vbox').innerHTML = b.payTo ? PV.html(b, settings) : V.html(b, settings);
+    cur = b; $('vbox').innerHTML = b.payTo ? PV.html(b, settings, ownLogo(b)) : V.html(b, settings);
     $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !b.payTo || role !== 'owner');
     const noCan = b.payTo ? !!b.cancelled || !canPay() : b.type === 'Cancellation' || !canEdit();
     $('vcan').classList.toggle('hide', noCan); if (noCan) cancelBox(false);
@@ -327,7 +327,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     disarm(); send(() => (cur.cancelled || cur.sent ? F.update(F.ref(db, home), { [path + id]: null, ...(cur.cancelled ? { ['payCancels/' + id]: null } : {}), ...(cur.sent ? { ['paySent/' + id]: null } : {}) }) : F.remove(at(path + id)))).catch((e) => say('vby', why(e), true));
   };
   function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
-  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + String(cur.no).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}.bar{text-align:center;margin-bottom:12px}@page{size:A4;margin:12mm}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings) : V.html(cur, settings)}</div></body></html>`, 'text/html');
+  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + String(cur.no).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}.bar{text-align:center;margin-bottom:12px}@page{size:A4;margin:12mm}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
   function addRoom(r) {
@@ -604,6 +604,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
      Until one is saved on this page, the single account from before (payFile) counts as the only one. */
   const HNB = '7083', oldOwn = () => (payFile && payFile.from ? [{ id: '', bank: settings.ourBank || 'Hatton National Bank (HNB)', accNo: payFile.from, code: settings.ourCode || HNB }] : []);
   const owns = () => { const l = Object.entries(ourBanks || {}).map(([id, a]) => ({ ...a, id })).sort((a, b) => (a.id < b.id ? -1 : 1)); return l.length ? l : oldOwn(); };
+  /* The logo is looked up by account number, so adding one also shows it on vouchers already made. */
+  const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
   const hnbAcc = () => (owns().find((a) => a.code === HNB) || {}).accNo || '';
   const isSet = () => !!hnbAcc();
   let ownPick = '';
@@ -617,14 +619,29 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     drawTotal();
   }
   $('g_own').oninput = () => { ownPick = $('g_own').value; drawOurs(); };
-  let cEdit = null, cSure = '';
-  function editOwn(a) { cEdit = a; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
+  let cEdit = null, cSure = '', cLogo = '', cRead = 0;
+  function setLogo(d) { cRead++; cLogo = d || ''; $('c_file').value = ''; $('c_lbox').classList.toggle('hide', !cLogo); if (cLogo) $('c_logo').src = cLogo; else $('c_logo').removeAttribute('src'); }
+  /* Any picture becomes a small PNG, so vouchers stay quick to open and print. */
+  async function readLogo(file) {
+    const url = URL.createObjectURL(file), img = new Image();
+    try {
+      await new Promise((yes, no) => { img.onload = yes; img.onerror = no; img.src = url; });
+      const w = img.naturalWidth || 300, h = img.naturalHeight || 100, c = document.createElement('canvas');
+      for (let k = Math.min(1, 480 / w, 160 / h); ; k *= 0.75) {
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/png'); if (d.length <= 140000) return d;
+      }
+    } catch (e) { throw new Error('This picture could not be opened. Use a PNG or JPG picture.'); } finally { URL.revokeObjectURL(url); }
+  }
+  $('c_file').onchange = async () => { const f = $('c_file').files[0]; if (!f) return; const n = ++cRead; say('cmsg', ''); try { const d = await readLogo(f); if (n === cRead) setLogo(d); } catch (x) { if (n === cRead) { $('c_file').value = ''; say('cmsg', x.message, true); } } };
+  $('c_lx').onclick = () => setLogo('');
+  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
   function closeOwn() { editOwn(null); cSure = ''; $('c_note').textContent = $('clist').textContent = ''; say('cmsg', ''); }
   function drawOwn() {
     const on = !!(ourBanks && payFile), l = owns(); $('cf').classList.toggle('hide', !on || !canRun());
     if (ourBanks === false || payFile === false) { if (!$('c_note').querySelector('#ru_cp')) { $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('This page is not switched on yet.')}</div>`; wireRules(); } }
     else $('c_note').textContent = '';
-    $('clist').innerHTML = l.map((a, i) => `<div class="ho"><div><strong>${esc(a.bank)}</strong>${i === 0 && l.length > 1 ? '<span class="cx ok">Chosen first</span>' : ''}<br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
+    $('clist').innerHTML = l.map((a, i) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px">` : ''}<strong>${esc(a.bank)}</strong>${i === 0 && l.length > 1 ? '<span class="cx ok">Chosen first</span>' : ''}<br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
   }
   /* The account from before moves into the list with the first change. */
   const ownWrite = (more) => { const old = owns()[0], move = old && !old.id ? { ['ourBanks/' + F.push(at('ourBanks')).key]: { bank: old.bank, accNo: old.accNo, code: old.code } } : {}; return F.update(F.ref(db, home), { ...(payFile && payFile.from ? { payFile: null } : {}), ...more(move) }); };
@@ -637,14 +654,14 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     cSure = ''; try { await send(() => ownWrite(() => (a.id ? { ['ourBanks/' + a.id]: null } : {}))); if (cEdit && cEdit.accNo === a.accNo) editOwn(null); say('cmsg', `${a.bank}, ${a.accNo} deleted. Payment vouchers already made are kept.`); } catch (x) { say('cmsg', why(x), true); }
   };
   $('cf').onsubmit = async (e) => {
-    e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim() };
+    e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...(cLogo ? { logo: cLogo } : {}) };
     if (!o.bank) { say('cmsg', 'Type the bank name.', true); return; }
     if (!/^\d{4,20}$/.test(o.accNo)) { say('cmsg', 'Type the account number, numbers only.', true); return; }
     if (!/^\d{4}$/.test(o.code)) { say('cmsg', 'Type the bank code, 4 numbers.', true); return; }
     if (owns().some((a) => a.accNo === o.accNo && (!was || a.accNo !== was.accNo))) { say('cmsg', 'This account number is already in the list.', true); return; }
-    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code)) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
+    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code && (a.logo || '') === (was.logo || ''))) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
     $('c_go').disabled = true;
-    try { await send(() => ownWrite((move) => (was && was.id ? { ['ourBanks/' + was.id]: o } : was ? { [Object.keys(move)[0]]: o } : { ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: o }))); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
+    try { await send(() => ownWrite((move) => (was && was.id ? { ['ourBanks/' + was.id]: o } : was ? { [Object.keys(move)[0]]: o } : { ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: o }))); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { if (denied(x) && o.logo && canRun()) { say('cmsg', 'Not saved. Paste the newest rules first, or remove the logo.', true); $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('The bank logo is not switched on yet.')}</div>`; wireRules(); } else say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
   };
   function drawFile() {
     const off = payOff === false || paySent === false || payFile === false, ready = payments && payOff && paySent && payFile && ourBanks !== null;
@@ -1204,7 +1221,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ourBanks: owns().map(({ bank, accNo, code }) => ({ bank, accNo, code })) }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ourBanks: owns().map(({ id, ...a }) => a) }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1249,7 +1266,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     }
     let u = 0;
     if (ourBanks && payFile) for (const x of Array.isArray(o.ourBanks) ? o.ourBanks : []) {
-      const a = { bank: String((x && x.bank) || '').slice(0, 200), accNo: String((x && x.accNo) || ''), code: String((x && x.code) || '') };
+      const a = { bank: String((x && x.bank) || '').slice(0, 200), accNo: String((x && x.accNo) || ''), code: String((x && x.code) || ''), ...(x && /^data:image\/png;base64,[\w+/=]+$/.test(x.logo || '') && x.logo.length <= 150000 ? { logo: x.logo } : {}) };
       if (!a.bank || !/^\d{4,20}$/.test(a.accNo) || !/^\d{4}$/.test(a.code) || owns().some((k) => k.accNo === a.accNo)) continue;
       await send(() => ownWrite((move) => ({ ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: a })));
     }

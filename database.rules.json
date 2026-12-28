@@ -274,6 +274,9 @@
           "code": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
           },
+          "logo": {
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/png;base64,') && newData.val().length <= 150000"
+          },
           "$other": {
             ".validate": false
           }
@@ -564,6 +567,9 @@
           },
           "code": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
+          },
+          "logo": {
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/png;base64,') && newData.val().length <= 150000"
           },
           "$other": {
             ".validate": false
