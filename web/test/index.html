@@ -134,7 +134,8 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <h2>Supplier bank details</h2><div id="u_note"></div>
   <form id="uf"><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required>
    <div class="g2"><div><label for="u_accName">Account name</label><input id="u_accName" maxlength="200" autocomplete="off"></div><div><label for="u_accNo">Account number</label><input id="u_accNo" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
-   <div class="g2"><div><label for="u_bank">Bank</label><input id="u_bank" maxlength="200" autocomplete="off"></div><div><label for="u_branch">Branch</label><input id="u_branch" maxlength="200" autocomplete="off"></div></div>
+   <div class="g2"><div><label for="u_bank">Bank</label><input id="u_bank" maxlength="200" autocomplete="off"></div><div><label for="u_bankCode">Bank code</label><input id="u_bankCode" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
+   <div class="g2"><div><label for="u_branch">Branch</label><input id="u_branch" maxlength="200" autocomplete="off"></div><div><label for="u_branchCode">Branch code</label><input id="u_branchCode" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
    <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x" class="hide">Cancel</button></div></form>
   <div class="m" id="umsg" role="status"></div>
   <input id="u_q" type="search" placeholder="Search supplier, bank or account no..." aria-label="Search suppliers" style="margin-top:14px">
@@ -229,8 +230,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label>What is being paid for, and the amount</label><div id="lines"></div>
   <button id="addline" type="button">+ Add line</button><div id="g_tot" aria-live="polite"></div>
   <label for="g_ref">Cheque or reference no</label><input id="g_ref" maxlength="200">
+  <div id="g_abox" class="hide"><label for="g_acct">Which bank account</label><select id="g_acct"></select></div>
   <div class="g2"><div><label for="g_accName">Account name</label><input id="g_accName" maxlength="200" autocomplete="off"></div><div><label for="g_accNo">Account number</label><input id="g_accNo" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
-  <div class="g2"><div><label for="g_bankn">Bank</label><input id="g_bankn" maxlength="200" autocomplete="off"></div><div><label for="g_branch">Branch</label><input id="g_branch" maxlength="200" autocomplete="off"></div></div>
+  <div class="g2"><div><label for="g_bankn">Bank</label><input id="g_bankn" maxlength="200" autocomplete="off"></div><div><label for="g_bankCode">Bank code</label><input id="g_bankCode" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
+  <div class="g2"><div><label for="g_branch">Branch</label><input id="g_branch" maxlength="200" autocomplete="off"></div><div><label for="g_branchCode">Branch code</label><input id="g_branchCode" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
   <div class="m" id="g_bmsg" role="status"></div><label class="tick hide" id="g_btick"><input type="checkbox" id="g_bup"> <span></span></label>
   <label for="g_bank">Other bank details (if any)</label><textarea id="g_bank" rows="2" maxlength="1000"></textarea>
   <label for="g_rem">Remarks</label><textarea id="g_rem" rows="2" maxlength="2000"></textarea>

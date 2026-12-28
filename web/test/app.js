@@ -411,12 +411,19 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('f_hotel').value = known || name || '';
   }
   /* What is stored for a hotel. Address and contact people are left out until the rules accept them. */
-  const GROUPS = { sales: 'Sales person', accounts: 'Accounts person' }, PF = ['name', 'phone', 'email'], BANK = { accName: 'Account name', accNo: 'Account number', bank: 'Bank', branch: 'Branch' };
-  const bankKeys = Object.keys(BANK), hasBank = (h) => !!h && bankKeys.some((k) => String(h[k] || '').trim());
+  const GROUPS = { sales: 'Sales person', accounts: 'Accounts person' }, PF = ['name', 'phone', 'email'], BANK = { accName: 'Account name', accNo: 'Account number', bank: 'Bank', bankCode: 'Bank code', branch: 'Branch', branchCode: 'Branch code' };
+  const bankKeys = Object.keys(BANK), MOST = 10;
+  /* The first account is stored as accNo, bank and so on, the next ones as accNo2, bank2... */
+  const slotKey = (k, i) => k + (i > 1 ? i : ''), slotOf = (h, i) => Object.fromEntries(bankKeys.map((k) => [k, String((h && h[slotKey(k, i)]) || '').trim().slice(0, 200)]));
+  const anyBank = (a) => bankKeys.some((k) => a[k]);
+  const code = (name, c) => [name, c && (name ? `(${c})` : 'code ' + c)].filter(Boolean).join(' '), bankLine = (a) => [a.accName, a.accNo, code(a.bank, a.bankCode), code(a.branch, a.branchCode)].filter(Boolean).join(' · ');
+  const accountsOf = (h) => Array.from({ length: MOST }, (_, i) => ({ ...slotOf(h, i + 1), slot: i + 1 })).filter(anyBank);
+  const hasBank = (h) => !!h && accountsOf(h).length > 0;
+  const bankFields = (l) => Object.assign(slotOf(null, 1), ...l.map((a) => slotOf(a, 1)).filter(anyBank).slice(0, MOST).map((a, i) => Object.fromEntries(bankKeys.map((k) => [slotKey(k, i + 1), a[k]]))));
   const cut = (v, n) => String(v || '').trim().slice(0, n), person = (p) => ({ name: cut(p.name, 200), phone: cut(p.phone, 100), email: cut(p.email, 200) });
   const persons = (h, g) => Object.values((h && h[g]) || {}).filter((p) => p && typeof p === 'object');
   const perGroup = (f) => Object.fromEntries(Object.keys(GROUPS).map((g) => [g, f(g)]));
-  const record = (h) => ({ name: cut(cut(h.name, 4000).replace(/\s+/g, ' '), 200), phone: cut(h.phone, 100), email: cut(h.email, 200), ...(moreOn ? { address: cut(h.address, 500), ...perGroup((g) => persons(h, g).map(person).filter((p) => p.name).slice(0, 50)) } : {}), ...(bankOn || hasBank(h) ? Object.fromEntries(bankKeys.map((k) => [k, cut(h[k], 200)])) : {}) });
+  const record = (h) => ({ name: cut(cut(h.name, 4000).replace(/\s+/g, ' '), 200), phone: cut(h.phone, 100), email: cut(h.email, 200), ...(moreOn ? { address: cut(h.address, 500), ...perGroup((g) => persons(h, g).map(person).filter((p) => p.name).slice(0, 50)) } : {}), ...(bankOn || hasBank(h) ? bankFields(h.banks || accountsOf(h)) : {}) });
   async function addHotels(list) {
     const up = {}, seen = new Set(hotels.map((h) => same(h.name)));
     list.forEach((h) => { const o = record(h); if (!o.name || seen.has(same(o.name))) return; seen.add(same(o.name)); up['hotels/' + F.push(at('hotels')).key] = o; });
@@ -426,7 +433,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   let hEdit = null;
   const openH = new Set();
   const val = (i) => ($(i) ? $(i).value : '');
-  const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), ...Object.fromEntries(bankKeys.map((k) => [k, val('h_' + k)])), ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
+  const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), banks: [...document.querySelectorAll('.sp.acct')].map((_, i) => Object.fromEntries(bankKeys.map((k) => [k, val('h_' + slotKey(k, i + 1))]))), ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
   function drawPersons(g, list) {
     if (!$('h_' + g)) return;
     $('h_' + g).innerHTML = list.map((p, i) => `<div class="sp ${g}"><div class="hd"><b>${GROUPS[g]} ${i + 1}</b><button type="button" class="d" data-x="${i}">Remove</button></div><label for="${g}${i}name">Name</label><input id="${g}${i}name" maxlength="200"><div class="g2"><div><label for="${g}${i}phone">Phone</label><input id="${g}${i}phone" maxlength="100"></div><div><label for="${g}${i}email">Email</label><input id="${g}${i}email" maxlength="200"></div></div></div>`).join('');
@@ -434,8 +441,18 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('h_' + g).querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => drawPersons(g, readHotel()[g].filter((_, i) => i !== Number(b.dataset.x))); });
     $('h_add_' + g).classList.toggle('hide', list.length >= 50);
   }
+  /* One box for each bank account of the hotel; there is always at least one to type in. */
+  function drawAccounts(list) {
+    if (!$('h_accts')) return;
+    const l = list.length ? list : [{}];
+    $('h_accts').innerHTML = l.map((_, i) => `<div class="sp acct"><div class="hd"><b>Bank account${l.length > 1 ? ' ' + (i + 1) : ''}</b>${l.length > 1 ? `<button type="button" class="d" data-x="${i}">Remove</button>` : ''}</div><div class="g2">${bankKeys.map((k) => `<div><label for="h_${slotKey(k, i + 1)}">${BANK[k]}</label><input id="h_${slotKey(k, i + 1)}" maxlength="200"${/No|Code/.test(k) ? ' inputmode="numeric"' : ''} autocomplete="off"></div>`).join('')}</div></div>`).join('');
+    l.forEach((a, i) => bankKeys.forEach((k) => { $('h_' + slotKey(k, i + 1)).value = a[k] || ''; }));
+    $('h_accts').querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => drawAccounts(readHotel().banks.filter((_, i) => i !== Number(b.dataset.x))); });
+    $('h_add_acct').classList.toggle('hide', l.length >= MOST);
+  }
   function fillHotel(h) {
-    [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address], ...bankKeys.map((k) => ['h_' + k, h[k]])].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
+    drawAccounts((h && h.banks) || accountsOf(h));
+    [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address]].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
     Object.keys(GROUPS).forEach((g) => drawPersons(g, persons(h, g)));
   }
   $('home').onclick = () => { if (role && bookings && leaveForm()) { hEdit = editing = null; sEdit = {}; backTo = 'lw'; show('lw'); scrollTo(0, 0); } };
@@ -450,16 +467,17 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const keep = $('h_name') ? readHotel() : {}, was = document.activeElement, focus = was && was.id, caret = was && was.selectionStart;
     /* The details were off when this hotel was opened, and have just been switched on. */
     if ($('h_name') && !$('h_addr') && hEdit) Object.assign(keep, { address: hEdit.address }, perGroup((g) => hEdit[g]));
-    if ($('h_name') && !$('h_bank') && hEdit) bankKeys.forEach((k) => { keep[k] = hEdit[k]; });
+    if ($('h_name') && !$('h_bank') && hEdit) keep.banks = accountsOf(hEdit);
     if (hEdit && !hotels.some((h) => h.id === hEdit.id)) hEdit = null;
     const count = (n) => bookings.filter((b) => same(b.hotel) === same(n)).length, more = hotelsOff ? [] : notListed(), used = hEdit ? count(hEdit.name) : 0;
     $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? `<div class="note">${fixRules('The hotel list is not switched on yet.')}</div>` : `${moreOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel address, sales people and accounts people are not switched on yet.')}</div>` : bankOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel bank details are not switched on yet.')}</div>` : ''}<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Hotel phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Hotel email</label><input id="h_email" maxlength="200"></div></div>
-${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + (bankOn ? '<div class="g2">' + bankKeys.map((k) => `<div><label for="h_${k}">${BANK[k]}</label><input id="h_${k}" maxlength="200"${k === 'accNo' ? ' inputmode="numeric"' : ''} autocomplete="off"></div>`).join('') + '</div>' : '') + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
+${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + (bankOn ? '<div id="h_accts"></div><div class="row"><button type="button" id="h_add_acct">+ Add bank account</button></div>' : '') + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
 ${used ? `<div class="m">${canEdit() ? `A new name is also changed on ${many(used, 'booking')} for this hotel.` : 'The name is used in bookings, so only the reservation people can change it. You can change everything else.'}</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
 ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in bookings ${more.length === 1 ? 'is' : 'are'} not in this list: ${more.slice(0, 5).map(esc).join(', ')}${more.length > 5 ? '...' : ''}<div class="row"><button type="button" id="h_all">Add ${more.length === 1 ? 'it' : 'them all'}</button></div></div>` : ''}
-<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><span class="cts">${tally(h.name).map(([t, n]) => `<span>${t}: <b>${n}</b></span>`).join('')}</span></div><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), hasBank(h) ? 'Bank account: ' + bankKeys.map((k) => h[k]).filter(Boolean).join(' · ') : ''].filter(Boolean).map(esc).join('<br>') || 'No details saved yet.'}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
+<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><span class="cts">${tally(h.name).map(([t, n]) => `<span>${t}: <b>${n}</b></span>`).join('')}</span></div><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ` + bankLine(a))].filter(Boolean).map(esc).join('<br>') || 'No details saved yet.'}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
     if ($('hf')) { fillHotel(keep); $('h_name').readOnly = used > 0 && !canEdit(); }
     if (focus && $(focus)) { $(focus).focus(); if (typeof caret === 'number') $(focus).setSelectionRange(caret, caret); }
+    if ($('h_add_acct')) $('h_add_acct').onclick = () => { const l = readHotel().banks; drawAccounts([...l, {}]); $('h_' + slotKey('accName', l.length + 1)).focus(); };
     Object.keys(GROUPS).forEach((g) => { if ($('h_add_' + g)) $('h_add_' + g).onclick = () => { const l = readHotel()[g]; drawPersons(g, [...l, {}]); $(g + l.length + 'name').focus(); }; });
     wireRules();
     const tell = (t, bad) => { if ($('hmsg')) say('hmsg', t, bad); }, find = (id) => hotels.find((h) => h.id === id);
@@ -801,7 +819,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   }
   const drawPayPicks = () => { drawPrev(); if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
-  const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', branch: 'g_branch' };
+  const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', bankCode: 'g_bankCode', branch: 'g_branch', branchCode: 'g_branchCode' };
   let bankFor = '', bankAuto = '';
   const bankTyped = () => Object.fromEntries(bankKeys.map((k) => [k, $(BOX[k]).value.trim()]));
   const bankText = (o, more) => [...bankKeys.filter((k) => o[k]).map((k) => BANK[k] + ': ' + o[k]), more].filter(Boolean).join('\n');
@@ -817,7 +835,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const keeper = (name) => { const h = named(hotels, name), s = named(suppliers, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
   /* From the hotel or supplier list, or else from the last payment to the same name, such as a transport company. */
   function savedBank(name) {
-    const h = [named(hotels, name), named(suppliers, name)].find(hasBank); if (h) return bankText(Object.fromEntries(bankKeys.map((k) => [k, String(h[k] || '').trim()])));
+    const h = [named(hotels, name), named(suppliers, name)].find(hasBank); if (h) return bankText(accountsOf(h)[0]);
     const p = (payments || []).filter((x) => name && same(x.payTo) === same(name) && x.bank).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
     return p ? p.bank : '';
   }
@@ -828,18 +846,34 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (kept) bankFor = same(payee()); else setBank(known);
     drawBank();
   }
-  /* What saving the voucher does to the hotel: '' nothing, 'add' fills in what is missing, 'ask' would change what is there. */
+  /* What saving the voucher does to the saved accounts: '' nothing, 'add' fills in what is missing, 'ask' would change what is there, 'more' would be another account of the hotel. */
+  const digits = (v) => String(v || '').replace(/[\s-]/g, '').toLowerCase();
   function bankPlan() {
-    const h = (keeper(payee()) || {}).h, o = bankTyped(), was = (k) => String((h && h[k]) || '').trim();
-    if (!h || !bankKeys.some((k) => o[k] && o[k] !== was(k))) return '';
-    return bankKeys.some((k) => o[k] && was(k) && o[k] !== was(k)) ? 'ask' : 'add';
+    const kp = keeper(payee()), o = bankTyped(), l = kp ? accountsOf(kp.h) : [];
+    if (!kp || !anyBank(o)) return { how: '' };
+    const to = (a) => ({ ...kp, slot: a.slot, how: !bankKeys.some((k) => o[k] && o[k] !== a[k]) ? '' : bankKeys.some((k) => o[k] && a[k] && o[k] !== a[k]) ? 'ask' : 'add' });
+    if (!l.length) return { ...kp, slot: 1, how: 'add' };
+    const hit = o.accNo && l.find((a) => digits(a.accNo) === digits(o.accNo)); if (hit) return to(hit);
+    if (!o.accNo) return l.length === 1 ? to(l[0]) : { how: '' };
+    const gap = l.find((a) => !a.accNo && to(a).how === 'add'); if (gap) return to(gap);
+    if (kp.at !== 'hotels/') return to(l[0]);
+    const slot = Array.from({ length: MOST }, (_, n) => n + 1).find((n) => !l.some((a) => a.slot === n));
+    return slot ? { ...kp, slot, how: 'more' } : { how: '' };
   }
   function drawBank() {
-    const plan = bankPlan();
-    $('g_btick').classList.toggle('hide', plan !== 'ask'); if (plan !== 'ask') $('g_bup').checked = false;
-    $('g_btick').querySelector('span').textContent = plan === 'ask' ? `These differ from the bank details saved for ${payee()}. Tick to change the saved ones too.` : '';
-    say('g_bmsg', plan === 'add' ? `These bank details will also be saved for ${payee()}.` : '');
+    const { how } = bankPlan(), tick = how === 'ask' || how === 'more';
+    $('g_btick').classList.toggle('hide', !tick); if (!tick) $('g_bup').checked = false;
+    $('g_btick').querySelector('span').textContent = how === 'ask' ? `These differ from the bank details saved for ${payee()}. Tick to change the saved ones too.` : how === 'more' ? `This bank account is not saved for ${payee()}. Tick to save it as another account.` : '';
+    say('g_bmsg', how === 'add' ? `These bank details will also be saved for ${payee()}.` : '');
+    /* Which account, when there are several. */
+    const l = payAccounts(), o = bankTyped();
+    $('g_abox').classList.toggle('hide', l.length < 2);
+    $('g_acct').innerHTML = l.length < 2 ? '' : l.map((a) => `<option value="${a.slot}">${esc([a.bank, a.accNo, a.accName, a.branch].filter(Boolean).join(' · '))}</option>`).join('') + '<option value="">Other (type it)</option>';
+    const now = l.find((a) => bankKeys.every((k) => a[k] === o[k])); $('g_acct').value = now ? now.slot : '';
   }
+  const payAccounts = () => { const h = [named(hotels, payee()), named(suppliers, payee())].find(hasBank); return h ? accountsOf(h) : []; };
+  /* On input, not change: the form redraws this list on every input, after this. */
+  $('g_acct').oninput = () => { const a = payAccounts().find((x) => String(x.slot) === $('g_acct').value); setBank(a ? bankText(a) : ''); drawBank(); if (!a) $('g_accName').focus(); };
   $('g_too').onchange = fillBank;
   $('g_to').onchange = () => { fillBank(); $('g_too').classList.toggle('hide', $('g_to').value !== '*'); if ($('g_to').value === '*') $('g_too').focus(); };
   $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) { setPayee(b.hotel); fillBank(); } };
@@ -881,7 +915,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
   function askSave(o) {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${row('Account number', bankTyped().accNo || 'not typed')}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
     $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
@@ -897,7 +931,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     else if ($('g_rate').validity.badInput || (o.rate && PV.lkr(o) === null)) { say('gmsg', 'Check the exchange rate.', true); return; }
     if (sure !== true) { askSave(o); return; }
     $('gclash').textContent = '';
-    const plan = bankPlan(), toHotel = plan === 'add' || (plan === 'ask' && $('g_bup').checked) ? keeper(o.payTo) : null, bank = bankTyped();
+    const plan = bankPlan(), toHotel = plan.how === 'add' || (plan.how && $('g_bup').checked) ? plan : null, bank = bankTyped();
     const id = F.push(at('payments')).key; let bad = null, told = '';
     saving = true; $('gsave').disabled = true; say('gmsg', 'Saving...');
     try {
@@ -916,7 +950,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     } catch (e) { bad = e; }
     if (!bad && toHotel) {
       /* An empty box never wipes what the hotel has. */
-      try { await send(() => F.update(at(toHotel.at + toHotel.h.id), Object.fromEntries(bankKeys.filter((k) => bank[k]).map((k) => [k, bank[k]])))); told = `Bank details saved for ${toHotel.h.name}.`; } catch (e) { told = `The voucher is saved, but the bank details could not be saved for ${toHotel.h.name}. Add them on the ${toHotel.at === 'hotels/' ? 'Hotels' : 'Supplier bank details'} page.`; }
+      try { await send(() => F.update(at(toHotel.at + toHotel.h.id), Object.fromEntries(bankKeys.filter((k) => bank[k]).map((k) => [slotKey(k, toHotel.slot), bank[k]])))); told = `Bank details saved for ${toHotel.h.name}.`; } catch (e) { told = `The voucher is saved, but the bank details could not be saved for ${toHotel.h.name}. Add them on the ${toHotel.at === 'hotels/' ? 'Hotels' : 'Supplier bank details'} page.`; }
     }
     saving = false; $('gsave').disabled = false;
     if (!bad) { payNo = ''; saveTour(o.tourNo, o.guest); }
@@ -1065,7 +1099,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     /* A hotel that is already here gets the bank details from the file only if it has none. */
     if (bankOn) for (const x of Array.isArray(o.hotels) ? o.hotels : []) {
       const here = hasBank(x) && hotels.find((y) => same(y.name) === same(x.name));
-      if (here && !hasBank(here)) await send(() => F.update(at('hotels/' + here.id), Object.fromEntries(bankKeys.map((k) => [k, cut(x[k], 200)]))));
+      if (here && !hasBank(here)) await send(() => F.update(at('hotels/' + here.id), bankFields(accountsOf(x))));
     }
     let u = 0;
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {

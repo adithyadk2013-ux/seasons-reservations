@@ -125,8 +125,8 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
   await t.test('hotel bank details: accounts people add and edit, not delete', async () => {
     const acc = token('acc@x.com'), H = R + 'hotels/bank1', h = { name: 'Bank Inn', accName: 'Bank Inn Ltd', accNo: '0012', bank: 'BOC', branch: 'Kandy' };
     await yes(acc, 'GET', R + 'hotelBank'); await no(who.stranger, 'GET', R + 'hotelBank'); await no(who.owner, 'PUT', R + 'hotelBank', 1);
-    for (const w of [acc, token('full@x.com'), token('res@x.com'), who.host]) await yes(w, 'PUT', H, h);
-    await no(token('v2@x.com'), 'PUT', H, h); await no(acc, 'PUT', H, { ...h, accNo: 12 }); await no(acc, 'PUT', H, { ...h, bank: 'x'.repeat(501) });
+    for (const w of [acc, token('full@x.com'), token('res@x.com'), who.host]) await yes(w, 'PUT', H, { ...h, accName2: 'B', accNo2: '99', bank2: 'HNB', branch2: 'Galle' });
+    await no(token('v2@x.com'), 'PUT', H, h); await no(acc, 'PUT', H, { ...h, accNo: 12 }); await no(acc, 'PUT', H, { ...h, accNo2: 12 }); await no(acc, 'PUT', H, { ...h, bank: 'x'.repeat(501) });
     await no(acc, 'DELETE', H); await yes(who.host, 'DELETE', H);
   });
   await t.test('suppliers: only people who make payments', async () => {
