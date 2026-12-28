@@ -120,6 +120,13 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     await yes(acc, 'GET', R + 'bookings'); await no(acc, 'PUT', R + 'bookings/zz1', booking('acc@x.com')); await yes(full, 'PUT', R + 'bookings/zz1', booking('full@x.com'));
     await yes(acc, 'PUT', R + 'payCounter', 5); await no(res, 'PUT', R + 'payCounter', 6); await no(acc, 'PUT', R + 'counter', 999999);
   });
+  await t.test('hotel bank details: accounts people add and edit, not delete', async () => {
+    const acc = token('acc@x.com'), H = R + 'hotels/bank1', h = { name: 'Bank Inn', accName: 'Bank Inn Ltd', accNo: '0012', bank: 'BOC', branch: 'Kandy' };
+    await yes(acc, 'GET', R + 'hotelBank'); await no(who.stranger, 'GET', R + 'hotelBank'); await no(who.owner, 'PUT', R + 'hotelBank', 1);
+    for (const w of [acc, token('full@x.com'), token('res@x.com'), who.host]) await yes(w, 'PUT', H, h);
+    await no(token('v2@x.com'), 'PUT', H, h); await no(acc, 'PUT', H, { ...h, accNo: 12 }); await no(acc, 'PUT', H, { ...h, bank: 'x'.repeat(501) });
+    await no(acc, 'DELETE', H); await yes(who.host, 'DELETE', H);
+  });
   await t.test('tour names: one at a time; only the owner sees and deletes', async () => {
     const T = R + 'tours/', acc = token('acc@x.com');
     await yes(who.owner, 'PUT', T + 'zt1', 'Ann'); await yes(acc, 'PUT', T + 'zt2', 'Bob'); await yes(acc, 'GET', T + 'zt1');

@@ -208,11 +208,13 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label for="g_guest">Guest name</label><input id="g_guest" maxlength="200"><div class="m" id="gghint" role="status"></div>
   <label for="g_res">Reservation voucher</label><select id="g_res"></select>
   <label for="g_to">Pay to</label><select id="g_to"></select><input id="g_too" class="hide" style="margin-top:6px" maxlength="200" placeholder="Type the name" aria-label="Pay to, other name">
-  <div class="g3"><div><label for="g_date">Date</label><input id="g_date" type="date"></div><div><label for="g_how">Payment by</label><select id="g_how"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Online payment</option></select></div><div><label for="g_cur">Currency</label><select id="g_cur"><option>LKR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AUD</option><option>INR</option></select></div></div>
+  <div class="g2"><div><label for="g_date">Date</label><input id="g_date" type="date"></div><div><label for="g_how">Payment by</label><select id="g_how"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Online payment</option></select></div></div>
+  <div class="g2"><div><label for="g_cur">Currency</label><select id="g_cur"><option>LKR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AUD</option><option>INR</option></select></div><div><label for="g_amt">Amount</label><input id="g_amt" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+  <div class="g2"><div id="g_ratebox"><label for="g_rate">Exchange rate to LKR</label><input id="g_rate" type="number" min="0" step="any" inputmode="decimal"></div><div id="g_lkrbox"><label for="g_lkr">LKR amount</label><input id="g_lkr" readonly tabindex="-1"></div></div>
   <label>What is being paid for, and the amount</label><div id="lines"></div>
   <button id="addline" type="button">+ Add line</button><div id="g_tot" aria-live="polite"></div>
   <label for="g_ref">Cheque or reference no</label><input id="g_ref" maxlength="200">
-  <label for="g_bank">Bank details</label><textarea id="g_bank" rows="3" maxlength="2000"></textarea>
+  <label for="g_bank">Bank details</label><textarea id="g_bank" rows="4" maxlength="2000"></textarea>
   <label for="g_rem">Remarks</label><textarea id="g_rem" rows="2" maxlength="2000"></textarea>
   <div class="g2 st"><div><label for="g_prep">Prepared by</label><input id="g_prep" maxlength="200"></div><div><label for="g_app">Approved by</label><input id="g_app" maxlength="200"></div></div>
   <div id="gclash"></div>

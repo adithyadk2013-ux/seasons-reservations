@@ -113,13 +113,13 @@
   }
   const newTour = tourFill('f_tno', 'f_guest', 'ghint');
 
-  let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
+  let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, bankOn = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
   let payments = null, payStop = null, tab = 'res', payEdit = null, payFrom = null;
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
   const keyOf = (mail) => mail.trim().toLowerCase().replaceAll('.', ','), mailOf = (key) => String(key || '').replaceAll(',', '.');
   const nameOf = (key) => (people[key] && people[key].name) || mailOf(key) || 'someone';
-  const canEdit = () => ['owner', 'host', 'full', 'editor'].includes(role), canPay = () => ['owner', 'host', 'full', 'accounts'].includes(role), seesPay = () => canPay() || role === 'viewer', canRun = () => ['owner', 'host'].includes(role);
+  const canEdit = () => ['owner', 'host', 'full', 'editor'].includes(role), canPay = () => ['owner', 'host', 'full', 'accounts'].includes(role), seesPay = () => canPay() || role === 'viewer', canHotel = () => canEdit() || canPay(), canRun = () => ['owner', 'host'].includes(role);
   const say = (id, t, bad) => { $(id).textContent = t; $(id).classList.toggle('err', !!bad); };
   const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString([], { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   const denied = (e) => /permission/i.test((e && e.code) + ' ' + (e && e.message));
@@ -140,7 +140,7 @@
     $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
-    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
+    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
     $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (view === 'ow' && role !== 'owner') show('lw');
@@ -197,7 +197,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (payStop) payStop(); payStop = null; payments = payEdit = payFrom = null; tab = 'res'; clearPay(); tourForm(false); say('tmsg', '');
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
@@ -213,7 +213,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; watchPay();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canEdit()) drawHotels(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -245,6 +245,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotels', (s) => { hotelsOff = false; hotels = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { const first = !hotelsOff; hotelsOff = true; hotels = []; if (first) fresh(); });
     /* Holds nothing: being allowed to read it means the published rules know hotel addresses and contact people. */
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
+    /* The same for the hotels' bank details. */
+    until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
     until('lists', (s) => { staffOn = true; const v = s.val() || {}; staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
@@ -406,11 +408,12 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('f_hotel').value = known || name || '';
   }
   /* What is stored for a hotel. Address and contact people are left out until the rules accept them. */
-  const GROUPS = { sales: 'Sales person', accounts: 'Accounts person' }, PF = ['name', 'phone', 'email'];
+  const GROUPS = { sales: 'Sales person', accounts: 'Accounts person' }, PF = ['name', 'phone', 'email'], BANK = { accName: 'Account name', accNo: 'Account number', bank: 'Bank', branch: 'Branch' };
+  const bankKeys = Object.keys(BANK), hasBank = (h) => !!h && bankKeys.some((k) => String(h[k] || '').trim());
   const cut = (v, n) => String(v || '').trim().slice(0, n), person = (p) => ({ name: cut(p.name, 200), phone: cut(p.phone, 100), email: cut(p.email, 200) });
   const persons = (h, g) => Object.values((h && h[g]) || {}).filter((p) => p && typeof p === 'object');
   const perGroup = (f) => Object.fromEntries(Object.keys(GROUPS).map((g) => [g, f(g)]));
-  const record = (h) => ({ name: cut(cut(h.name, 4000).replace(/\s+/g, ' '), 200), phone: cut(h.phone, 100), email: cut(h.email, 200), ...(moreOn ? { address: cut(h.address, 500), ...perGroup((g) => persons(h, g).map(person).filter((p) => p.name).slice(0, 50)) } : {}) });
+  const record = (h) => ({ name: cut(cut(h.name, 4000).replace(/\s+/g, ' '), 200), phone: cut(h.phone, 100), email: cut(h.email, 200), ...(moreOn ? { address: cut(h.address, 500), ...perGroup((g) => persons(h, g).map(person).filter((p) => p.name).slice(0, 50)) } : {}), ...(bankOn || hasBank(h) ? Object.fromEntries(bankKeys.map((k) => [k, cut(h[k], 200)])) : {}) });
   async function addHotels(list) {
     const up = {}, seen = new Set(hotels.map((h) => same(h.name)));
     list.forEach((h) => { const o = record(h); if (!o.name || seen.has(same(o.name))) return; seen.add(same(o.name)); up['hotels/' + F.push(at('hotels')).key] = o; });
@@ -420,7 +423,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   let hEdit = null;
   const openH = new Set();
   const val = (i) => ($(i) ? $(i).value : '');
-  const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
+  const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), ...Object.fromEntries(bankKeys.map((k) => [k, val('h_' + k)])), ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
   function drawPersons(g, list) {
     if (!$('h_' + g)) return;
     $('h_' + g).innerHTML = list.map((p, i) => `<div class="sp ${g}"><div class="hd"><b>${GROUPS[g]} ${i + 1}</b><button type="button" class="d" data-x="${i}">Remove</button></div><label for="${g}${i}name">Name</label><input id="${g}${i}name" maxlength="200"><div class="g2"><div><label for="${g}${i}phone">Phone</label><input id="${g}${i}phone" maxlength="100"></div><div><label for="${g}${i}email">Email</label><input id="${g}${i}email" maxlength="200"></div></div></div>`).join('');
@@ -429,7 +432,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('h_add_' + g).classList.toggle('hide', list.length >= 50);
   }
   function fillHotel(h) {
-    [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address]].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
+    [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address], ...bankKeys.map((k) => ['h_' + k, h[k]])].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
     Object.keys(GROUPS).forEach((g) => drawPersons(g, persons(h, g)));
   }
   $('home').onclick = () => { if (role && bookings && leaveForm()) { hEdit = editing = null; sEdit = {}; backTo = 'lw'; show('lw'); scrollTo(0, 0); } };
@@ -444,14 +447,15 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const keep = $('h_name') ? readHotel() : {}, was = document.activeElement, focus = was && was.id, caret = was && was.selectionStart;
     /* The details were off when this hotel was opened, and have just been switched on. */
     if ($('h_name') && !$('h_addr') && hEdit) Object.assign(keep, { address: hEdit.address }, perGroup((g) => hEdit[g]));
+    if ($('h_name') && !$('h_bank') && hEdit) bankKeys.forEach((k) => { keep[k] = hEdit[k]; });
     if (hEdit && !hotels.some((h) => h.id === hEdit.id)) hEdit = null;
     const count = (n) => bookings.filter((b) => same(b.hotel) === same(n)).length, more = hotelsOff ? [] : notListed(), used = hEdit ? count(hEdit.name) : 0;
-    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? `<div class="note">${fixRules('The hotel list is not switched on yet.')}</div>` : `${moreOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel address, sales people and accounts people are not switched on yet.')}</div>` : ''}<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Hotel phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Hotel email</label><input id="h_email" maxlength="200"></div></div>
-${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
-${used ? `<div class="m">A new name is also changed on ${many(used, 'booking')} for this hotel.</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
+    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? `<div class="note">${fixRules('The hotel list is not switched on yet.')}</div>` : `${moreOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel address, sales people and accounts people are not switched on yet.')}</div>` : bankOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel bank details are not switched on yet.')}</div>` : ''}<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Hotel phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Hotel email</label><input id="h_email" maxlength="200"></div></div>
+${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + (bankOn ? '<div class="g2">' + bankKeys.map((k) => `<div><label for="h_${k}">${BANK[k]}</label><input id="h_${k}" maxlength="200"${k === 'accNo' ? ' inputmode="numeric"' : ''} autocomplete="off"></div>`).join('') + '</div>' : '') + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
+${used ? `<div class="m">${canEdit() ? `A new name is also changed on ${many(used, 'booking')} for this hotel.` : 'The name is used in bookings, so only the reservation people can change it. You can change everything else.'}</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
 ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in bookings ${more.length === 1 ? 'is' : 'are'} not in this list: ${more.slice(0, 5).map(esc).join(', ')}${more.length > 5 ? '...' : ''}<div class="row"><button type="button" id="h_all">Add ${more.length === 1 ? 'it' : 'them all'}</button></div></div>` : ''}
-<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><span class="cts">${tally(h.name).map(([t, n]) => `<span>${t}: <b>${n}</b></span>`).join('')}</span></div><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · ')))].filter(Boolean).map(esc).join('<br>') || 'No details saved yet.'}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
-    if ($('hf')) fillHotel(keep);
+<div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><span class="cts">${tally(h.name).map(([t, n]) => `<span>${t}: <b>${n}</b></span>`).join('')}</span></div><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), hasBank(h) ? 'Bank account: ' + bankKeys.map((k) => h[k]).filter(Boolean).join(' · ') : ''].filter(Boolean).map(esc).join('<br>') || 'No details saved yet.'}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
+    if ($('hf')) { fillHotel(keep); $('h_name').readOnly = used > 0 && !canEdit(); }
     if (focus && $(focus)) { $(focus).focus(); if (typeof caret === 'number') $(focus).setSelectionRange(caret, caret); }
     Object.keys(GROUPS).forEach((g) => { if ($('h_add_' + g)) $('h_add_' + g).onclick = () => { const l = readHotel()[g]; drawPersons(g, [...l, {}]); $(g + l.length + 'name').focus(); }; });
     wireRules();
@@ -650,7 +654,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   };
 
   /* ---------- accounts: payment vouchers ---------- */
-  const GM = { no: 'g_no', date: 'g_date', tourNo: 'g_tno', guest: 'g_guest', resNo: 'g_res', payTo: 'g_to', cur: 'g_cur', method: 'g_how', refNo: 'g_ref', bank: 'g_bank', remarks: 'g_rem', prepBy: 'g_prep', appBy: 'g_app' };
+  const GM = { no: 'g_no', date: 'g_date', tourNo: 'g_tno', guest: 'g_guest', resNo: 'g_res', payTo: 'g_to', cur: 'g_cur', rate: 'g_rate', method: 'g_how', refNo: 'g_ref', bank: 'g_bank', remarks: 'g_rem', prepBy: 'g_prep', appBy: 'g_app' };
   const newPayTour = tourFill('g_tno', 'g_guest', 'gghint');
   /* Follows the role: the database refuses payment vouchers to people who only do reservations. */
   function watchPay() {
@@ -668,7 +672,18 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
   const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'); return { d: a.value.trim(), a: b.value.trim() }; });
-  const drawTotal = () => { $('g_tot').textContent = 'Total: ' + $('g_cur').value + ' ' + PV.money(PV.total({ lines: lineList() })); };
+  /* The Amount box and the lines are one figure: with one line they fill each other in, with more lines the box shows their total. */
+  function drawTotal() {
+    const l = lineList(), p = { lines: l, cur: $('g_cur').value, rate: $('g_rate').value }, t = PV.total(p), home = p.cur === 'LKR', r = PV.lkr(p);
+    $('g_tot').textContent = 'Total: ' + p.cur + ' ' + PV.money(t);
+    $('g_amt').readOnly = l.length > 1;
+    if (l.length > 1 || document.activeElement !== $('g_amt')) $('g_amt').value = t ? (t / 100).toFixed(2) : '';
+    $('g_ratebox').classList.toggle('hide', home); $('g_rate').disabled = home; $('g_lkrbox').style.gridColumn = home ? '1/-1' : '';
+    $('g_lkr').value = t && r !== null ? PV.money(r) : ''; $('g_lkr').placeholder = t && r === null ? 'Type the exchange rate' : '';
+  }
+  $('g_amt').oninput = () => { if (!$('lines').children.length) addLine({}); if ($('lines').children.length === 1) $('lines').querySelectorAll('input')[1].value = $('g_amt').value; };
+  /* A rate belongs to one currency, so it is never kept for another. */
+  $('g_cur').oninput = () => { $('g_rate').value = ''; };
   function addLine(l) {
     const d = document.createElement('div'); d.className = 'lr';
     d.innerHTML = `<input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
@@ -688,11 +703,18 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('g_res').value = v || ''; return l;
   }
   const drawPayPicks = () => { if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); };
-  $('g_to').onchange = () => { $('g_too').classList.toggle('hide', $('g_to').value !== '*'); if ($('g_to').value === '*') $('g_too').focus(); };
-  $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) setPayee(b.hotel); };
-  $('g_tno').addEventListener('input', () => { const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) setPayee(l[0].hotel); } });
+  /* The hotel's bank details, unless something was typed there. */
+  let bankAuto = '';
+  function fillBank() {
+    if ($('g_bank').value.trim() && $('g_bank').value !== bankAuto) return;
+    const h = hotels.find((x) => same(x.name) === same(payee()));
+    $('g_bank').value = bankAuto = hasBank(h) ? bankKeys.filter((k) => h[k]).map((k) => BANK[k] + ': ' + h[k]).join('\n') : '';
+  }
+  $('g_to').onchange = () => { fillBank(); $('g_too').classList.toggle('hide', $('g_to').value !== '*'); if ($('g_to').value === '*') $('g_too').focus(); };
+  $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) { setPayee(b.hotel); fillBank(); } };
+  $('g_tno').addEventListener('input', () => { const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) { setPayee(l[0].hotel); fillBank(); } } });
   $('gw').oninput = () => { dirty = true; drawTotal(); };
-  $('addline').onclick = () => { addLine({}); dirty = true; };
+  $('addline').onclick = () => { addLine({}); dirty = true; drawTotal(); };
   $('gcancel').onclick = () => { if (leaveForm()) { if (payFrom) openV(payFrom); else show('lw'); } };
   /* A tour without a hotel booking, such as transport: only its number and guest are saved. */
   let tourOk = '';
@@ -721,7 +743,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = p || { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
-    setPayee(d.payTo || ''); setRes(d.resNo || '');
+    setPayee(d.payTo || ''); setRes(d.resNo || ''); bankAuto = ''; if (!p) fillBank();
     (p && p.lines.length ? p.lines : [{}]).forEach(addLine); drawTotal();
     $('gt').textContent = 'PAYMENT VOUCHER' + (p ? ' (' + p.no + ')' : ''); say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
@@ -741,6 +763,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!o.payTo) { say('gmsg', 'Choose who is being paid.', true); return; }
     if (!o.date) { say('gmsg', 'Choose the date.', true); return; }
     if (!o.lines.length || o.lines.some((l) => !l.d || !(PV.cents(l.a) > 0))) { say('gmsg', 'Each line needs a description and an amount.', true); return; }
+    if (o.cur === 'LKR') o.rate = '';
+    else if ($('g_rate').validity.badInput || (o.rate && PV.lkr(o) === null)) { say('gmsg', 'Check the exchange rate.', true); return; }
     const id = was ? was.id : F.push(at('payments')).key; let bad = null;
     saving = true; $('gsave').disabled = true; say('gmsg', 'Saving...');
     try {
@@ -788,7 +812,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('pw').innerHTML = `<h2>People</h2>${canRun() ? `<form id="pf"><div class="g3"><div><label for="p_name">Name</label><input id="p_name" maxlength="80" required></div><div><label for="p_mail">Email</label><input id="p_mail" type="email" required></div><div><label for="p_role">What they can use</label><select id="p_role">${opts('editor')}</select></div></div><div class="row"><button class="p">Add person</button></div></form>` : ''}<div class="m" id="pmsg" role="alert"></div>
 ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite)}<div class="row"><button id="i_cp">Copy message</button><button id="i_wa">Send on WhatsApp</button><button class="lk" id="i_ok">Done</button></div></div>` : ''}
 <div style="margin-top:14px">${keys.map((k) => `<div class="pr"><div><strong>${esc(nameOf(k))}</strong>${k === me ? ' (you)' : ''}<br><small>${esc(mailOf(k))}</small></div>${mayChange(k) ? `<select data-r="${esc(k)}" aria-label="Role for ${esc(nameOf(k))}">${opts(people[k].role)}</select><button class="d" data-x="${esc(k)}">Remove</button>` : `<span>${ROLES[people[k].role] || ''}</span>`}</div>`).join('')}</div>
-<p class="roles"><b>Host</b>: everything, including adding people, settings and deleting. Only the owner appoints hosts.<br><b>Do all</b>: adds and changes reservation vouchers and payment vouchers.<br><b>Reservations only</b>: adds and changes reservation vouchers. Cannot see payment vouchers.<br><b>Accounts</b>: adds and changes payment vouchers. Sees reservation vouchers but cannot change them.<br><b>View all</b>: sees and prints everything, changes nothing.</p><button id="pclose">Back</button>`;
+<p class="roles"><b>Host</b>: everything, including adding people, settings and deleting. Only the owner appoints hosts.<br><b>Do all</b>: adds and changes reservation vouchers and payment vouchers.<br><b>Reservations only</b>: adds and changes reservation vouchers. Cannot see payment vouchers.<br><b>Accounts</b>: adds and changes payment vouchers and hotels. Sees reservation vouchers but cannot change them.<br><b>View all</b>: sees and prints everything, changes nothing.</p><button id="pclose">Back</button>`;
     keep.forEach(([i, v]) => { if ($(i)) $(i).value = v; });
     if (focus && $(focus)) $(focus).focus();
     $('pclose').onclick = () => show('lw');
@@ -901,6 +925,11 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     /* Hotels in the file, and any named in its bookings, join the list. */
     let h = 0;
     if (!hotelsOff) h = await addHotels([...(Array.isArray(o.hotels) ? o.hotels : []), ...list.map((b) => ({ name: b && b.hotel }))].filter((x) => x && typeof x === 'object'));
+    /* A hotel that is already here gets the bank details from the file only if it has none. */
+    if (bankOn) for (const x of Array.isArray(o.hotels) ? o.hotels : []) {
+      const here = hasBank(x) && hotels.find((y) => same(y.name) === same(x.name));
+      if (here && !hasBank(here)) await send(() => F.update(at('hotels/' + here.id), Object.fromEntries(bankKeys.map((k) => [k, cut(x[k], 200)]))));
+    }
     let m = 0;
     if (staffOn === true) for (const k of Object.keys(KINDS)) m += await addStaff(k, [...Object.values((o.staff && o.staff[k]) || {}), ...[s[KINDS[k].set], ...list.map((b) => b && b[KINDS[k].field])].filter((t) => same(t)).map(parts)].filter((p) => p && typeof p === 'object'));
     return `Imported ${add} new booking(s)${paid ? ', ' + many(paid, 'payment voucher') : ''}${h ? ', ' + many(h, 'hotel') : ''}${m ? ', ' + m + ' staff' : ''}${Object.keys(s).length ? ' and the company settings' : ''}.`;
