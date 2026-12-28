@@ -139,7 +139,7 @@
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
     $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
-    document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
+    document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
     $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
@@ -197,7 +197,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (payStop) payStop(); payStop = null; payments = payEdit = payFrom = null; tab = 'res'; clearPay(); tourForm(false); say('tmsg', '');
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
@@ -492,7 +492,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     };
     $('hw').querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => { const on = !openH.has(b.dataset.o); if (on) openH.add(b.dataset.o); else openH.delete(b.dataset.o); b.setAttribute('aria-expanded', on); b.parentElement.nextElementSibling.classList.toggle('hide', !on); }; });
     $('hw').querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => load(find(b.dataset.e)); });
-    $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; blank(); show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
+    $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; blank(); rep = 'hot'; show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
     $('hw').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => {
       const h = find(b.dataset.d);
       if (b.textContent === 'Delete') { b.textContent = 'Sure?'; setTimeout(() => { b.textContent = 'Delete'; }, 4000); return; }
@@ -623,8 +623,40 @@ ${more.length ? `<div class="note">Already used, but not in this list: ${more.sl
     rows.forEach((b) => { const k = same(b.hotel); if (!m.has(k)) m.set(k, { name: String(b.hotel || '').trim() || '(no hotel)', rows: [] }); m.get(k).rows.push(b); });
     return [...m.values()].sort((x, y) => x.name.localeCompare(y.name));
   }
+  /* The payments of one tour number, added up. Only for people who may see payments. */
+  let rep = 'hot';
+  const tourPays = () => { const k = tourKey($('p_tno').value); return (payments || []).filter((p) => k && tourKey(p.tourNo) === k).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.created || 0) - (b.created || 0)); };
+  const inLkr = (l) => { const known = l.map(PV.lkr).filter((n) => n !== null); return { sum: known.reduce((t, n) => t + n, 0), missing: l.length - known.length }; };
+  const perCur = (l) => { const m = new Map(); l.forEach((p) => m.set(p.cur, (m.get(p.cur) || 0) + PV.total(p))); return [...m].map(([c, n]) => c + ' ' + PV.money(n)); };
+  const lkrText = (l) => { const r = inLkr(l); return r.missing === l.length ? 'No exchange rate' : 'LKR ' + PV.money(r.sum); };
+  function drawTourPay() {
+    const no = $('p_tno').value.trim(), k = tourKey(no), l = tourPays(), out = $('rres');
+    $('r_print').disabled = $('r_csv').disabled = !l.length;
+    if (!payments) { out.innerHTML = '<p class="rcap">Loading...</p>'; return; }
+    if (!k) { out.innerHTML = '<p class="rcap">Type a tour number to see everything paid for it.</p>'; return; }
+    const booked = bookings.filter((b) => tourKey(b.tourNo) === k);
+    if (!l.length) {
+      const near = [...new Map(payments.filter((p) => tourKey(p.tourNo).includes(k)).map((p) => [tourKey(p.tourNo), p])).values()].slice(0, 20);
+      out.innerHTML = near.length ? `<p class="rcap">Choose the tour number:</p>${near.map((p) => `<div class="b" role="button" tabindex="0" data-t="${esc(p.tourNo)}"><strong>${esc(p.tourNo)}</strong><div><small>${esc(p.guest)}</small></div></div>`).join('')}` : `<p class="rcap">No payments for ${esc(no)} yet.${booked.length ? ' Guest: ' + esc(booked[0].guest) + '.' : ''}</p>`;
+      return;
+    }
+    const guests = [...new Map(l.map((p) => [same(p.guest), p.guest]).filter(([g]) => g)).values()], to = new Map(), all = inLkr(l);
+    l.forEach((p) => { const n = same(p.payTo); if (!to.has(n)) to.set(n, []); to.get(n).push(p); });
+    out.innerHTML = `<p class="rcap"><b>Tour no: ${esc(l[0].tourNo)}</b>${guests.length ? ' · ' + esc(guests.join(', ')) : ''}</p>
+<div class="sum"><div><b>${l.length}</b>${l.length === 1 ? 'Payment' : 'Payments'}</div><div><b>${to.size}</b>${to.size === 1 ? 'Paid to' : 'Different payees'}</div><div style="grid-column:span 2"><b>${esc(lkrText(l))}</b>Total in LKR</div></div>
+${perCur(l).length > 1 || l[0].cur !== 'LKR' ? `<p class="rcap">Total by currency: ${perCur(l).map(esc).join(' · ')}</p>` : ''}
+${all.missing ? `<p class="rcap"><b>${many(all.missing, 'payment')} without an exchange rate ${all.missing === 1 ? 'is' : 'are'} not in the LKR total.</b></p>` : ''}
+<div class="hr"><h3>Total for each payee</h3><div class="rt pt"><table><thead><tr><th>Paid to</th><th>Payments</th><th>Amount</th><th class="num">LKR amount</th></tr></thead><tbody>${[...to.values()].map((x) => `<tr><td class="tt">${esc(x[0].payTo)}</td><td data-l="Payments: ">${x.length}</td><td data-l="Amount: ">${perCur(x).map(esc).join('<br>')}</td><td class="num" data-l="LKR amount: ">${esc(lkrText(x))}${inLkr(x).missing && inLkr(x).missing < x.length ? ' (part)' : ''}</td></tr>`).join('')}</tbody></table></div></div>
+<div class="hr"><h3>All payments</h3><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Paid to</th><th>Paid for</th><th>Amount</th><th>Payment by</th><th class="num">LKR amount</th></tr></thead><tbody>${l.map((p) => `<tr><td data-l="Date: ">${esc(fd(p.date))}</td><td data-l="Voucher: "><button class="lk" data-id="${esc(p.id)}">${esc(p.no)}</button></td><td class="tt">${esc(p.payTo)}</td><td data-l="Paid for: ">${p.lines.map((x) => esc(x.d)).join('<br>')}</td><td data-l="Amount: ">${esc(p.cur + ' ' + PV.money(PV.total(p)))}</td><td data-l="Payment by: ">${[p.method, p.refNo].filter(Boolean).map(esc).join(' · ')}</td><td class="num" data-l="LKR amount: ">${PV.lkr(p) === null ? 'No rate' : PV.money(PV.lkr(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total in LKR</td><td class="num">${PV.money(all.sum)}</td></tr></tfoot></table></div></div>`;
+  }
+  $('r_tp').onclick = $('r_th').onclick = (e) => { rep = e.target.id === 'r_tp' ? 'pay' : 'hot'; drawReport(); };
+  $('p_tno').oninput = () => drawReport();
   function drawReport() {
     if (!bookings) return;
+    const pay = rep === 'pay' && seesPay();
+    $('r_tabs').classList.toggle('hide', !seesPay()); $('r_tp').setAttribute('aria-pressed', pay); $('r_th').setAttribute('aria-pressed', !pay);
+    $('r_pay').classList.toggle('hide', !pay); $('r_hot').classList.toggle('hide', pay); $('r_ti').textContent = pay ? 'Payments by tour no' : 'Hotel bookings report';
+    if (pay) { drawTourPay(); bar(); return; }
     const now = $('r_hotel').value, names = [...hotels.map((h) => h.name), ...notListed()].sort((a, b) => a.localeCompare(b));
     $('r_hotel').innerHTML = '<option value="">All hotels</option>' + names.map((n) => `<option value="${esc(same(n))}">${esc(n)}</option>`).join('');
     $('r_hotel').value = now; if ($('r_hotel').selectedIndex < 0) $('r_hotel').value = '';
@@ -640,16 +672,26 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('r_print').disabled = $('r_csv').disabled = !rows.length;
     bar();
   }
-  $('brep').onclick = () => { if (!leaveForm()) return; show('rw'); drawReport(); };
+  $('brep').onclick = () => { if (!leaveForm()) return; rep = seesPay() && (role === 'accounts' || tab === 'pay') ? 'pay' : 'hot'; show('rw'); drawReport(); };
   $('r_back').onclick = () => show('lw');
   $('r_pre').onclick = (e) => { const p = e.target.dataset.p; if (p) { [$('r_from').value, $('r_to').value] = PRESET[p](); drawReport(); } };
-  $('r_clear').onclick = () => { blank(); drawReport(); };
+  $('r_clear').onclick = () => { if (rep === 'pay') $('p_tno').value = ''; else blank(); drawReport(); };
   $('r_q').oninput = drawReport; ['r_hotel', 'r_from', 'r_to', 'r_by', 'r_can'].forEach((i) => { $(i).onchange = drawReport; });
   $('r_print').onclick = () => print();
-  $('rres').onclick = (e) => { const r = e.target.closest('[data-id]'); if (r) { backTo = 'rw'; openV(bookings.find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
+  $('rres').onclick = (e) => {
+    const t = e.target.closest('[data-t]'), r = e.target.closest('[data-id]');
+    if (t) { $('p_tno').value = t.dataset.t; drawReport(); }
+    if (r) { backTo = 'rw'; openV((rep === 'pay' && seesPay() ? payments : bookings).find((b) => b.id === r.dataset.id)); scrollTo(0, 0); }
+  };
+  $('rres').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.t) { e.preventDefault(); e.target.click(); } };
   $('r_csv').onclick = () => {
     /* A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe. */
     const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    if (rep === 'pay' && seesPay()) {
+      const l = tourPays(), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount'];
+      const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, p.lines.map((x) => x.d).join(', '), p.method, p.refNo, p.cur, n(PV.total(p)), p.cur === 'LKR' ? '' : p.rate, PV.lkr(p) === null ? '' : n(PV.lkr(p))]);
+      dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(10).fill(''), n(inLkr(l).sum)]].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
+    }
     const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, b.infants, roomsOf(b), roomText(b), b.tourNo, vno(b), V.type(b)]));
     dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', 'Guest', 'Nationality', 'Adults', 'Children', 'Infants', 'No of rooms', 'Rooms', 'Tour no', 'Voucher no', 'Type'], ...lines].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
   };

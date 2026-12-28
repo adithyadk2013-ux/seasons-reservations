@@ -56,7 +56,7 @@ input[readonly]{background:transparent;border-style:dashed;cursor:not-allowed}
 summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6px 11px;font-size:14px}#r_pre [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.sum div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mu)}.sum b{display:block;font-size:22px;line-height:1.2;color:var(--tx)}
 .hr{margin-top:18px}.hr h3{font-size:15px;margin:0}.hr small,.rcap{color:var(--mu)}.rcap{margin:16px 0 0;font-size:14px}
-.rt{overflow-x:auto}.rt table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.rt th,.rt td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--bd);vertical-align:top;white-space:nowrap}.rt th{color:var(--mu);font-weight:400}.rt td:nth-child(4),.rt td:nth-child(6){white-space:normal;min-width:110px}.rt .lk{padding:0;text-align:left;font:inherit}.off td{color:var(--mu)}
+.rt{overflow-x:auto}.rt table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.rt th,.rt td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--bd);vertical-align:top;white-space:nowrap}.rt th{color:var(--mu);font-weight:400}.rt td:nth-child(4),.rt td:nth-child(6){white-space:normal;min-width:110px}.rt .lk{padding:0;text-align:left;font:inherit}.off td{color:var(--mu)}.rt .num{text-align:right}.rt tfoot td{font-weight:700}
 .g2>*,.g3>*{min-width:0}
 @media(max-width:520px){.sum{grid-template-columns:1fr 1fr}#rw input[type=date]{padding-inline:6px}}
 .m{font-size:13px;color:var(--mu);margin-top:8px}.m:empty{display:none}
@@ -108,6 +108,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 .rt td{border:0;padding:0;white-space:normal;min-width:0!important;overflow-wrap:anywhere}.rt td::before{color:var(--mu)}
 .rt td:nth-child(4){order:-1;grid-column:1/-1;font-weight:600;font-size:16px}
 .rt td:nth-child(1)::before{content:"In: "}.rt td:nth-child(2)::before{content:"Out: "}.rt td:nth-child(3)::before{content:"Nights: "}.rt td:nth-child(5)::before{content:"People: "}.rt td:nth-child(6)::before{content:"Rooms: "}.rt td:nth-child(7)::before{content:"Voucher: "}
+.rt.pt tfoot{display:block}.rt.pt td{text-align:left}.rt.pt td::before{content:attr(data-l)}.rt.pt td:nth-child(4){order:0;grid-column:auto;font-weight:400;font-size:inherit}.rt.pt td.tt{order:-1;grid-column:1/-1;font-weight:600;font-size:16px}.rt.pt .lk{min-height:0}.rt.pt tfoot td{font-size:16px}
 }
 @media screen and (max-width:359px){.g2{grid-template-columns:minmax(0,1fr);gap:0}#ti{font-size:16px}}
 /* Tablets used by touch: the computer layout with bigger, more separate things to press. */
@@ -133,8 +134,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="card hide" id="tw"></div>
 
  <div class="card hide" id="rw">
-  <h2>Hotel bookings report</h2>
-  <div class="noprint">
+  <div class="tabs noprint hide" id="r_tabs"><button type="button" id="r_tp">Payments by tour no</button><button type="button" id="r_th">Hotel bookings</button></div>
+  <h2 id="r_ti">Hotel bookings report</h2>
+  <div class="noprint hide" id="r_pay"><label for="p_tno">Tour no</label><input id="p_tno" type="search" maxlength="100" placeholder="26/ATD/3117"></div>
+  <div class="noprint" id="r_hot">
    <label for="r_hotel">Hotel name</label><select id="r_hotel"></select>
    <div class="g2"><div><label for="r_from">From date</label><input id="r_from" type="date"></div><div><label for="r_to">To date</label><input id="r_to" type="date"></div></div>
    <div class="m">Fill both dates for a period, or only one for that single day.</div>
