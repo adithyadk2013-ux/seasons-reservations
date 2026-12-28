@@ -71,6 +71,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 #pcard h2{margin:0 44px 10px 0;font-size:16px;line-height:24px}.pcl{max-height:min(320px,50vh);overflow:auto}.pcp{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}.pcp i{flex:none;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;font-style:normal;font-weight:600;font-size:13px;background:var(--bg);color:var(--ac)}.pcp span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.pcp small{color:var(--mu)}#pcard button{width:100%;margin-top:10px}
 @media screen and (min-width:800px){.top{flex-wrap:nowrap}.top h1{min-width:0}#nav{flex:none!important;flex-wrap:nowrap!important}#ti{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){#pcard{transition:none!important}}
+#tadd{margin-bottom:12px}#tf{background:var(--card);margin-top:0}
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 0}.tabs [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .lr{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:6px;margin-bottom:6px}.lr input{min-width:0}.lr button{padding:6px 11px}#g_tot{font-weight:600;margin:10px 0}
 #menu,#vtap{display:none}
@@ -218,6 +219,11 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button>
+   <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
+    <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
+    <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
+   <div class="m" id="tmsg" role="status"></div></div>
   <input id="q" placeholder="Search guest, hotel, tour no, voucher no...">
   <div id="list" style="margin-top:8px"><small style="color:var(--mu)">Loading...</small></div>
  </div>

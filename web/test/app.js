@@ -140,7 +140,7 @@
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
-    $('tabs').classList.toggle('hide', !seesPay()); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
+    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
   }
@@ -194,7 +194,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
-    if (payStop) payStop(); payStop = null; payments = payEdit = payFrom = null; tab = 'res'; clearPay();
+    if (payStop) payStop(); payStop = null; payments = payEdit = payFrom = null; tab = 'res'; clearPay(); tourForm(false); say('tmsg', '');
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -673,7 +673,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   }
   const payee = () => ($('g_to').value === '*' ? $('g_too').value.trim() : $('g_to').value);
   function setPayee(v) {
-    const names = [...new Map([...hotels.map((h) => h.name), ...(bookings || []).map((b) => b.hotel)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b)), known = names.find((n) => same(n) === same(v));
+    const names = [...new Map([...hotels.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b)), known = names.find((n) => same(n) === same(v));
     $('g_to').innerHTML = '<option value="">Choose...</option>' + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '<option value="*">Other (type it)</option>';
     $('g_to').value = known || (v ? '*' : ''); if (v && !known) $('g_too').value = v; else $('g_too').value = '';
     $('g_too').classList.toggle('hide', $('g_to').value !== '*');
@@ -681,7 +681,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* The reservation vouchers of the tour number that is typed. */
   function setRes(v) {
     const k = tourKey($('g_tno').value), l = (bookings || []).filter((b) => k && tourKey(b.tourNo) === k && vno(b));
-    $('g_res').innerHTML = `<option value="">${l.length ? 'Choose...' : 'None for this tour number'}</option>` + (v && !l.some((b) => vno(b) === v) ? `<option value="${esc(v)}">${esc(v)}</option>` : '') + l.map((b) => `<option value="${esc(vno(b))}">${esc(vno(b) + ' · ' + b.hotel + (b.type === 'Cancellation' ? ' · Cancelled' : ''))}</option>`).join('');
+    $('g_res').innerHTML = `<option value="">${l.length ? 'Choose...' : 'No hotel booking for this tour number'}</option>` + (v && !l.some((b) => vno(b) === v) ? `<option value="${esc(v)}">${esc(v)}</option>` : '') + l.map((b) => `<option value="${esc(vno(b))}">${esc(vno(b) + ' · ' + b.hotel + (b.type === 'Cancellation' ? ' · Cancelled' : ''))}</option>`).join('');
     $('g_res').value = v || ''; return l;
   }
   const drawPayPicks = () => { if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); };
@@ -691,10 +691,31 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('gw').oninput = () => { dirty = true; drawTotal(); };
   $('addline').onclick = () => { addLine({}); dirty = true; };
   $('gcancel').onclick = () => { if (leaveForm()) { if (payFrom) openV(payFrom); else show('lw'); } };
+  /* A tour without a hotel booking, such as transport: only its number and guest are saved. */
+  let tourOk = '';
+  const tourForm = (on) => { $('tf').classList.toggle('hide', !on); $('tnew').classList.toggle('hide', on); $('tnew').setAttribute('aria-expanded', on); $('t_no').value = $('t_guest').value = tourOk = ''; $('t_go').textContent = 'Save tour no'; };
+  $('tnew').onclick = () => { tourForm(true); say('tmsg', ''); $('t_no').focus(); };
+  $('t_x').onclick = () => { tourForm(false); say('tmsg', ''); };
+  $('tf').oninput = () => { tourOk = ''; $('t_go').textContent = 'Save tour no'; say('tmsg', ''); };
+  $('tf').onsubmit = async (e) => {
+    e.preventDefault();
+    const no = $('t_no').value.trim(), guest = $('t_guest').value.trim(), k = tourKey(no), ask = k + '|' + guest;
+    if (!no || !guest || k.length > 300) { say('tmsg', 'Type the tour number and the guest name.', true); return; }
+    $('t_go').disabled = true;
+    try {
+      const had = await findTour(no);
+      if ($('t_no').value.trim() !== no || $('t_guest').value.trim() !== guest) return;
+      if (had && same(had) !== same(guest) && tourOk !== ask) { tourOk = ask; $('t_go').textContent = 'Yes, change the name'; say('tmsg', `${no} is already saved for ${had}. Change it to ${guest}?`, true); return; }
+      await send(() => F.set(at('tours/' + k), guest));
+      tourForm(false); $('tmsg').classList.remove('err');
+      $('tmsg').innerHTML = `${esc(no)} is saved for ${esc(guest)}. <button type="button" class="lk" id="t_mk">Create its payment voucher</button>`;
+      $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, null, { tourNo: no, guest }); };
+    } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
+  };
   function clearPay() { Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = ''; newPayTour(); }
-  function openPay(p, from) {
+  function openPay(p, from, start) {
     clearPay(); payEdit = p; payFrom = from || p;
-    const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = p || { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : {}) };
+    const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = p || { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
     setPayee(d.payTo || ''); setRes(d.resNo || '');
@@ -828,6 +849,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       n.rooms = Object.values(b.rooms || {}).filter(Boolean).slice(0, 99).map((r) => Object.fromEntries(ROOM.map((k) => [k, String(r[k] ?? '').slice(0, 100)])));
       const made = Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp();
       await send(() => F.set(at('bookings/' + id), { ...n, rev: 1, created: made, createdBy: me, updated: F.serverTimestamp(), updatedBy: me }));
+      if (n.guest !== '(no name)') saveTour(n.tourNo, n.guest);
       add++; say('bmsg', `Importing ${add} of ${list.length}...`);
     }
     let paid = 0;
@@ -835,7 +857,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
       const n = {}; Object.keys(GM).forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
       n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
-      await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); paid++;
+      await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
     }
     const s = {}; Object.keys(SM).forEach((k) => { if (o.settings && o.settings[k]) s[k] = String(o.settings[k]).slice(0, 3000); });
     if (Object.keys(s).length) await send(() => F.update(at('settings'), s));

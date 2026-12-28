@@ -19,7 +19,7 @@ window.PV = (function () {
     return `<div class="v"><div class="hd"><div class="co"><b>${esc(S.name)}</b>${esc(S.addr)}<br>Tel : ${esc(S.tel)}<br>Email : ${esc(S.email)}<br>Web : ${esc(S.web)}</div><div class="logo"><img src="${LOGO}" alt="${esc(S.name)}"></div></div>
 <div class="ttl">PAYMENT VOUCHER</div>
 <div class="hn"><b>Pay To</b><span>${esc(p.payTo)}</span></div>
-<div class="info"><div>${kv('Tour No', p.tourNo)}${kv('Guest Name', p.guest)}${kv('Reservation', p.resNo)}</div><div>${kv('Date', fd(p.date))}${kv('Voucher No', p.no)}${kv('Payment By', p.method)}${kv('Cheque / Ref', p.refNo)}</div></div>
+<div class="info"><div>${kv('Tour No', p.tourNo)}${kv('Guest Name', p.guest)}${p.resNo ? kv('Reservation', p.resNo) : ''}</div><div>${kv('Date', fd(p.date))}${kv('Voucher No', p.no)}${kv('Payment By', p.method)}${kv('Cheque / Ref', p.refNo)}</div></div>
 <table style="width:100%;margin-top:16px"><tr><th style="text-align:left">Description</th><th style="width:150px;text-align:right">Amount (${esc(p.cur)})</th></tr>${rows}<tr><th style="text-align:right">Total</th><th style="text-align:right;white-space:nowrap">${esc(p.cur)} ${money(t)}</th></tr></table>
 <div class="kv"><b>In words</b><span>${esc(p.cur)} ${words(t)}</span></div>
 <div class="two" style="margin-top:14px"><div><div class="sec">Bank details</div><div class="rm" style="min-height:90px">${esc(p.bank)}</div></div><div><div class="sec">Remarks</div><div class="rm" style="min-height:90px">${esc(p.remarks)}</div></div></div>
