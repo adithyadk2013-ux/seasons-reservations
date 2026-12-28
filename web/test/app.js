@@ -291,8 +291,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function openV(b) {
     if (!cur || cur.id !== b.id) { disarm(); say('vby', ''); say('vbank', ''); cancelBox(false); }
     cur = b; $('vbox').innerHTML = b.payTo ? PV.html(b, settings) : V.html(b, settings);
-    $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', b.payTo ? role !== 'owner' : !canRun());
-    $('vcan').classList.toggle('hide', !b.payTo || !!b.cancelled || !canPay()); if (!b.payTo || b.cancelled || !canPay()) cancelBox(false);
+    $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !b.payTo || role !== 'owner');
+    const noCan = b.payTo ? !!b.cancelled || !canPay() : b.type === 'Cancellation' || !canEdit();
+    $('vcan').classList.toggle('hide', noCan); if (noCan) cancelBox(false);
     say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? ` In the bank file ${b.sent.file}.` : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
     show('vw');
   }
@@ -308,16 +309,16 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* A tour can have any number of payments. The next one keeps the tour, not who was paid. */
   $('vpay').onclick = () => { const p = cur; if (!p.payTo) openPay(p); else { openPay(null, { tourNo: p.tourNo, guest: p.guest }); payFrom = p; } };
   /* The voucher and its number stay; it only gets the status. */
-  function cancelBox(on) { $('vcf').classList.toggle('hide', !on); $('vc_why').value = ''; if (on) { $('vc_t').textContent = `Cancel ${cur.no}?${cur.sent ? ` It is already in the bank file ${cur.sent.file}. Cancelling here does not stop the payment at the bank.` : ''}`; $('vc_why').focus(); } }
+  function cancelBox(on) { $('vcf').classList.toggle('hide', !on); $('vc_why').value = ''; if (on) { $('vc_s').textContent = cur.payTo ? 'It stays in the list, marked as cancelled, and is left out of the totals. This cannot be undone.' : 'It stays in the list, marked as cancelled. If this was a mistake, press Edit afterwards and change the voucher type back.'; $('vc_t').textContent = `Cancel ${cur.payTo ? cur.no : [vno(cur), cur.hotel, cur.guest].filter(Boolean).join(' · ')}?${cur.sent ? ` It is already in the bank file ${cur.sent.file}. Cancelling here does not stop the payment at the bank.` : ''}`; $('vc_why').focus(); } }
   $('vcan').onclick = () => {
-    if (payOff === false) { $('hw').textContent = $('tw').textContent = ''; $('vbank').classList.remove('err'); $('vbank').innerHTML = `<div class="note">${fixRules('Cancelling is not switched on yet.')}</div>`; wireRules(); return; }
+    if (cur.payTo && payOff === false) { $('hw').textContent = $('tw').textContent = ''; $('vbank').classList.remove('err'); $('vbank').innerHTML = `<div class="note">${fixRules('Cancelling is not switched on yet.')}</div>`; wireRules(); return; }
     say('vbank', ''); cancelBox(true);
   };
   $('vc_x').onclick = () => cancelBox(false);
   $('vcf').onsubmit = async (e) => {
     e.preventDefault(); const p = cur, why2 = $('vc_why').value.trim(); $('vc_go').disabled = true;
-    try { await send(() => F.set(at('payCancels/' + p.id), { by: me, at: F.serverTimestamp(), why: why2 })); if (cur && cur.id === p.id) { cancelBox(false); say('vbank', p.no + ' is cancelled.'); } }
-    catch (x) { if (cur && cur.id === p.id && !cur.cancelled) say('vbank', why(x), true); } finally { $('vc_go').disabled = false; }
+    try { await send(() => (p.payTo ? F.set(at('payCancels/' + p.id), { by: me, at: F.serverTimestamp(), why: why2 }) : F.update(at('bookings/' + p.id), { type: 'Cancellation', reason: why2, amendNo: '', voucherNo: p.type === 'Amendment' ? bareV(p) : vno(p), rev: p.rev + 1, updated: F.serverTimestamp(), updatedBy: me }))); if (cur && cur.id === p.id) { cancelBox(false); say('vbank', (p.payTo ? p.no : vno(p)) + ' is cancelled.'); } }
+    catch (x) { if (cur && cur.id === p.id && !cur.cancelled && cur.type !== 'Cancellation') say('vbank', why(x), true); } finally { $('vc_go').disabled = false; }
   };
   $('vdel').onclick = () => {
     const id = cur.id, path = cur.payTo ? 'payments/' : 'bookings/';

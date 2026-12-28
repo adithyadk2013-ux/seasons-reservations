@@ -63,7 +63,8 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     await yes(who.host, 'PUT', B, next({ rev: 2 }));
     await no(who.viewer, 'DELETE', B);
     await no(who.editor, 'DELETE', B);
-    await yes(who.host, 'DELETE', B);
+    /* In the testing copy a reservation is cancelled instead; only the owner deletes. */
+    if (R === 'reservationsTest/') { await no(who.host, 'DELETE', B); await yes(who.owner, 'DELETE', B); } else await yes(who.host, 'DELETE', B);
   });
   await t.test('settings and voucher numbers', async () => {
     await no(who.editor, 'PUT', R + 'settings', { name: 'Co' });
