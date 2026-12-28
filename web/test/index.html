@@ -162,8 +162,19 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="g2"><div><label for="s_pn2">Name 2</label><input id="s_pn2" maxlength="80"></div><div><label for="s_pp2">Phone 2</label><input id="s_pp2" type="tel" maxlength="40"></div></div>
   <label for="s_dinstr">Default other instructions (one per line)</label><textarea id="s_dinstr" rows="4"></textarea>
   <label for="s_foot">Footer line</label><input id="s_foot">
+  <div id="s_tour" class="hide"><label>Tour numbers</label><button id="btour" type="button">Saved tour numbers and guest names</button></div>
   <label>Backup</label><div class="row" style="margin-top:0"><button id="bexp" type="button">Export backup</button><button id="bimp" type="button">Import backup</button><input id="impf" type="file" accept=".json,application/json" class="hide"></div><div id="bmsg" style="font-size:13px;color:var(--mu);margin-top:6px">Import also reads backups from the offline version. Bookings already here are never replaced; settings in the file are.</div>
   <div class="row"><button class="p" id="ssave">Save</button><button id="sclose">Close</button></div><div class="m err" id="smsg" role="alert"></div>
+ </div>
+
+ <div class="card hide" id="ow">
+  <h2>Saved tour numbers</h2>
+  <div class="m" style="margin-top:0">Only you, the owner, can open this list. Typing a tour number in a voucher fills in the guest name saved here. Vouchers that are already made do not change.</div>
+  <form id="of"><div class="g2 st"><div><label for="o_no">Tour no</label><input id="o_no" maxlength="100" required></div><div><label for="o_guest">Guest name</label><input id="o_guest" maxlength="200" required></div></div>
+  <div class="row"><button class="p" id="o_go">Add</button><button type="button" id="o_x" class="hide">Cancel</button></div></form><div class="m" id="omsg" role="status"></div>
+  <input id="o_q" type="search" placeholder="Search tour no or guest..." aria-label="Search saved tour numbers" style="margin-top:14px">
+  <div id="olist" style="margin-top:8px"></div>
+  <div class="row"><button type="button" id="o_back">Back</button></div>
  </div>
 
  <div class="card hide" id="fw">

@@ -133,13 +133,14 @@
   /* The Menu button exists on phones only; choosing a page closes it. */
   const openMenu = (on) => { document.querySelector('.top').classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
-  function show(w) { pin(false); view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'ow', 'sw', 'fw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
     const name = (role && settings.name) || 'Reservations';
     $('co').alt = name;
     document.title = view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !canEdit()); $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
+    if (view === 'ow' && role !== 'owner') show('lw');
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
   }
 
@@ -352,7 +353,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
       });
     } catch (e) { bad = e; }
     saving = false; $('fsave').disabled = false;
-    if (!bad) saveTour(o.tourNo, o.guest);
+    /* Only when they changed, so saving an old voucher again does not undo a correction by the owner. */
+    if (!bad && !(was && was.tourNo === o.tourNo && was.guest === o.guest)) saveTour(o.tourNo, o.guest);
     if (view !== 'fw' || editing !== was) return;
     if (bad) { say('msg', ''); if (!clash()) say('msg', why(bad), true); return; }
     dirty = false; editing = null; openV(bookings.find((b) => b.id === id)); scrollTo(0, 0);
@@ -688,6 +690,40 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     $('pw').querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { if (b.textContent === 'Remove') { b.textContent = 'Sure?'; setTimeout(() => { b.textContent = 'Remove'; }, 4000); return; } send(() => F.remove(at('members/' + b.dataset.x))).catch((x) => tell(why(x), true)); }; });
   }
 
+  /* ---------- the owner's list of saved tour numbers ---------- */
+  let tours = null, tourOff = null, tourEdit = null, tourSure = '';
+  const tourText = (k) => { try { return decodeURIComponent(k).toUpperCase(); } catch (e) { return k; } };
+  function closeTours() { if (tourOff) tourOff(); tourOff = tours = null; tourSure = ''; $('olist').textContent = $('o_q').value = ''; editTour(null); say('omsg', ''); }
+  function editTour(k) { tourEdit = k; $('o_no').value = k ? tourText(k) : ''; $('o_guest').value = k ? tours[k] : ''; $('o_go').textContent = k ? 'Save changes' : 'Add'; $('o_x').classList.toggle('hide', !k); }
+  function drawTours() {
+    if (!tours) return;
+    const q = $('o_q').value.toLowerCase().trim(), l = Object.keys(tours).filter((k) => !q || (tourText(k) + ' ' + tours[k]).toLowerCase().includes(q)).sort((a, b) => tourText(a).localeCompare(tourText(b), undefined, { numeric: true }));
+    $('olist').innerHTML = l.map((k) => `<div class="ho"><div><strong>${esc(tourText(k))}</strong><br><small>${esc(tours[k])}</small></div><div class="row"><button type="button" data-e="${esc(k)}">Edit</button><button type="button" class="d" data-d="${esc(k)}">${tourSure === k ? 'Sure?' : 'Delete'}</button></div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'Nothing saved yet. Tour numbers are added when a voucher is saved.'}</small>`;
+  }
+  $('btour').onclick = () => {
+    if (role !== 'owner' || !leaveForm()) return;
+    show('ow'); $('hw').textContent = $('tw').textContent = ''; $('olist').innerHTML = '<small style="color:var(--mu)">Loading...</small>';
+    let off = () => {}, again;
+    const watch = () => { off = F.onValue(at('tours'), (s) => { tours = s.val() || {}; drawTours(); }, () => { if (tours || !$('olist').querySelector('#ru_cp')) { tours = null; $('olist').innerHTML = `<div class="note">${fixRules('This list is not switched on yet.')}</div>`; wireRules(); } again = setTimeout(watch, 5000); }); };
+    tourOff = () => { clearTimeout(again); off(); }; watch();
+  };
+  $('o_q').oninput = drawTours; $('o_x').onclick = () => { editTour(null); say('omsg', ''); }; $('o_back').onclick = () => show('lw');
+  $('olist').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-e],[data-d]'); if (!b) return;
+    if (b.dataset.e) { editTour(b.dataset.e); say('omsg', ''); $('o_guest').focus(); scrollTo(0, 0); return; }
+    const k = b.dataset.d;
+    if (tourSure !== k) { tourSure = k; drawTours(); setTimeout(() => { if (tourSure === k) { tourSure = ''; drawTours(); } }, 4000); return; }
+    tourSure = ''; send(() => F.remove(at('tours/' + k))).then(() => { if (tourEdit === k) editTour(null); say('omsg', tourText(k) + ' deleted.'); }, (x) => say('omsg', why(x), true));
+  });
+  $('of').onsubmit = async (e) => {
+    e.preventDefault();
+    const was = tourEdit, no = $('o_no').value.trim(), k = tourKey(no), guest = $('o_guest').value.trim();
+    if (!tours) return;
+    if (!k || !guest || k.length > 300) { say('omsg', 'Type the tour number and the guest name.', true); return; }
+    if (k !== was && tours[k]) { say('omsg', `${tourText(k)} is already saved for ${tours[k]}. Press Edit beside it to change it.`, true); return; }
+    try { await send(() => F.update(at('tours'), { ...(was && was !== k ? { [was]: null } : {}), [k]: guest })); if (view === 'ow') { if ($('o_no').value.trim() === no && $('o_guest').value.trim() === guest) editTour(null); say('omsg', tourText(k) + ' saved.'); } } catch (x) { say('omsg', why(x), true); }
+  };
+
   /* ---------- settings and backup ---------- */
   /* Two payment contacts, kept in the one hidden box as "Name : phone" lines. Any further lines from an old backup stay. */
   const payLines = () => $('s_pay').value.split('\n').filter((l) => l.trim());
@@ -697,7 +733,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     $('s_pay').value = [...now, ...more].filter(Boolean).join('\n');
   }; }));
   let more = [];
-  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); more = payLines().slice(2); drawPay(); drawPicks(); };
+  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); more = payLines().slice(2); drawPay(); drawPicks(); $('s_tour').classList.toggle('hide', role !== 'owner'); };
   $('bset').onclick = () => { if (leaveForm()) { fillS(); say('smsg', ''); show('sw'); } };
   $('sw').oninput = (e) => { if (e.target.id !== 'impf') dirty = true; };
   $('sclose').onclick = () => { if (leaveForm()) show('lw'); };
