@@ -3,14 +3,14 @@
 (function () {
   const c = document.getElementById('bg'), g = c.getContext('2d'), base = document.createElement('canvas');
   const GAP = 28, REACH = 210, LIFE = 900, COLOURS = ['91,141,239', '94,178,60', '240,190,20', '240,110,40'];
-  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const dark = matchMedia('(prefers-color-scheme:dark)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
   let w = 0, h = 0, r = 1, x = 0, y = 0, tx = 0, ty = 0, glow = 0, want = 0, waves = [], running = false, last = 0;
 
   function size() {
     r = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
     [c, base].forEach((k) => { k.width = Math.ceil(w * r); k.height = Math.ceil(h * r); });
     const b = base.getContext('2d'); b.scale(r, r);
-    b.fillStyle = 'rgba(150,190,255,.13)';
+    b.fillStyle = dark.matches ? 'rgba(255,255,255,.07)' : 'rgba(30,50,95,.10)';
     b.beginPath();
     for (let i = GAP / 2; i < w; i += GAP) for (let j = GAP / 2; j < h; j += GAP) { b.moveTo(i + 1.2, j); b.arc(i, j, 1.2, 0, 7); }
     b.fill(); paint(performance.now());
@@ -48,6 +48,7 @@
   addEventListener('pointerdown', (e) => { if (calm.matches) return; waves = [...waves.slice(-2), { x: e.clientX, y: e.clientY, t: performance.now() }]; go(); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { want = 0; go(); });
   addEventListener('resize', size);
+  dark.addEventListener('change', size);
   calm.addEventListener('change', () => { waves = []; glow = want = 0; size(); });
   size();
 })();
