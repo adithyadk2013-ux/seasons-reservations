@@ -260,6 +260,25 @@
           ".validate": false
         }
       },
+      "ourBanks": {
+        ".read": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+        "$id": {
+          ".write": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host')",
+          ".validate": "newData.hasChildren(['bank', 'accNo', 'code'])",
+          "bank": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+          },
+          "accNo": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4,20}$/)"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
       "payCounter": {
         ".read": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
         ".write": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
@@ -530,6 +549,25 @@
         },
         "$other": {
           ".validate": false
+        }
+      },
+      "ourBanks": {
+        ".read": "auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+        "$id": {
+          ".write": "auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host')",
+          ".validate": "newData.hasChildren(['bank', 'accNo', 'code'])",
+          "bank": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+          },
+          "accNo": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4,20}$/)"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "payCounter": {

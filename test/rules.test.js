@@ -126,6 +126,10 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     await yes(acc, 'PUT', B + 'a2', put('acc@x.com')); await no(full, 'PUT', B + 'a2', put('full@x.com')); await no(acc, 'PATCH', R + 'paySent', { a2: put('acc@x.com'), a3: put('acc@x.com') });
     await no(acc, 'DELETE', B + 'a2'); await yes(who.host, 'DELETE', B + 'a2'); await yes(view, 'GET', R + 'paySent'); await no(res, 'GET', R + 'paySent');
     await no(acc, 'PUT', R + 'payFile', { from: '0123456789' }); await yes(who.host, 'PUT', R + 'payFile', { from: '0123456789' }); await no(who.host, 'PUT', R + 'payFile', { from: '01 23' }); await no(res, 'GET', R + 'payFile'); await yes(acc, 'GET', R + 'payFile');
+    /* The company's own accounts: seen by people who make payments, changed by hosts and the owner. */
+    const O = R + 'ourBanks', own = { bank: 'HNB', accNo: '0123456789', code: '7083' };
+    await no(acc, 'PUT', O + '/x1', own); await no(full, 'PUT', O + '/x1', own); await yes(who.host, 'PUT', O + '/x1', own); await no(who.host, 'PUT', O + '/x2', { ...own, accNo: '01 2' }); await no(who.host, 'PUT', O + '/x2', { ...own, code: '7' }); await no(who.host, 'PUT', O + '/x2', { ...own, more: 'x' });
+    await yes(acc, 'GET', O); await no(res, 'GET', O); await no(acc, 'DELETE', O + '/x1'); await yes(who.host, 'DELETE', O + '/x1');
     /* Cancelled once, for good; only the owner deletes. */
     const C = R + 'payCancels/', off = (mail, more) => ({ by: key(mail), at: NOW, why: 'wrong hotel', ...more });
     for (const [w, m] of [[res, 'res@x.com'], [view, 'v2@x.com']]) await no(w, 'PUT', C + 'a1', off(m));

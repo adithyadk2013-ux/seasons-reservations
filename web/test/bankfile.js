@@ -19,12 +19,12 @@ window.BF = (function () {
     const all = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' '), own = all.filter((w) => !PLAIN.test(w)), l = own.length ? own : all;
     return l[0].length >= 6 ? l[0].slice(0, 12) : l.join('').slice(0, 9);
   }
-  /* from: the company's own account. date: 2026-12-28. */
+  /* from: the company's own account, for vouchers that do not say which. date: 2026-12-28. */
   function rows(list, from, date) {
     const [y, m, d] = date.split('-'), day = d + m + y.slice(2);
     return list.map(({ p, b, c }) => {
       const t = tour(p.tourNo), bank = num(b.bankCode);
-      return ['P', num(from), b.accName.toUpperCase(), bank, num(b.branchCode).padStart(3, '0'), num(b.accNo), c / 100, day, t + '_SEASONS', bank === '7083' ? 'WIB' : 'CEFT', t, t + '_' + short(b.accName)];
+      return ['P', num(p.ourAcc || from), b.accName.toUpperCase(), bank, num(b.branchCode).padStart(3, '0'), num(b.accNo), c / 100, day, t + '_SEASONS', bank === '7083' ? 'WIB' : 'CEFT', t, t + '_' + short(b.accName)];
     });
   }
   let lib;

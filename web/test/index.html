@@ -97,7 +97,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 .b .dt{display:none}.b .l1{display:block;font-size:18px;line-height:1.3}.b .l2{display:block;font-weight:500;margin-top:4px}.b small{display:block;font-size:14px;line-height:1.6;margin-top:10px}.b .vn{display:block}
 .g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3{grid-template-columns:minmax(0,1fr);gap:0}
 #f_pt{font-size:14px}
-.lr{grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-bottom:12px}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}.rr input{padding:13px 10px}.rr [data-k=cat]{grid-column:1/-1}
+.lr{grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-bottom:12px}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}#bown{margin-top:8px}.rr input{padding:13px 10px}.rr [data-k=cat]{grid-column:1/-1}
 .sp{padding:16px;margin-top:18px}.note{padding:16px;margin-top:18px}
 .ho{padding:18px 0;gap:14px}.ho>div:first-child{flex:1 1 100%}.ho strong{font-size:17px}.ho small{font-size:14px;line-height:1.7}.ho .row{width:100%;gap:10px}.ho .row button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}.hopen{width:100%}.hline{font-size:15px}.hline .hopen{font-size:17px}.cts{gap:4px 14px}.hline{gap:6px}
 .pr{padding:18px 0;gap:12px;overflow-wrap:anywhere}.pr small{font-size:14px}
@@ -133,7 +133,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="card hide" id="bw">
   <h2>Bank file (Excel) for HNB</h2><div id="k_note"></div>
   <div id="k_main">
-   <div class="m" style="margin-top:0">Tick the payments to send, then make the file and upload it to the bank yourself. Only vouchers paid by bank transfer are listed. Cancelled ones are left out.</div>
+   <div class="m" style="margin-top:0">Tick the payments to send, then make the file and upload it to the bank yourself. Only vouchers paid by bank transfer from our HNB account are listed. Cancelled ones are left out.</div>
    <label for="k_date">Payment date</label><input id="k_date" type="date">
    <div class="row"><button type="button" id="k_all">Tick all that are ready</button></div>
    <div id="klist" style="margin-top:8px"></div>
@@ -142,13 +142,19 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
    <div class="row"><button class="p" type="button" id="k_go">Make the Excel file</button><button type="button" id="k_back">Back</button></div>
    <div class="m" id="kmsg" role="status"></div>
    <div id="kold"></div>
-   <details id="k_set"><summary>Our bank details</summary><form id="kf">
-    <label for="k_ob">Our bank</label><input id="k_ob" maxlength="200" autocomplete="off">
-    <label for="k_from">Our account number</label><input id="k_from" inputmode="numeric" maxlength="30" autocomplete="off">
-    <label for="k_oc">Our bank code</label><input id="k_oc" inputmode="numeric" maxlength="4" autocomplete="off">
-    <div class="m">These fill in at the top of every new payment voucher. The account number also goes in column B of the bank file.</div>
-    <div class="row"><button class="p">Save our bank details</button></div></form><div class="m" id="k_smsg" role="status"></div></details>
+   <div class="row"><button type="button" id="k_own">Our bank details</button></div>
   </div>
+ </div>
+ <div class="card hide" id="cw">
+  <h2>Our bank details</h2><div id="c_note"></div>
+  <div class="m" style="margin-top:0">Our own bank accounts. They fill in at the top of new payment vouchers. Vouchers already made do not change.</div>
+  <form id="cf"><h3 id="c_t" style="margin:14px 0 0;font-size:15px"></h3>
+   <label for="c_bank">Bank</label><input id="c_bank" maxlength="200" autocomplete="off">
+   <div class="g2"><div><label for="c_acc">Account number</label><input id="c_acc" inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="c_code">Bank code</label><input id="c_code" inputmode="numeric" maxlength="4" autocomplete="off"></div></div>
+   <div class="row"><button class="p" id="c_go">Add account</button><button type="button" id="c_x" class="hide">Cancel</button></div></form>
+  <div class="m" id="cmsg" role="status"></div>
+  <div id="clist" style="margin-top:8px"></div>
+  <div class="row"><button type="button" id="c_back">Back</button></div>
  </div>
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
@@ -236,6 +242,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="gw">
   <h2 id="gt">PAYMENT VOUCHER</h2>
+  <div id="g_ownbox" class="hide"><label for="g_own">Pay from which account</label><select id="g_own"></select></div>
   <div class="g3"><div><label for="g_ob">Our bank</label><input id="g_ob" readonly tabindex="-1"></div><div><label for="g_oa">Our account number</label><input id="g_oa" readonly tabindex="-1"></div><div><label for="g_oc">Our bank code</label><input id="g_oc" readonly tabindex="-1"></div></div>
   <div class="m" id="g_onote" role="status"></div>
   <div class="g2 st"><div><label for="g_tno">Tour no</label><input id="g_tno" placeholder="26/ATD/3117"></div><div><label for="g_no">Payment voucher no (automatic)</label><input id="g_no" readonly placeholder="Next number"></div></div>
@@ -274,7 +281,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
-  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button>
    <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
     <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
