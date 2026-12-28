@@ -218,7 +218,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label>What is being paid for, and the amount</label><div id="lines"></div>
   <button id="addline" type="button">+ Add line</button><div id="g_tot" aria-live="polite"></div>
   <label for="g_ref">Cheque or reference no</label><input id="g_ref" maxlength="200">
-  <label for="g_bank">Bank details</label><textarea id="g_bank" rows="4" maxlength="2000"></textarea>
+  <div class="g2"><div><label for="g_accName">Account name</label><input id="g_accName" maxlength="200" autocomplete="off"></div><div><label for="g_accNo">Account number</label><input id="g_accNo" maxlength="200" inputmode="numeric" autocomplete="off"></div></div>
+  <div class="g2"><div><label for="g_bankn">Bank</label><input id="g_bankn" maxlength="200" autocomplete="off"></div><div><label for="g_branch">Branch</label><input id="g_branch" maxlength="200" autocomplete="off"></div></div>
+  <div class="m" id="g_bmsg" role="status"></div><label class="tick hide" id="g_btick"><input type="checkbox" id="g_bup"> <span></span></label>
+  <label for="g_bank">Other bank details (if any)</label><textarea id="g_bank" rows="2" maxlength="1000"></textarea>
   <label for="g_rem">Remarks</label><textarea id="g_rem" rows="2" maxlength="2000"></textarea>
   <div class="g2 st"><div><label for="g_prep">Prepared by</label><input id="g_prep" maxlength="200"></div><div><label for="g_app">Approved by</label><input id="g_app" maxlength="200"></div></div>
   <div id="gclash"></div>
@@ -230,6 +233,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="vs" id="vfit"><div id="vbox"></div></div>
   <div class="m noprint" id="vtap">Tap the voucher to make it bigger or smaller.</div>
   <div class="row no"><button class="p" id="vprint">Print / Save as PDF</button><button id="vdl">Download voucher</button><button id="vpay" class="hide">Create payment voucher</button><button id="vedit">Edit</button><button id="vdel" class="d">Delete</button><button id="vback">Back</button></div>
+  <div class="no m" id="vbank" role="status"></div>
   <div class="no m" id="vby"></div>
   <div class="no" id="vmsg" style="font-size:13px;color:var(--mu);margin-top:8px">Print opens your browser’s print window (A4). Choose “Save as PDF” there to get a PDF.</div>
  </div>
