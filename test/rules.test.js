@@ -114,6 +114,8 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     const pay = (mail, more) => ({ payTo: 'Hotel', no: 'PV-1', rev: 1, created: NOW, createdBy: key(mail), updated: NOW, updatedBy: key(mail), lines: [{ d: 'Room', a: '10' }], ...more });
     await yes(acc, 'PUT', P + 'a1', pay('acc@x.com')); await yes(full, 'PUT', P + 'a2', pay('full@x.com')); await yes(who.host, 'PUT', P + 'a3', pay('host@x.com'));
     await no(res, 'PUT', P + 'a4', pay('res@x.com')); await no(view, 'PUT', P + 'a4', pay('v2@x.com')); await no(acc, 'PUT', P + 'a1', pay('acc@x.com'));
+    /* Once saved, nobody changes it, not even the owner. */
+    for (const w of [[acc, 'acc@x.com'], [full, 'full@x.com'], [who.host, 'host@x.com'], [who.owner, 'boss@example.com']]) { await no(w[0], 'PUT', P + 'a1', pay(w[1], { rev: 2, createdBy: key('acc@x.com') })); await no(w[0], 'PATCH', P + 'a1', { payTo: 'Other', rev: 2, updated: NOW, updatedBy: key(w[1]) }); await no(w[0], 'PUT', P + 'a1/payTo', 'Other'); }
     for (const w of [acc, full, view, who.host, who.owner]) await yes(w, 'GET', R + 'payments');
     for (const w of [res, who.stranger]) await no(w, 'GET', R + 'payments');
     await no(acc, 'DELETE', P + 'a1'); await no(full, 'DELETE', P + 'a1'); await yes(who.host, 'DELETE', P + 'a1');
