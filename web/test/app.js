@@ -136,7 +136,8 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   function show(w) { pin(false); view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'tw', 'rw', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
-    const name = (role && settings.name) || 'Reservations';
+    const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
+    $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? 'Hotel report ' + period() : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canEdit()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
