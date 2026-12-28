@@ -142,10 +142,12 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
    <div class="row"><button class="p" type="button" id="k_go">Make the Excel file</button><button type="button" id="k_back">Back</button></div>
    <div class="m" id="kmsg" role="status"></div>
    <div id="kold"></div>
-   <details id="k_set"><summary>File setup</summary><form id="kf">
-    <label for="k_from">Your company's HNB account number (column B)</label><input id="k_from" inputmode="numeric" maxlength="30" autocomplete="off">
-    <div class="m">It is in column B of your old bank files.</div>
-    <div class="row"><button class="p">Save setup</button></div></form><div class="m" id="k_smsg" role="status"></div></details>
+   <details id="k_set"><summary>Our bank details</summary><form id="kf">
+    <label for="k_ob">Our bank</label><input id="k_ob" maxlength="200" autocomplete="off">
+    <label for="k_from">Our account number</label><input id="k_from" inputmode="numeric" maxlength="30" autocomplete="off">
+    <label for="k_oc">Our bank code</label><input id="k_oc" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div class="m">These fill in at the top of every new payment voucher. The account number also goes in column B of the bank file.</div>
+    <div class="row"><button class="p">Save our bank details</button></div></form><div class="m" id="k_smsg" role="status"></div></details>
   </div>
  </div>
  <div class="card hide" id="uw">
@@ -234,6 +236,8 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="gw">
   <h2 id="gt">PAYMENT VOUCHER</h2>
+  <div class="g3"><div><label for="g_ob">Our bank</label><input id="g_ob" readonly tabindex="-1"></div><div><label for="g_oa">Our account number</label><input id="g_oa" readonly tabindex="-1"></div><div><label for="g_oc">Our bank code</label><input id="g_oc" readonly tabindex="-1"></div></div>
+  <div class="m" id="g_onote" role="status"></div>
   <div class="g2 st"><div><label for="g_tno">Tour no</label><input id="g_tno" placeholder="26/ATD/3117"></div><div><label for="g_no">Payment voucher no (automatic)</label><input id="g_no" readonly placeholder="Next number"></div></div>
   <label for="g_guest">Guest name</label><input id="g_guest" maxlength="200"><div class="m" id="gghint" role="status"></div>
   <div id="g_prev" role="status"></div>

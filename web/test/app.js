@@ -235,7 +235,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   function start() {
     const on = (path, use) => stops.push(F.onValue(at(path), (s) => { use(s.val() || {}); fresh(); }, () => {}));
-    on('settings', (v) => { settings = v; });
+    on('settings', (v) => { settings = v; if (view === 'gw') drawOurs(); });
     on('members', (v) => { people = v; });
     /* Refused until the database rules with the hotels part are published; the names in the bookings are used until then. */
     const until = (path, yes, no) => {
@@ -590,7 +590,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* ---------- the Excel file for the bank ---------- */
   const picks = new Set();
   let undoOk = '', setFor = '';
-  function closeFile() { picks.clear(); undoOk = setFor = ''; ['klist', 'kold', 'k_ask', 'k_tot', 'k_note'].forEach((i) => { $(i).textContent = ''; }); $('k_date').value = $('k_from').value = ''; say('kmsg', ''); say('k_smsg', ''); }
+  function closeFile() { picks.clear(); undoOk = setFor = ''; ['klist', 'kold', 'k_ask', 'k_tot', 'k_note'].forEach((i) => { $(i).textContent = ''; }); $('k_date').value = $('k_from').value = $('k_ob').value = $('k_oc').value = ''; say('kmsg', ''); say('k_smsg', ''); }
   /* The bank details on the voucher. A code that is missing there comes from the saved account with the same number. */
   function payBank(p) {
     const { o } = parseBank(p.bank), kept = o.accNo && [named(hotels, p.payTo), named(suppliers, p.payTo)].flatMap((h) => (h ? accountsOf(h) : [])).find((a) => digits(a.accNo) === digits(o.accNo));
@@ -600,15 +600,22 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const forFile = (p) => { const b = payBank(p), c = PV.lkr(p); return { p, b, c, bad: BF.problems(p, b, c) }; };
   const waiting2 = () => (payments || []).filter((p) => !p.cancelled && !p.sent && p.method === 'Bank transfer').sort(byNo).map(forFile);
   const isSet = () => !!(payFile && payFile.from);
+  /* The company's own account. The number is kept with the payments, so people who only do reservations never get it. */
+  const ours = () => ({ ourBank: settings.ourBank || 'Hatton National Bank (HNB)', ourAcc: (payFile && payFile.from) || '', ourCode: settings.ourCode || '7083' });
+  function drawOurs() {
+    const o = ours(); $('g_ob').value = o.ourBank; $('g_oa').value = o.ourAcc; $('g_oc').value = o.ourCode;
+    $('g_onote').innerHTML = canRun() ? `${o.ourAcc || payFile === null ? '' : 'Our account number is not saved yet. '}<button type="button" class="lk" id="g_oset">${o.ourAcc ? 'Change our bank details' : 'Add our bank details'}</button>` : o.ourAcc || payFile === null ? '' : 'Our account number is not saved yet. Ask a host or the owner to add it.';
+    if ($('g_oset')) $('g_oset').onclick = () => { $('bfile').onclick(); if (view === 'bw' && payFile) { $('k_set').open = true; $('k_from').focus(); } };
+  }
   function drawFile() {
     const off = payOff === false || paySent === false || payFile === false, ready = payments && payOff && paySent && payFile;
     $('k_main').classList.toggle('hide', !ready);
     if (off) { if (!$('k_note').querySelector('#ru_cp')) { $('k_note').innerHTML = `<div class="note">${fixRules('The bank file is not switched on yet.')}</div>`; wireRules(); } return; }
     if (!ready) { $('k_note').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    $('k_note').innerHTML = isSet() ? '' : `<div class="note" style="margin-bottom:12px"><b>${canRun() ? 'Fill in the file setup at the bottom of this page first. It is needed only once.' : 'Ask a host or the owner to fill in the file setup on this page first.'}</b></div>`;
+    $('k_note').innerHTML = isSet() ? '' : `<div class="note" style="margin-bottom:12px"><b>${canRun() ? 'Fill in our bank details at the bottom of this page first. It is needed only once.' : 'Ask a host or the owner to fill in our bank details on this page first.'}</b></div>`;
     $('k_set').classList.toggle('hide', !canRun());
     /* Filled in once when the page opens, so nothing typed is lost when someone else saves something. */
-    if (!setFor) { setFor = 'x'; $('k_from').value = payFile.from || ''; $('k_set').open = !isSet(); }
+    if (!setFor) { setFor = 'x'; { const o = ours(); $('k_from').value = o.ourAcc; $('k_ob').value = o.ourBank; $('k_oc').value = o.ourCode; } $('k_set').open = !isSet(); }
     const l = waiting2(), good = new Set(l.filter((x) => !x.bad.length).map((x) => x.p.id)); [...picks].forEach((id) => { if (!good.has(id)) { picks.delete(id); $('k_ask').textContent = ''; } });
     $('k_all').classList.toggle('hide', !good.size); $('k_all').textContent = good.size && picks.size === good.size ? 'Untick all' : 'Tick all that are ready';
     $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}${bad.length ? ' disabled' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[p.no, p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || '<small style="color:var(--mu)">No payment vouchers are waiting for a bank file.</small>';
@@ -624,9 +631,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   $('klist').onchange = (e) => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) picks.add(id); else picks.delete(id); $('k_ask').textContent = ''; say('kmsg', ''); drawFile(); $('k_' + id).focus(); };
   $('k_all').onclick = () => { const l = waiting2().filter((x) => !x.bad.length), all = picks.size === l.length; picks.clear(); if (!all) l.forEach((x) => picks.add(x.p.id)); $('k_ask').textContent = ''; drawFile(); };
   $('kf').onsubmit = async (e) => {
-    e.preventDefault(); const from = $('k_from').value.replace(/[\s-]/g, '');
+    e.preventDefault(); const from = $('k_from').value.replace(/[\s-]/g, ''), ourBank = $('k_ob').value.trim(), ourCode = $('k_oc').value.trim();
+    if (!ourBank || !/^\d{4}$/.test(ourCode)) { say('k_smsg', 'Type the bank name, and the bank code with 4 numbers.', true); return; }
     if (!/^\d{4,20}$/.test(from)) { say('k_smsg', 'Type the account number, numbers only.', true); return; }
-    try { await send(() => F.set(at('payFile'), { from })); say('k_smsg', 'Setup saved.'); } catch (x) { say('k_smsg', why(x), true); }
+    try { await send(() => F.update(F.ref(db, home), { payFile: { from }, 'settings/ourBank': ourBank, 'settings/ourCode': ourCode })); say('k_smsg', 'Our bank details are saved.'); } catch (x) { say('k_smsg', why(x), true); }
   };
   $('k_go').onclick = () => {
     const l = waiting2().filter((x) => picks.has(x.p.id) && !x.bad.length), date = $('k_date').value;
@@ -649,7 +657,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const b = e.target.closest('[data-g],[data-u]'); if (!b) return; const id = b.dataset.g || b.dataset.u, l = payments.filter((p) => p.sent && p.sent.batch === id).sort(byNo);
     try {
       if (b.dataset.g) {
-        const live = l.filter((p) => !p.cancelled).map(forFile); if (live.some((x) => x.bad.length) || !isSet()) { say('kmsg', 'The bank details or the file setup have changed, so this file cannot be made again.', true); return; }
+        const live = l.filter((p) => !p.cancelled).map(forFile); if (live.some((x) => x.bad.length) || !isSet()) { say('kmsg', 'The bank details or our own have changed, so this file cannot be made again.', true); return; }
         await saveXls(live, l[0].sent.date, l[0].sent.file); say('kmsg', l[0].sent.file + ' is downloaded again. Do not upload it twice.'); return;
       }
       if (undoOk !== id) { undoOk = id; drawFile(); setTimeout(() => { if (undoOk === id) { undoOk = ''; drawFile(); } }, 5000); return; }
@@ -867,7 +875,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const side = (path, use) => { let o2 = () => {}, t2; const w2 = () => { o2 = F.onValue(at(path), (s) => { use(s.val() || {}); mark(); fresh(); }, () => { use(false); t2 = setTimeout(w2, 5000); }); }; w2(); ends.push(() => { clearTimeout(t2); o2(); }); };
     const watch = () => { off = F.onValue(at('payments'), (s) => { payments = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, lines: Object.values(p.lines || {}).filter(Boolean) })); mark(); fresh(); }, () => { payments = null; again = setTimeout(watch, 5000); }); };
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
-    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; });
+    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); });
   }
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
@@ -1001,20 +1009,20 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
+  function clearPay() { ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
   function openPay(from, start) {
     clearPay(); payFrom = from;
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
     setPayee(d.payTo || ''); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
-    addLine({}); drawTotal(); drawPrev();
+    addLine({}); drawTotal(); drawPrev(); drawOurs();
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
   function askSave(o) {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
     $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
@@ -1022,6 +1030,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   async function savePay(sure) {
     if (saving) return;
     const o = {}; Object.keys(GM).forEach((k) => { o[k] = $(GM[k]).value.trim(); });
+    /* Kept on the voucher, so a later change never alters one already made. Cash does not come from the account. */
+    if (o.method !== 'Cash' && payFile && payFile.from) Object.assign(o, ours());
     o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
     if (!o.payTo) { say('gmsg', 'Choose who is being paid.', true); return; }
     if (!o.date) { say('gmsg', 'Choose the date.', true); return; }
@@ -1157,7 +1167,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
   $('sclose').onclick = () => { if (leaveForm()) show('lw'); };
   $('ssave').onclick = async () => {
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
-    try { await send(() => F.set(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
+    try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
   $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
@@ -1186,13 +1196,13 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     let paid = 0;
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
-      const n = {}; Object.keys(GM).forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
+      const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
       n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
       if (b.cancelled) await send(() => F.set(at('payCancels/' + b.id), { by: me, at: F.serverTimestamp(), why: String(b.cancelled.why || '').slice(0, 500) }));
       else if (b.sent && b.sent.batch && isDate(b.sent.date)) await send(() => F.set(at('paySent/' + b.id), { by: me, at: F.serverTimestamp(), file: String(b.sent.file || '').slice(0, 100), batch: String(b.sent.batch).slice(0, 60), date: b.sent.date }));
     }
-    const s = {}; Object.keys(SM).forEach((k) => { if (o.settings && o.settings[k]) s[k] = String(o.settings[k]).slice(0, 3000); });
+    const s = {}; [...Object.keys(SM), 'ourBank', 'ourCode'].forEach((k) => { if (o.settings && o.settings[k]) s[k] = String(o.settings[k]).slice(0, 3000); });
     if (Object.keys(s).length) await send(() => F.update(at('settings'), s));
     /* Hotels in the file, and any named in its bookings, join the list. */
     let h = 0;
