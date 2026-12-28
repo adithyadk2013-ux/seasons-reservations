@@ -2,6 +2,8 @@
 window.BF = (function () {
   const tour = (t) => String(t || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
   const num = (v) => String(v || '').replace(/[\s-]/g, '');
+  /* The same bank code on both sides is a payment within the bank (WIB); every other one is CEFT. A voucher without our code was paid from HNB. */
+  const kind = (p, b) => (num(b.bankCode) === (num(p.ourCode) || '7083') ? 'WIB' : 'CEFT');
   /* What is missing or wrong, in words. b holds the bank details, c the amount in LKR cents. */
   function problems(p, b, c) {
     const l = [];
@@ -24,7 +26,7 @@ window.BF = (function () {
     const [y, m, d] = date.split('-'), day = d + m + y.slice(2);
     return list.map(({ p, b, c }) => {
       const t = tour(p.tourNo), bank = num(b.bankCode);
-      return ['P', num(p.ourAcc || from), b.accName.toUpperCase(), bank, num(b.branchCode).padStart(3, '0'), num(b.accNo), c / 100, day, t + '_SEASONS', bank === '7083' ? 'WIB' : 'CEFT', t, t + '_' + short(b.accName)];
+      return ['P', num(p.ourAcc || from), b.accName.toUpperCase(), bank, num(b.branchCode).padStart(3, '0'), num(b.accNo), c / 100, day, t + '_SEASONS', kind(p, b), t, t + '_' + short(b.accName)];
     });
   }
   let lib;
@@ -37,5 +39,5 @@ window.BF = (function () {
     ws['!cols'] = [5, 14, 41, 7, 7, 15, 11, 8, 21, 8, 14, 27].map((wch) => ({ wch }));
     return X.write({ SheetNames: ['FILE UPLOAD'], Sheets: { 'FILE UPLOAD': ws } }, { bookType: 'biff8', type: 'array' });
   }
-  return { problems, rows, file };
+  return { problems, kind, rows, file };
 })();
