@@ -119,11 +119,17 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     for (const w of [acc, full, view, who.host, who.owner]) await yes(w, 'GET', R + 'payments');
     for (const w of [res, who.stranger]) await no(w, 'GET', R + 'payments');
     await no(acc, 'DELETE', P + 'a1'); await no(full, 'DELETE', P + 'a1'); await no(who.host, 'DELETE', P + 'a1');
+    /* Bank files: a voucher goes into one file only, and never when cancelled. */
+    const B = R + 'paySent/', put = (mail) => ({ by: key(mail), at: NOW, file: 'HNB.xls', batch: 'b1', date: '2026-12-28' });
+    await no(res, 'PUT', B + 'a2', put('res@x.com')); await no(view, 'PUT', B + 'a2', put('v2@x.com')); await no(acc, 'PUT', B + 'nothing', put('acc@x.com')); await no(acc, 'PUT', B + 'a2', put('full@x.com'));
+    await yes(acc, 'PUT', B + 'a2', put('acc@x.com')); await no(full, 'PUT', B + 'a2', put('full@x.com')); await no(acc, 'PATCH', R + 'paySent', { a2: put('acc@x.com'), a3: put('acc@x.com') });
+    await no(acc, 'DELETE', B + 'a2'); await yes(who.host, 'DELETE', B + 'a2'); await yes(view, 'GET', R + 'paySent'); await no(res, 'GET', R + 'paySent');
+    await no(acc, 'PUT', R + 'payFile', { from: '0123456789' }); await yes(who.host, 'PUT', R + 'payFile', { from: '0123456789' }); await no(who.host, 'PUT', R + 'payFile', { from: '01 23' }); await no(res, 'GET', R + 'payFile'); await yes(acc, 'GET', R + 'payFile');
     /* Cancelled once, for good; only the owner deletes. */
     const C = R + 'payCancels/', off = (mail, more) => ({ by: key(mail), at: NOW, why: 'wrong hotel', ...more });
     for (const [w, m] of [[res, 'res@x.com'], [view, 'v2@x.com']]) await no(w, 'PUT', C + 'a1', off(m));
     await no(acc, 'PUT', C + 'nothing', off('acc@x.com')); await no(acc, 'PUT', C + 'a1', off('full@x.com')); await no(acc, 'PUT', C + 'a1', off('acc@x.com', { why: 'x'.repeat(501) }));
-    await yes(acc, 'PUT', C + 'a1', off('acc@x.com')); await yes(full, 'PUT', C + 'a2', off('full@x.com')); await yes(who.host, 'PUT', C + 'a3', off('host@x.com'));
+    await yes(acc, 'PUT', C + 'a1', off('acc@x.com')); await yes(full, 'PUT', C + 'a2', off('full@x.com')); await no(acc, 'PUT', B + 'a2', put('acc@x.com')); await yes(who.host, 'PUT', C + 'a3', off('host@x.com'));
     await no(full, 'PUT', C + 'a1', off('full@x.com')); for (const w of [acc, full, who.host]) await no(w, 'DELETE', C + 'a1');
     await yes(view, 'GET', R + 'payCancels'); await no(res, 'GET', R + 'payCancels');
     await yes(who.owner, 'PATCH', R.replace(/\/$/, ''), { 'payments/a1': null, 'payCancels/a1': null });
