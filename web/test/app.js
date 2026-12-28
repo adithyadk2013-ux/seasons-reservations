@@ -11,9 +11,9 @@
   const at = (p) => F.ref(db, home + '/' + p);
 
   const ROLES = { owner: 'Owner', host: 'Host', full: 'Do all', editor: 'Reservations only', accounts: 'Accounts', viewer: 'View all' };
-  const FM = { type: 'f_type', amendNo: 'f_amno', reason: 'f_why', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', category: 'f_cat', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
+  const FM = { type: 'f_type', amendNo: 'f_amno', reason: 'f_why', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
   const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dinstr: 's_dinstr', foot: 's_foot' };
-  const NUM = { amendNo: 1, nights: 1, adults: 1, children: 1, infants: 1 }, ROOM = ['type', 'n', 'basis', 'cur', 'rate'];
+  const NUM = { amendNo: 1, nights: 1, adults: 1, children: 1, infants: 1 }, ROOM = ['cat', 'type', 'n', 'basis', 'cur', 'rate'];
   Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).maxLength = i === 'f_guest' ? 200 : 4000; });
   Object.values(SM).forEach((i) => { $(i).maxLength = 3000; });
 
@@ -330,7 +330,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- form ---------- */
   function addRoom(r) {
     const d = document.createElement('div'); d.className = 'rr';
-    d.innerHTML = [['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', 'USD', 'Currency'], ['rate', 'Rate', 'Rate']].map(([k, p, l]) => `<input data-k="${k}" placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`).join('') + '<button type="button" aria-label="Remove room">✕</button>';
+    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', 'USD', 'Currency'], ['rate', 'Rate', 'Rate']].map(([k, p, l]) => `<input data-k="${k}" placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`).join('') + '<button type="button" aria-label="Remove room">✕</button>';
     d.lastChild.onclick = () => { d.remove(); dirty = true; };
     $('rooms').append(d);
   }
@@ -342,12 +342,16 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     whys = {}; whyOf = $('f_type').value;
     $('f_pt').value = V.terms; drawPicks();
     setNat(d.nationality); title();
-    $('rooms').textContent = ''; (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach(addRoom);
+    $('rooms').textContent = ''; 
+    /* Older bookings have one category for all their rooms. */
+    const oldCat = String((b && b.category) || '').slice(0, 100); (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach((r) => addRoom({ ...r, cat: r.cat ?? oldCat }));
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); recommend(); scrollTo(0, 0);
   }
   $('fw').oninput = () => { dirty = true; };
   $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; if (tab === 'pay') openPay(); else openForm(null); } };
-  $('addroom').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; };
+  /* A new row stays in the category of the row above it; a new category starts empty. */
+  $('addroom').onclick = () => { const l = $('rooms').lastElementChild; addRoom({ cat: l ? l.querySelector('[data-k=cat]').value : '', n: 1, cur: 'USD' }); dirty = true; };
+  $('addcat').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; $('rooms').lastElementChild.querySelector('[data-k=cat]').focus(); };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
   /* One shared counter, so two people saving at once never get the same number. */
   async function nextV(tno) {
@@ -368,7 +372,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }
     if (!o.tourNo && !(was && !was.tourNo)) { say('msg', 'Type the tour number. The voucher number starts with it.', true); $('f_tno').focus(); return; }
     if (!vnTyped) o.voucherNo = autoV();
-    o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.type || r.rate || r.basis);
+    o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.cat || r.type || r.rate || r.basis);
+    o.category = [...new Set(o.rooms.map((r) => r.cat).filter(Boolean))].join(', ').slice(0, 4000);
     const id = was ? was.id : F.push(at('bookings')).key;
     saving = true; $('fsave').disabled = true; say('msg', 'Saving...');
     let bad = null;
@@ -1168,10 +1173,10 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!b || typeof b !== 'object') continue;
       const id = /^[\w-]{4,60}$/.test(b.id || '') ? b.id : F.push(at('bookings')).key, n = {};
       if (bookings.some((x) => x.id === id)) continue;
-      Object.keys(FM).forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
+      [...Object.keys(FM), 'category'].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
       if (n.type !== 'Amendment' || !(Number.isInteger(n.amendNo) && n.amendNo >= 1 && n.amendNo <= 999)) delete n.amendNo;
       n.guest = (n.guest || '(no name)').slice(0, 200); if (!n.voucherNo && b.ref) n.voucherNo = String(b.ref).slice(0, 4000);
-      n.rooms = Object.values(b.rooms || {}).filter(Boolean).slice(0, 99).map((r) => Object.fromEntries(ROOM.map((k) => [k, String(r[k] ?? '').slice(0, 100)])));
+      n.rooms = Object.values(b.rooms || {}).filter(Boolean).slice(0, 99).map((r) => Object.fromEntries(ROOM.filter((k) => k !== 'cat' || r.cat != null).map((k) => [k, String(r[k] ?? '').slice(0, 100)])));
       const made = Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp();
       await send(() => F.set(at('bookings/' + id), { ...n, rev: 1, created: made, createdBy: me, updated: F.serverTimestamp(), updatedBy: me }));
       if (n.guest !== '(no name)') saveTour(n.tourNo, n.guest);
