@@ -288,7 +288,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function openV(b) {
     if (!cur || cur.id !== b.id) { disarm(); say('vby', ''); }
     cur = b; $('vbox').innerHTML = b.payTo ? PV.html(b, settings) : V.html(b, settings);
-    $('vpay').classList.toggle('hide', !!b.payTo || !canPay()); $('vedit').classList.toggle('hide', !(b.payTo ? canPay() : canEdit())); $('vdel').classList.toggle('hide', !canRun());
+    $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !(b.payTo ? canPay() : canEdit())); $('vdel').classList.toggle('hide', !canRun());
     say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`);
     show('vw');
   }
@@ -301,7 +301,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   addEventListener('resize', fitV);
   $('vprint').onclick = () => print();
   $('vedit').onclick = () => (cur.payTo ? openPay(cur) : openForm(cur));
-  $('vpay').onclick = () => openPay(null, cur);
+  /* A tour can have any number of payments. The next one keeps the tour, not who was paid. */
+  $('vpay').onclick = () => { const p = cur; if (!p.payTo) openPay(null, p); else { openPay(null, null, { tourNo: p.tourNo, guest: p.guest }); payFrom = p; } };
   $('vdel').onclick = () => {
     const id = cur.id, path = cur.payTo ? 'payments/' : 'bookings/';
     if (armed !== id) { armed = id; $('vdel').textContent = 'Tap again to confirm delete'; armT = setTimeout(disarm, 4000); return; }
@@ -702,7 +703,12 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('g_res').innerHTML = `<option value="">${l.length ? 'Choose...' : 'No hotel booking for this tour number'}</option>` + (v && !l.some((b) => vno(b) === v) ? `<option value="${esc(v)}">${esc(v)}</option>` : '') + l.map((b) => `<option value="${esc(vno(b))}">${esc(vno(b) + ' · ' + b.hotel + (b.type === 'Cancellation' ? ' · Cancelled' : ''))}</option>`).join('');
     $('g_res').value = v || ''; return l;
   }
-  const drawPayPicks = () => { if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); };
+  /* What was already paid for the tour number that is typed, so nothing is paid twice by mistake. */
+  function drawPrev() {
+    const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !(payEdit && p.id === payEdit.id)).sort((a, b) => (a.created || 0) - (b.created || 0));
+    $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[p.no, p.payTo, p.cur + ' ' + PV.money(PV.total(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
+  }
+  const drawPayPicks = () => { drawPrev(); if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); };
   /* The hotel's bank details, unless something was typed there. */
   let bankAuto = '';
   function fillBank() {
@@ -712,7 +718,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   }
   $('g_to').onchange = () => { fillBank(); $('g_too').classList.toggle('hide', $('g_to').value !== '*'); if ($('g_to').value === '*') $('g_too').focus(); };
   $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) { setPayee(b.hotel); fillBank(); } };
-  $('g_tno').addEventListener('input', () => { const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) { setPayee(l[0].hotel); fillBank(); } } });
+  $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) { setPayee(l[0].hotel); fillBank(); } } });
   $('gw').oninput = () => { dirty = true; drawTotal(); };
   $('addline').onclick = () => { addLine({}); dirty = true; drawTotal(); };
   $('gcancel').onclick = () => { if (leaveForm()) { if (payFrom) openV(payFrom); else show('lw'); } };
@@ -737,14 +743,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = ''; newPayTour(); }
+  function clearPay() { Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; newPayTour(); }
   function openPay(p, from, start) {
     clearPay(); payEdit = p; payFrom = from || p;
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = p || { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
     setPayee(d.payTo || ''); setRes(d.resNo || ''); bankAuto = ''; if (!p) fillBank();
-    (p && p.lines.length ? p.lines : [{}]).forEach(addLine); drawTotal();
+    (p && p.lines.length ? p.lines : [{}]).forEach(addLine); drawTotal(); drawPrev();
     $('gt').textContent = 'PAYMENT VOUCHER' + (p ? ' (' + p.no + ')' : ''); say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
   function payClash() {
