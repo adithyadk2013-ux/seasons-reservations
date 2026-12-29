@@ -284,6 +284,20 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   F.onAuthStateChanged(auth, (u) => { if (!u || !u.email) { if (stopMe) stopMe(); stopMe = null; clear(); signIn(); } else if (!u.emailVerified) verify(u); else enter(u); });
   addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
+  /* ---------- a newer version ---------- */
+  /* Publishing puts a version on the address of every script (pages.yml). An open page looks now and then whether the published page has another one. */
+  const verOf = (t) => (/app\.js\?v=(\w+)/.exec(t) || [])[1], myVer = verOf([...document.scripts].map((x) => x.src).join(' '));
+  let verAt = Date.now();
+  async function checkVer() {
+    if (!myVer || document.hidden) return;
+    verAt = Date.now();
+    try { const r = await fetch(location.pathname, { cache: 'no-store' }), v = r.ok && verOf(await r.text()); if (v) $('fresh').classList.toggle('hide', v === myVer); } catch (e) { /* offline: looked at again later */ }
+  }
+  setInterval(checkVer, 3e5);
+  const backAgain = () => { if (Date.now() - verAt > 3e4) checkVer(); };
+  document.addEventListener('visibilitychange', backAgain); addEventListener('focus', backAgain);
+  $('fresh_go').onclick = () => { if (leaveForm()) location.reload(); };
+
   /* ---------- the letters at the right of a long list ---------- */
   let azOrder = false, azFrame = 0;
   const newest = (a, b) => (b.created || 0) - (a.created || 0);

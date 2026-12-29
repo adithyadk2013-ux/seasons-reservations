@@ -41,6 +41,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .top{flex-wrap:wrap}.top>div{display:flex;flex-wrap:wrap;gap:6px}.ho{padding:10px 0;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}.ho small{color:var(--mu)}.ho .row{margin:0}.ho button{padding:6px 11px}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
+#fresh{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;box-shadow:0 4px 16px #0002}#fresh.hide{display:none}#fresh button{flex:none}
 #net{background:#f4b93a;color:#2b1d00;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:14px}
 input[readonly]{background:transparent;border-style:dashed;cursor:not-allowed}
 .sp{border:1px solid var(--bd);border-radius:10px;padding:10px 12px 12px;margin-top:12px}.sp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.sp .hd button{padding:5px 10px}
@@ -129,6 +130,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="top"><h1><button type="button" id="home" title="Go to the bookings list"><img id="co" alt="Reservations" width="701" height="155"></button><span id="ti">Hotel Reservation System</span></h1><button type="button" id="menu" class="hide" aria-expanded="false" aria-controls="nav">Menu</button><div id="nav"><button id="brep" class="hide">Reports</button> <button id="bhot" class="hide">Hotels</button> <button id="bsup" class="hide" title="Supplier bank details">Supplier<span class="sh">s</span><span class="lng"> bank details</span></button> <button id="bsta" class="hide">Staff</button> <button id="bset" class="hide">Settings</button> <button class="p hide" id="bnew">+ New</button><div id="pc" class="hide"><div id="pcard"></div><button type="button" id="pcb" aria-expanded="false" aria-controls="pcard" aria-label="People" title="People"><img src="mark.png" alt="" width="40" height="40"></button></div></div></div>
 
  <div class="who hide" id="who"></div>
+ <div id="fresh" class="hide" role="status"><span>A new version is ready. Save your work first, then press Refresh.</span><button type="button" class="p" id="fresh_go">Refresh</button></div>
  <div id="net" class="hide" role="status">No internet connection. You can read, but saving has to wait.</div>
 
  <div class="card" id="aw"><small style="color:var(--mu)">Loading...</small></div>
