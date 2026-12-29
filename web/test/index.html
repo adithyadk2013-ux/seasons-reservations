@@ -170,7 +170,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="row"><button type="button" id="c_back">Back</button></div>
  </div>
  <div class="card hide" id="nw">
-  <h2 id="n_h">Nominal codes</h2><div class="m" id="n_note">The description says what the code is for. The code is chosen when a supplier is added.</div>
+  <h2 id="n_h">Nominal codes</h2><div class="m" id="n_note">The description says what the code is for. The code is chosen for each expense on a payment voucher.</div>
   <form id="nf"><h3 id="n_t" style="margin:14px 0 0;font-size:15px">Add a nominal code</h3>
    <div class="g2 st"><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div><div><label for="n_name">Nominal description</label><input id="n_name" maxlength="200" autocomplete="off" placeholder="Transport"></div></div>
    <div class="row"><button class="p" id="n_go">Add nominal code</button><button type="button" id="n_x" class="hide">Cancel</button></div></form>
@@ -181,11 +181,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
   <form id="uf"><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
-   <label for="u_nom">Nominal code</label><select id="u_nom"></select>
    <div id="u_accts"></div><div class="row"><button type="button" id="u_add_acct">+ Add bank account</button></div>
    <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x" class="hide">Cancel</button></div></form>
   <div class="m" id="umsg" role="status"></div>
-  <input id="u_q" type="search" placeholder="Search name, bank, nominal code..." aria-label="Search suppliers" style="margin-top:14px">
+  <input id="u_q" type="search" placeholder="Search name, bank..." aria-label="Search suppliers" style="margin-top:14px">
   <div id="ulist" style="margin-top:8px"></div>
   <div class="row"><button type="button" id="u_back">Back</button></div>
  </div>

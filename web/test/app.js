@@ -224,7 +224,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; fillNom(''); pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -275,7 +275,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); fillNom($('u_nom').value); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -743,29 +743,22 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   let uEdit = null, uSure = '';
   const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...bankFields(o.banks || accountsOf(o)) });
-  const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: $('u_nom').value, banks: readBanks('u') });
+  /* nom: a nominal code given to a supplier when that was still possible. It is no longer shown, only kept. */
+  const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', banks: readBanks('u') });
   function editSup(h) {
-    uEdit = h; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; fillNom(h && h.nom); drawAccounts('u', accountsOf(h));
+    uEdit = h; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
-  /* ---------- nominal codes: each with its description, chosen for a supplier ---------- */
+  /* ---------- nominal codes: each with its description, chosen for the expenses of a payment ---------- */
   /* Two lists on one page: the nominal codes, and the DMC nominal codes, which are only kept as a list. nList is the open one. */
   const NLISTS = { nominalCodes: 'Nominal codes', dmcNominalCodes: 'DMC Nominal codes' };
   let noms = [], dmcNoms = [], nList = 'nominalCodes', nEdit = null, nSure = '';
   const listNow = () => (nList === 'nominalCodes' ? noms : dmcNoms), oneNom = () => (nList === 'nominalCodes' ? 'nominal code' : 'DMC nominal code');
-  const cleanNom = (v, n) => cut(cut(v, 400).replace(/\s+/g, ' '), n), nomAt = (code) => noms.find((x) => code && same(x.code) === same(code));
-  const nomText = (code) => { const x = nomAt(code); return x ? nomTextOf(x) : code; };
-  /* A code that is no longer in the list stays with its supplier until another is chosen. */
-  function fillNom(v) {
-    const x = nomAt(v), now = x ? x.code : v || '';
-    $('u_nom').innerHTML = `<option value="">${noms.length ? 'Choose...' : 'No nominal codes saved yet'}</option>` + (now && !x ? `<option value="${esc(now)}">${esc(now)} (no description)</option>` : '') + noms.map((k) => `<option value="${esc(k.code)}">${esc(nomText(k.code))}</option>`).join('');
-    $('u_nom').value = now;
-  }
+  const cleanNom = (v, n) => cut(cut(v, 400).replace(/\s+/g, ' '), n);
   function editNom(x) { nEdit = x; $('n_name').value = x ? x.name : ''; $('n_code').value = x ? x.code : ''; $('n_t').textContent = (x ? 'Edit ' : 'Add a ') + oneNom(); $('n_go').textContent = x ? 'Save changes' : 'Add ' + oneNom(); $('n_x').classList.toggle('hide', !x); }
-  const usedBy = (code) => suppliers.filter((h) => nList === 'nominalCodes' && h.nom && same(h.nom) === same(code));
   function drawNoms() {
-    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run); $('n_h').textContent = NLISTS[nList]; $('n_note').textContent = 'The description says what the code is for.' + (nList === 'nominalCodes' ? ' The code is chosen when a supplier is added.' : '');
-    $('nlist').innerHTML = staffOn === null ? '<small style="color:var(--mu)">Loading...</small>' : listNow().map((x) => { const n = usedBy(x.code).length; return `<div class="ho"><div><strong>${esc(nomTextOf(x))}</strong>${n ? `<br><small>${many(n, 'supplier')}</small>` : ''}</div>${run ? `<div class="row"><button type="button" data-e="${esc(x.id)}">Edit</button><button type="button" class="d" data-d="${esc(x.id)}">${nSure === x.id ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">No ${oneNom()}s saved yet. ${run ? 'Add one above.' : 'Ask a host or the owner to add them.'}</small>`;
+    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run); $('n_h').textContent = NLISTS[nList]; $('n_note').textContent = 'The description says what the code is for.' + (nList === 'nominalCodes' ? ' The code is chosen for each expense on a payment voucher.' : '');
+    $('nlist').innerHTML = staffOn === null ? '<small style="color:var(--mu)">Loading...</small>' : listNow().map((x) => `<div class="ho"><div><strong>${esc(nomTextOf(x))}</strong></div>${run ? `<div class="row"><button type="button" data-e="${esc(x.id)}">Edit</button><button type="button" class="d" data-d="${esc(x.id)}">${nSure === x.id ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">No ${oneNom()}s saved yet. ${run ? 'Add one above.' : 'Ask a host or the owner to add them.'}</small>`;
   }
   function closeNom() { editNom(null); nSure = ''; say('nmsg', ''); }
   const openNoms = (l) => { if (!canPay() || !leaveForm()) return; nList = l; closeNom(); show('nw'); drawNoms(); };
@@ -775,8 +768,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const { e: ed, d } = e.target.dataset, x = listNow().find((k) => k.id === (ed || d)), list = nList, tell = (...m) => { if (nList === list) say('nmsg', ...m); }; if (!x) return;
     if (ed) { editNom(x); say('nmsg', ''); scrollTo(0, 0); $('n_code').focus(); return; }
     if (nSure !== d) { nSure = d; drawNoms(); setTimeout(() => { if (nSure === d) { nSure = ''; drawNoms(); } }, 4000); return; }
-    const n = usedBy(x.code).length;
-    nSure = ''; send(() => F.remove(at('lists/' + list + '/' + d))).then(() => { if (nEdit && nEdit.id === d) editNom(null); tell(`${nomTextOf(x)} deleted.${n ? ` ${many(n, 'supplier')} still ${n === 1 ? 'has' : 'have'} this code. Edit ${n === 1 ? 'it' : 'them'} to choose another.` : ''}`); }, (y) => tell(why(y), true));
+    nSure = ''; send(() => F.remove(at('lists/' + list + '/' + d))).then(() => { if (nEdit && nEdit.id === d) editNom(null); tell(`${nomTextOf(x)} deleted. Vouchers already made keep it.`); }, (y) => tell(why(y), true));
   };
   const nomTextOf = (x) => x.code + ' - ' + x.name;
   $('nf').onsubmit = async (e) => {
@@ -789,9 +781,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     /* Emptied at once, so a code typed while this one is saving is never lost. */
     editNom(null); say('nmsg', ''); $('n_code').focus();
     try {
-      /* The suppliers with this code get the new one together with the list. */
       const up = { [`lists/${list}/` + (was ? was.id : F.push(at('lists/' + list)).key)]: o };
-      if (was && was.code !== o.code) usedBy(was.code).forEach((h) => { up['suppliers/' + h.id + '/nom'] = o.code; });
       await send(() => F.update(F.ref(db, home), up)); tell(nomTextOf(o) + (was ? ' saved.' : ' added.'));
     } catch (x) { if (view === 'nw' && nList === list && !nEdit && !$('n_code').value && !$('n_name').value) { editNom(was); $('n_code').value = o.code; $('n_name').value = o.name; } tell(nomTextOf(o) + ' was not saved. ' + why(x), true); }
   };
@@ -801,8 +791,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, h.nom && nomText(h.nom), ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${h.nom ? `Nominal code: ${esc(nomText(h.nom))}<br>` : ''}${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
+    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
@@ -824,7 +814,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     editSup(null);
     try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); say('umsg', o.name + (was ? ' saved.' : ' added.')); }
-    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_name').value = typed.name; $('u_short').value = typed.short; fillNom(typed.nom); drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
+    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
   };
 
   /* ---------- the Excel file for the bank ---------- */
