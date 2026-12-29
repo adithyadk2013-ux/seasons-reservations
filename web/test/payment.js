@@ -24,7 +24,7 @@ window.PV = (function () {
   const page = '@page{size:A5 landscape;margin:8mm}', W = 733, H = 496;
   const css = `.v.pv{box-sizing:border-box;width:793px;min-height:559px;padding:29px;font-size:12.5px;line-height:1.35}
 .pv .pf{zoom:var(--a);min-height:calc(${H}px / var(--a));display:flex;flex-direction:column}.pv .pf>*{flex:none}
-.pv .hd .co b{font-size:19px;margin-bottom:1px}.pv .hd .logo img{width:226px;height:50px}.pv .ttl{font-size:16px;margin:8px 0 7px;padding-bottom:2px}
+.pv .hd .co b{font-size:19px;margin-bottom:1px}.pv .hd .logo img{width:226px;height:50px}.pv .hd .logo img.cl{width:auto;height:84px;max-width:226px;object-fit:contain}.pv .ttl{font-size:16px;margin:8px 0 7px;padding-bottom:2px}
 .pv .hn{margin-bottom:6px}.pv .hn b{box-sizing:border-box;width:92px;flex:none;padding:3px 9px;display:flex;align-items:center}.pv .hn span{padding:3px 12px;min-width:0;overflow-wrap:anywhere}
 .pv .info>div{padding:3px 10px;min-width:0}.pv .kv{padding:1px 0}.pv .kv span{min-width:0;overflow-wrap:anywhere}.pv table{width:100%;margin:8px 0 5px}.pv td{overflow-wrap:anywhere}
 .pv .two>div{display:flex;flex-direction:column;min-width:0}.pv .sec{margin:5px 0 3px}.pv .rm{flex:1;min-height:58px;padding:5px 8px;overflow-wrap:anywhere}
@@ -39,13 +39,14 @@ window.PV = (function () {
   }
   const html = (p, S, mark) => fit(draw(p, S, mark));
   function draw(p, S, mark) {
+    const firm = COMPANIES[p.co], mine = firm && firm.logo; if (firm) S = { ...S, name: firm.name };
     const pic = /^data:image\/png;base64,[\w+/=]+$/.test(mark || '') ? `<img src="${mark}" alt="" style="height:28px;max-width:150px;object-fit:contain;vertical-align:middle;margin-right:12px">` : '';
     const t = full(p), fee = charge(p), away = p.cur && p.cur !== 'LKR', inLkr = away ? lkr(p) : null, coded = (p.lines || []).some((l) => l.c), rows = (p.lines || []).map((l) => `<tr>${coded ? `<td>${esc(l.c)}</td>` : ''}<td style="text-align:left;white-space:pre-wrap">${esc(l.d)}</td><td style="text-align:right;white-space:nowrap">${money(cents(l.a))}</td></tr>`).join('') + (fee && !away ? `<tr>${coded ? '<td></td>' : ''}<td style="text-align:left">Bank charges (CEFT)</td><td style="text-align:right;white-space:nowrap">${money(fee)}</td></tr>` : '');
     /* Under the total of a foreign currency: the same in rupees, and the bank charges, which are always in rupees. */
     const under = (k, v, b) => `<tr><${b}${coded ? ' colspan="2"' : ''} style="text-align:right">${k}</${b}><${b} style="text-align:right;white-space:nowrap">LKR ${money(v)}</${b}></tr>`;
     const conv = !away ? '' : (inLkr === null ? '' : under(`Exchange rate: ${esc(p.cur)} 1 = LKR ${Number(p.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })} &nbsp;·&nbsp; LKR amount`, inLkr, fee ? 'td' : 'th')) + (fee ? under('Bank charges (CEFT)', fee, 'td') + (inLkr === null ? '' : under('Total in LKR', inLkr + fee, 'th')) : '');
     const sign = (k, v) => `<div style="flex:1;text-align:center"><div style="min-height:26px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px">${esc(v)}</div><div style="border-top:1px solid #111;padding-top:3px;font-weight:700">${k}</div></div>`;
-    return `<div class="v pv"><div class="pf" style="--a:1">${p.cancelled ? `<div class="off">CANCELLED${p.cancelled.why ? `<div style="font-size:12px;font-weight:400;letter-spacing:0">${esc(p.cancelled.why)}</div>` : ''}</div>` : ''}<div class="hd"><div class="co"><b>${esc(S.name)}</b>${esc(S.addr)}<br>Tel : ${esc(S.tel)}<br>Email : ${esc(S.email)}<br>Web : ${esc(S.web)}</div><div class="logo"><img src="${LOGO}" alt="${esc(S.name)}"></div></div>
+    return `<div class="v pv"><div class="pf" style="--a:1">${p.cancelled ? `<div class="off">CANCELLED${p.cancelled.why ? `<div style="font-size:12px;font-weight:400;letter-spacing:0">${esc(p.cancelled.why)}</div>` : ''}</div>` : ''}<div class="hd"><div class="co"><b>${esc(S.name)}</b>${esc(S.addr)}<br>Tel : ${esc(S.tel)}<br>Email : ${esc(S.email)}<br>Web : ${esc(S.web)}</div><div class="logo"><img${mine ? ' class="cl"' : ''} src="${mine || LOGO}" alt="${esc(S.name)}"></div></div>
 <div class="ttl">PAYMENT VOUCHER</div>
 ${p.ourAcc ? `<div class="hn"><b>Paid From</b><span>${pic}${[p.ourBank, 'Account ' + p.ourAcc, p.ourCode && 'Bank code ' + p.ourCode].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</span></div>` : ''}<div class="hn"><b>Pay To</b><span>${esc(p.payTo)}</span></div>
 <div class="info"><div>${kv('Tour No', p.tourNo)}${kv('Guest Name', p.guest)}${p.resNo ? kv('Reservation', p.resNo) : ''}</div><div>${kv('Date', fd(p.date))}${kv('Voucher No', p.no)}${kv('Payment By', p.method)}${kv('Cheque / Ref', p.refNo)}</div></div>

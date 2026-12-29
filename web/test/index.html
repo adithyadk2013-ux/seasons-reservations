@@ -78,7 +78,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 @media (max-width:900px){.wrap:has(~#az:not(.hide)){padding-right:38px}}
 @keyframes azhit{0%,50%{box-shadow:-4px 0 0 var(--ac)}100%{box-shadow:-4px 0 0 transparent}}.azhit{animation:azhit 1.8s ease-out}
 #azb{position:fixed;z-index:9;right:max(44px,calc(50vw - 408px));top:50%;margin-top:-32px;width:64px;height:64px;line-height:64px;border-radius:16px;background:var(--ac);color:var(--acx);text-align:center;font-size:32px;font-weight:700;pointer-events:none}
-#g_rest{border:0;padding:0;margin:0;min-width:0}#g_rest:disabled{opacity:.45}#g_ologo{max-width:200px;max-height:64px;margin-top:10px;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:6px}#g_ologo:not(.hide){display:block}.pk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.pk input{width:20px;height:20px;flex:none;margin:2px 0 0}.pk label{margin:0;font-size:14px;color:var(--tx);flex:1;min-width:0;overflow-wrap:anywhere}.pk small{color:var(--mu)}.pk .bad{color:var(--dg)}.cx.ok{color:var(--ac)}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 0}.tabs [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+#g_rest{border:0;padding:0;margin:0;min-width:0}#g_rest:disabled{opacity:.45}.rt .bk{display:block;white-space:normal;max-width:110px;overflow-wrap:anywhere;color:var(--mu)}#g_clogo{display:block;max-width:220px;max-height:92px;margin-top:10px;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:6px}#g_ologo{max-width:200px;max-height:64px;margin-top:10px;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:6px}#g_ologo:not(.hide){display:block}.pk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.pk input{width:20px;height:20px;flex:none;margin:2px 0 0}.pk label{margin:0;font-size:14px;color:var(--tx);flex:1;min-width:0;overflow-wrap:anywhere}.pk small{color:var(--mu)}.pk .bad{color:var(--dg)}.cx.ok{color:var(--ac)}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 0}.tabs [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 .lr{display:grid;grid-template-columns:118px minmax(0,1fr) 150px auto;gap:6px;margin-bottom:6px}.lr input,.lr select{min-width:0}.xg{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px}#xc{margin-bottom:8px}.xr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;overflow-wrap:anywhere}.xr button{padding:4px 10px;font-size:13px;flex:none;color:var(--dg)}.lr button{padding:6px 11px}#g_tot{font-weight:600;margin:10px 0}
 #menu,#vtap,.lng{display:none}#nav>button{padding-left:11px;padding-right:11px}
 /* Phones only. Computers keep the layout above. */
@@ -155,6 +155,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <h2>Our bank details</h2><div id="c_note"></div>
   <div class="m" style="margin-top:0">Our own bank accounts. One of them is chosen at the top of each new payment voucher. Vouchers already made do not change.</div>
   <form id="cf"><h3 id="c_t" style="margin:14px 0 0;font-size:15px"></h3>
+   <label for="c_co">Company</label><select id="c_co"></select><div class="m">The account is then offered only for this company.</div>
    <label for="c_bank">Bank</label><input id="c_bank" maxlength="200" autocomplete="off">
    <div class="g2"><div><label for="c_acc">Account number</label><input id="c_acc" inputmode="numeric" maxlength="30" autocomplete="off"></div><div><label for="c_code">Bank code</label><input id="c_code" inputmode="numeric" maxlength="4" autocomplete="off"></div></div>
    <label for="c_file">Bank logo (if any)</label><input id="c_file" type="file" accept="image/*">
@@ -251,6 +252,8 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="gw">
   <h2 id="gt">PAYMENT VOUCHER</h2>
+  <label for="g_co">Company</label><select id="g_co"></select>
+  <img id="g_clogo" class="hide" alt="Company logo">
   <label for="g_own">Pay from which account</label><select id="g_own"></select>
   <img id="g_ologo" class="hide" alt="Bank logo">
   <div class="g3"><div><label for="g_ob">Our bank</label><input id="g_ob" readonly tabindex="-1"></div><div><label for="g_oa">Our account number</label><input id="g_oa" readonly tabindex="-1"></div><div><label for="g_oc">Our bank code</label><input id="g_oc" readonly tabindex="-1"></div></div>
@@ -313,6 +316,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 <script src="backdrop.js"></script>
 <script src="logo.js"></script>
 <script src="voucher.js"></script>
+<script src="companies.js"></script>
 <script src="payment.js"></script>
 <script src="bankfile.js"></script>
 <script src="nationalities.js"></script>

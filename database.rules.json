@@ -277,6 +277,9 @@
           "logo": {
             ".validate": "newData.isString() && newData.val().beginsWith('data:image/png;base64,') && newData.val().length <= 150000"
           },
+          "co": {
+            ".validate": "newData.isString() && newData.val().matches(/^(sw|dmc|lb)$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -293,6 +296,13 @@
         ".read": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
         ".write": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
         ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 10000000000 && (!data.exists() || newData.val() > data.val())"
+      },
+      "payCounters": {
+        ".read": "auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+        "$acc": {
+          ".write": "newData.exists() && auth != null && auth.token.email_verified === true && (root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+          ".validate": "$acc.matches(/^[0-9]{4,20}$/) && newData.isNumber() && newData.val() > 0 && newData.val() < 10000000 && (!data.exists() || newData.val() > data.val())"
+        }
       },
       "tours": {
         ".read": "auth != null && auth.token.email_verified === true && root.child('reservations/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner'",
@@ -578,6 +588,9 @@
           "logo": {
             ".validate": "newData.isString() && newData.val().beginsWith('data:image/png;base64,') && newData.val().length <= 150000"
           },
+          "co": {
+            ".validate": "newData.isString() && newData.val().matches(/^(sw|dmc|lb)$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -594,6 +607,13 @@
         ".read": "auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
         ".write": "auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
         ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 10000000000 && (!data.exists() || newData.val() > data.val())"
+      },
+      "payCounters": {
+        ".read": "auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'viewer' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+        "$acc": {
+          ".write": "newData.exists() && auth != null && auth.token.email_verified === true && (root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'accounts' || root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'full')",
+          ".validate": "$acc.matches(/^[0-9]{4,20}$/) && newData.isNumber() && newData.val() > 0 && newData.val() < 10000000 && (!data.exists() || newData.val() > data.val())"
+        }
       },
       "tours": {
         ".read": "auth != null && auth.token.email_verified === true && root.child('reservationsTest/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner'",

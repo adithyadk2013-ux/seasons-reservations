@@ -141,7 +141,7 @@
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
     $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
-    document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + cur.no : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : name;
+    document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
     $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
@@ -369,7 +369,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     disarm(); send(() => (cur.cancelled || cur.sent ? F.update(F.ref(db, home), { [path + id]: null, ...(cur.cancelled ? { ['payCancels/' + id]: null } : {}), ...(cur.sent ? { ['paySent/' + id]: null } : {}) }) : F.remove(at(path + id)))).catch((e) => say('vby', why(e), true));
   };
   function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
-  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + String(cur.no).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
+  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
   function addRoom(r) {
@@ -650,22 +650,34 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
   const hnbAcc = () => (owns().find((a) => a.code === HNB) || {}).accNo || '';
   const isSet = () => !!hnbAcc();
-  let ownPick = '';
-  const ours = () => { const l = owns(), a = l.find((x) => x.accNo === ownPick); return a ? { ourBank: a.bank, ourAcc: a.accNo, ourCode: a.code } : null; };
+  let ownPick = '', coPick = '';
+  /* An account without a company (saved before there were companies) is offered for all of them. */
+  const coName = (k) => (COMPANIES[k] ? COMPANIES[k].name : '');
+  const coOpts = (first) => `<option value="">${first}</option>` + Object.keys(COMPANIES).map((k) => `<option value="${k}">${esc(coName(k))}</option>`).join('');
+  const coOwns = () => owns().filter((a) => coPick && (!a.co || a.co === coPick));
+  /* Every bank account counts its vouchers from 0001, so the bank is shown with the number. */
+  const bookOf = (p) => (p.book ? p.ourBank || p.bookBank || '' : '');
+  const payNoOf = (p) => p.no + (bookOf(p) ? ' · ' + bookOf(p) : '');
+  const ours = () => { const l = coOwns(), a = l.find((x) => x.accNo === ownPick); return a ? { ourBank: a.bank, ourAcc: a.accNo, ourCode: a.code } : null; };
   function drawOurs() {
-    const l = owns(), o = ours() || { ourBank: '', ourAcc: '', ourCode: '' }, wait = payFile === null || ourBanks === null;
+    const all = owns().length, l = coOwns(), o = ours() || { ourBank: '', ourAcc: '', ourCode: '' }, wait = payFile === null || ourBanks === null;
+    if (!$('g_co').options.length) $('g_co').innerHTML = coOpts('Choose...'); $('g_co').value = coPick; $('g_own').disabled = !coPick;
+    $('g_clogo').classList.toggle('hide', !coPick); if (coPick) $('g_clogo').src = COMPANIES[coPick].logo; else $('g_clogo').removeAttribute('src');
     $('g_ob').value = o.ourBank; $('g_oa').value = o.ourAcc; $('g_oc').value = o.ourCode;
-    $('g_own').innerHTML = `<option value="">${l.length || !wait ? 'Choose...' : 'Loading...'}</option>` + l.map((a) => `<option value="${esc(a.accNo)}">${esc(a.bank + ' · ' + a.accNo)}</option>`).join(''); $('g_own').value = o.ourAcc;
+    $('g_own').innerHTML = `<option value="">${!coPick ? 'Choose the company first' : l.length || !wait ? 'Choose...' : 'Loading...'}</option>` + l.map((a) => `<option value="${esc(a.accNo)}">${esc(a.bank + ' · ' + a.accNo)}</option>`).join(''); $('g_own').value = o.ourAcc;
     /* Nothing else can be filled in until our bank is chosen. What was already typed stays. */
     const logo = ownLogo(o); $('g_ologo').classList.toggle('hide', !logo); if (logo) $('g_ologo').src = logo; else $('g_ologo').removeAttribute('src');
     $('g_rest').disabled = !o.ourAcc; if (!saving) $('gsave').disabled = !o.ourAcc;
-    const pick = l.length && !o.ourAcc ? 'Choose our bank account first. Then the rest of the voucher can be filled in. ' : '';
-    $('g_onote').innerHTML = canRun() ? `${l.length || wait ? pick : 'Our bank account is not saved yet. Add it first. '}<button type="button" class="lk" id="g_oset">${l.length ? 'Change our bank details' : 'Add our bank details'}</button>` : l.length || wait ? pick : 'Our bank account is not saved yet. Ask a host or the owner to add it.';
+    const none = coPick ? `No bank account is saved for ${esc(coName(coPick))} yet. ` : 'Our bank account is not saved yet. ';
+    const pick = all && !coPick ? 'Choose the company first, then our bank account. ' : l.length && !o.ourAcc ? 'Choose our bank account first. Then the rest of the voucher can be filled in. ' : '';
+    $('g_onote').innerHTML = canRun() ? `${(coPick ? l.length : all) || wait ? pick : none + 'Add it first. '}<button type="button" class="lk" id="g_oset">${all ? 'Change our bank details' : 'Add our bank details'}</button>` : (coPick ? l.length : all) || wait ? pick : none + 'Ask a host or the owner to add it.';
     if ($('g_oset')) $('g_oset').onclick = $('bown').onclick;
     drawTotal();
   }
   /* Choosing the bank alone is not yet something to lose, so it does not count as a change. */
   $('g_own').oninput = (e) => { e.stopPropagation(); ownPick = $('g_own').value; drawOurs(); };
+  $('g_co').oninput = (e) => { e.stopPropagation(); coPick = $('g_co').value; if (!ours()) ownPick = ''; drawOurs(); };
+  $('c_co').innerHTML = coOpts('Any company');
   let cEdit = null, cSure = '', cLogo = '', cRead = 0;
   function setLogo(d) { cRead++; cLogo = d || ''; $('c_file').value = ''; $('c_lbox').classList.toggle('hide', !cLogo); if (cLogo) $('c_logo').src = cLogo; else $('c_logo').removeAttribute('src'); }
   /* Any picture becomes a small PNG, so vouchers stay quick to open and print. */
@@ -682,13 +694,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('c_file').onchange = async () => { const f = $('c_file').files[0]; if (!f) return; const n = ++cRead; say('cmsg', ''); try { const d = await readLogo(f); if (n === cRead) setLogo(d); } catch (x) { if (n === cRead) { $('c_file').value = ''; say('cmsg', x.message, true); } } };
   $('c_lx').onclick = () => setLogo('');
-  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
+  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_co').value = (a && a.co) || ''; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
   function closeOwn() { editOwn(null); cSure = ''; $('c_note').textContent = $('clist').textContent = ''; say('cmsg', ''); }
   function drawOwn() {
     const on = !!(ourBanks && payFile), l = owns(); $('cf').classList.toggle('hide', !on || !canRun());
     if (ourBanks === false || payFile === false) { if (!$('c_note').querySelector('#ru_cp')) { $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('This page is not switched on yet.')}</div>`; wireRules(); } }
     else $('c_note').textContent = '';
-    $('clist').innerHTML = l.map((a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
+    $('clist').innerHTML = l.map((a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>${a.co ? esc(coName(a.co)) + '<br>' : ''}Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
   }
   /* The account from before moves into the list with the first change. */
   const ownWrite = (more) => { const old = owns()[0], move = old && !old.id ? { ['ourBanks/' + F.push(at('ourBanks')).key]: { bank: old.bank, accNo: old.accNo, code: old.code } } : {}; return F.update(F.ref(db, home), { ...(payFile && payFile.from ? { payFile: null } : {}), ...more(move) }); };
@@ -701,14 +713,14 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     cSure = ''; try { await send(() => ownWrite(() => (a.id ? { ['ourBanks/' + a.id]: null } : {}))); if (cEdit && cEdit.accNo === a.accNo) editOwn(null); say('cmsg', `${a.bank}, ${a.accNo} deleted. Payment vouchers already made are kept.`); } catch (x) { say('cmsg', why(x), true); }
   };
   $('cf').onsubmit = async (e) => {
-    e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...(cLogo ? { logo: cLogo } : {}) };
+    e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...($('c_co').value ? { co: $('c_co').value } : {}), ...(cLogo ? { logo: cLogo } : {}) };
     if (!o.bank) { say('cmsg', 'Type the bank name.', true); return; }
     if (!/^\d{4,20}$/.test(o.accNo)) { say('cmsg', 'Type the account number, numbers only.', true); return; }
     if (!/^\d{4}$/.test(o.code)) { say('cmsg', 'Type the bank code, 4 numbers.', true); return; }
     if (owns().some((a) => a.accNo === o.accNo && (!was || a.accNo !== was.accNo))) { say('cmsg', 'This account number is already in the list.', true); return; }
-    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code && (a.logo || '') === (was.logo || ''))) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
+    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code && (a.co || '') === (was.co || '') && (a.logo || '') === (was.logo || ''))) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
     $('c_go').disabled = true;
-    try { await send(() => ownWrite((move) => (was && was.id ? { ['ourBanks/' + was.id]: o } : was ? { [Object.keys(move)[0]]: o } : { ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: o }))); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { if (denied(x) && o.logo && canRun()) { say('cmsg', 'Not saved. Paste the newest rules first, or remove the logo.', true); $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('The bank logo is not switched on yet.')}</div>`; wireRules(); } else say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
+    try { await send(() => ownWrite((move) => (was && was.id ? { ['ourBanks/' + was.id]: o } : was ? { [Object.keys(move)[0]]: o } : { ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: o }))); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { if (denied(x) && (o.logo || o.co) && canRun()) { say('cmsg', 'Not saved. Paste the newest rules first.', true); $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('Companies and logos are not switched on yet.')}</div>`; wireRules(); } else say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
   };
   function drawFile() {
     const off = payOff === false || paySent === false || payFile === false, ready = payments && payOff && paySent && payFile && ourBanks !== null;
@@ -718,7 +730,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('k_note').innerHTML = isSet() ? '' : `<div class="note" style="margin-bottom:12px"><b>${canRun() ? 'First add our HNB account (bank code 7083). Press Our bank details below.' : 'Ask a host or the owner to add our HNB account under Our bank details first.'}</b></div>`;
     const l = waiting2(), good = new Set(l.filter((x) => !x.bad.length).map((x) => x.p.id)); [...picks].forEach((id) => { if (!good.has(id)) { picks.delete(id); $('k_ask').textContent = ''; } });
     $('k_all').classList.toggle('hide', !good.size); $('k_all').textContent = good.size && picks.size === good.size ? 'Untick all' : 'Tick all that are ready';
-    $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}${bad.length ? ' disabled' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[bad.length ? '' : BF.kind(p, b), p.no, p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || '<small style="color:var(--mu)">No payment vouchers are waiting for a bank file.</small>';
+    $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}${bad.length ? ' disabled' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[bad.length ? '' : BF.kind(p, b), p.no, coName(p.co), p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || '<small style="color:var(--mu)">No payment vouchers are waiting for a bank file.</small>';
     const on = l.filter((x) => picks.has(x.p.id)); $('k_tot').textContent = on.length ? `${many(on.length, 'payment')} · LKR ${PV.money(on.reduce((t, x) => t + x.c, 0))}` : '';
     $('k_go').disabled = !on.length || !isSet();
     const m = new Map(); payments.filter((p) => p.sent).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
@@ -907,7 +919,7 @@ ${gone ? `<p class="rcap">Totals leave out ${many(gone, 'cancelled payment')}.</
 ${perCur(l).length > 1 || (l[0] && l[0].cur !== 'LKR') ? `<p class="rcap">Total by currency: ${perCur(l).map(esc).join(' · ')}</p>` : ''}
 ${all.missing ? `<p class="rcap"><b>${many(all.missing, 'payment')} without an exchange rate ${all.missing === 1 ? 'is' : 'are'} not in the LKR total.</b></p>` : ''}
 ${!l.length ? '' : `<div class="hr"><h3>Total for each payee</h3><div class="rt pt"><table><thead><tr><th>Paid to</th><th>Payments</th><th>Amount</th><th class="num">LKR amount</th></tr></thead><tbody>${[...to.values()].map((x) => `<tr><td class="tt">${esc(x[0].payTo)}</td><td data-l="Payments: ">${x.length}</td><td data-l="Amount: ">${perCur(x).map(esc).join('<br>')}</td><td class="num" data-l="LKR amount: ">${esc(lkrText(x))}${inLkr(x).missing && inLkr(x).missing < x.length ? ' (part)' : ''}</td></tr>`).join('')}</tbody></table></div></div>`}
-<div class="hr"><h3>All payments</h3><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Paid to</th><th>Paid for</th><th>Amount</th><th>Payment by</th><th class="num">LKR amount</th></tr></thead><tbody>${every.map((p) => `<tr${p.cancelled ? ' class="off"' : ''}><td data-l="Date: ">${esc(fd(p.date))}</td><td data-l="Voucher: "><button class="lk" data-id="${esc(p.id)}">${esc(p.no)}</button>${p.cancelled ? ' (cancelled)' : ''}</td><td class="tt">${esc(p.payTo)}</td><td data-l="Paid for: ">${PV.what(p).map(esc).join('<br>')}</td><td data-l="Amount: ">${esc(p.cur + ' ' + PV.money(PV.full(p)))}</td><td data-l="Payment by: ">${[p.method, p.refNo].filter(Boolean).map(esc).join(' · ')}</td><td class="num" data-l="LKR amount: ">${p.cancelled ? 'Cancelled' : PV.paid(p) === null ? 'No rate' : PV.money(PV.paid(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total in LKR</td><td class="num">${PV.money(all.sum)}</td></tr></tfoot></table></div></div>`;
+<div class="hr"><h3>All payments</h3><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Paid to</th><th>Paid for</th><th>Amount</th><th>Payment by</th><th class="num">LKR amount</th></tr></thead><tbody>${every.map((p) => `<tr${p.cancelled ? ' class="off"' : ''}><td data-l="Date: ">${esc(fd(p.date))}</td><td data-l="Voucher: "><button class="lk" data-id="${esc(p.id)}">${esc(p.no)}</button>${p.cancelled ? ' (cancelled)' : ''}${bookOf(p) ? `<small class="bk">${esc(bookOf(p))}</small>` : ''}</td><td class="tt">${esc(p.payTo)}</td><td data-l="Paid for: ">${PV.what(p).map(esc).join('<br>')}</td><td data-l="Amount: ">${esc(p.cur + ' ' + PV.money(PV.full(p)))}</td><td data-l="Payment by: ">${[p.method, p.refNo].filter(Boolean).map(esc).join(' · ')}</td><td class="num" data-l="LKR amount: ">${p.cancelled ? 'Cancelled' : PV.paid(p) === null ? 'No rate' : PV.money(PV.paid(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total in LKR</td><td class="num">${PV.money(all.sum)}</td></tr></tfoot></table></div></div>`;
   }
   $('r_tp').onclick = $('r_th').onclick = (e) => { rep = e.target.id === 'r_tp' ? 'pay' : 'hot'; drawReport(); };
   $('p_tno').oninput = () => drawReport();
@@ -948,8 +960,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     /* A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe. */
     const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     if (rep === 'pay' && seesPay()) {
-      const l = tourPays(), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status'];
-      const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '']);
+      const l = tourPays(), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status', 'Company', 'Paid from bank'];
+      const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '', coName(p.co), bookOf(p)]);
       dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(10).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
     }
     const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, b.infants, roomsOf(b), roomText(b), b.tourNo, vno(b), V.type(b)]));
@@ -974,8 +986,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, p.guest, p.tourNo, p.no, p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
-    $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(p.no)}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
+    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
+    $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
   const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('select').value; return { ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
@@ -1049,7 +1061,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* What was already paid for the tour number that is typed, so nothing is paid twice by mistake. */
   function drawPrev() {
     const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !p.cancelled).sort((a, b) => (a.created || 0) - (b.created || 0));
-    $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[p.no, p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
+    $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[payNoOf(p), p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
   }
   const drawPayPicks = () => { drawPrev(); if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
@@ -1146,23 +1158,26 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
     setPayee(d.payTo || ''); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
-    addLine({}); drawTotal(); drawPrev(); ownPick = ''; drawOurs();
+    addLine({}); drawTotal(); drawPrev(); ownPick = coPick = ''; drawOurs();
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
   function askSave(o) {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
     $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
-  let payNo = '';
+  /* The number got for a voucher that could not be saved is kept for the next try, for the same bank account. */
+  let payNo = null;
   async function savePay(sure) {
     if (saving) return;
     const o = {}; Object.keys(GM).forEach((k) => { o[k] = $(GM[k]).value.trim(); });
     /* Kept on the voucher, so a later change never alters one already made. Cash does not come from the account. */
+    if (!coPick) { say('gmsg', 'Choose the company first.', true); return; }
     if (!ours()) { say('gmsg', 'Choose our bank account first.', true); return; }
-    if (o.method !== 'Cash') Object.assign(o, ours());
+    o.co = coPick; o.book = ours().ourAcc;
+    if (o.method !== 'Cash') Object.assign(o, ours()); else o.bookBank = ours().ourBank;
     o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
     const fee = chargeNow(); if (fee) o.charge = String(fee);
     if (!o.payTo) { say('gmsg', 'Choose who is being paid.', true); return; }
@@ -1178,13 +1193,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     try {
       await send(async () => {
         if (!o.no) {
-          /* 9001 to 9999 belong to the testing copy, as with reservation vouchers. The number is kept if saving fails. */
-          if (!payNo) {
-            const testing = window.SETUP.lastNumber; let top = testing || 1000;
-            (payments || []).forEach((x) => { const n = +((/(\d+)$/.exec(x.no) || [])[1] || 0); if (testing || !(n > 9000 && n < 10000)) top = Math.max(top, n); });
-            payNo = 'PV-' + (await F.runTransaction(at('payCounter'), (n) => Math.max(n || 0, top) + 1, { applyLocally: false })).snapshot.val();
+          /* Each of our bank accounts counts from 0001. Never below a number that is already used, for instance after importing a backup. */
+          if (!payNo || payNo.book !== o.book) {
+            const top = (payments || []).reduce((t, x) => (x.book === o.book ? Math.max(t, +((/(\d+)$/.exec(x.no) || [])[1] || 0)) : t), 0);
+            let r; try { r = await F.runTransaction(at('payCounters/' + o.book), (n) => Math.max(n || 0, top) + 1, { applyLocally: false }); } catch (x) { throw denied(x) || /permission/i.test(String(x)) ? new Error('Not saved. The newest database rules have to be published first.') : x; }
+            payNo = { book: o.book, no: 'PV-' + String(r.snapshot.val()).padStart(4, '0') };
           }
-          o.no = payNo;
+          o.no = payNo.no;
         }
         await F.set(at('payments/' + id), { ...o, rev: 1, created: F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me });
       });
@@ -1194,7 +1209,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       try { await send(() => F.update(at(toHotel.at + toHotel.h.id), Object.fromEntries(bankKeys.filter((k) => bank[k]).map((k) => [slotKey(k, toHotel.slot), bank[k]])))); told = `Bank details saved for ${toHotel.h.name}.`; } catch (e) { told = `The voucher is saved, but the bank details could not be saved for ${toHotel.h.name}. Add them on the ${toHotel.at === 'hotels/' ? 'Hotels' : 'Supplier bank details'} page.`; }
     }
     saving = false; $('gsave').disabled = false;
-    if (!bad) { payNo = ''; saveTour(o.tourNo, o.guest); }
+    if (!bad) { payNo = null; saveTour(o.tourNo, o.guest); }
     if (view !== 'gw') return;
     if (bad) { say('gmsg', why(bad), true); return; }
     dirty = false; tab = 'pay'; backTo = 'lw'; render(); openV(payments.find((x) => x.id === id)); say('vbank', told); scrollTo(0, 0);
@@ -1328,7 +1343,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     let paid = 0;
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
-      const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
+      const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge', 'co', 'book', 'bookBank'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
       n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
       if (b.cancelled) await send(() => F.set(at('payCancels/' + b.id), { by: me, at: F.serverTimestamp(), why: String(b.cancelled.why || '').slice(0, 500) }));
@@ -1346,7 +1361,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     }
     let u = 0;
     if (ourBanks && payFile) for (const x of Array.isArray(o.ourBanks) ? o.ourBanks : []) {
-      const a = { bank: String((x && x.bank) || '').slice(0, 200), accNo: String((x && x.accNo) || ''), code: String((x && x.code) || ''), ...(x && /^data:image\/png;base64,[\w+/=]+$/.test(x.logo || '') && x.logo.length <= 150000 ? { logo: x.logo } : {}) };
+      const a = { bank: String((x && x.bank) || '').slice(0, 200), accNo: String((x && x.accNo) || ''), code: String((x && x.code) || ''), ...(x && COMPANIES[x.co] ? { co: x.co } : {}), ...(x && /^data:image\/png;base64,[\w+/=]+$/.test(x.logo || '') && x.logo.length <= 150000 ? { logo: x.logo } : {}) };
       if (!a.bank || !/^\d{4,20}$/.test(a.accNo) || !/^\d{4}$/.test(a.code) || owns().some((k) => k.accNo === a.accNo)) continue;
       await send(() => ownWrite((move) => ({ ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: a })));
     }
