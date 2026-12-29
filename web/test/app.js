@@ -33,7 +33,7 @@
   function title() {
     const t = $('f_type').value;
     $('amrow').classList.toggle('hide', t !== 'Amendment');
-    $('whyrow').classList.toggle('hide', !V.hasReason(t)); $('whyl').textContent = `Reason for ${t.toLowerCase()} (optional)`;
+    $('whyrow').classList.toggle('hide', !V.hasReason(t)); $('whyl').textContent = `Reason for ${t.toLowerCase()} (${t === 'Cancellation' ? 'required' : 'optional'})`;
     $('ft').textContent = 'RESERVATION VOUCHER - ' + V.type({ type: t, amendNo: $('f_amno').value }) + (editing ? ' (' + vno(editing) + ')' : '');
     showV();
   }
@@ -361,14 +361,16 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* A tour can have any number of payments. The next one keeps the tour, not who was paid. */
   $('vpay').onclick = () => { const p = cur; if (!p.payTo) openPay(p); else { openPay(null, { tourNo: p.tourNo, guest: p.guest }); payFrom = p; } };
   /* The voucher and its number stay; it only gets the status. */
-  function cancelBox(on) { $('vcf').classList.toggle('hide', !on); $('vc_why').value = ''; if (on) { $('vc_s').textContent = cur.payTo ? 'It stays in the list, marked as cancelled, and is left out of the totals. This cannot be undone.' : 'It stays in the list, marked as cancelled. If this was a mistake, press Edit afterwards and change the voucher type back.'; $('vc_t').textContent = `Cancel ${cur.payTo ? cur.no : [vno(cur), cur.hotel, cur.guest].filter(Boolean).join(' · ')}?${cur.sent ? ` It is already in the bank file ${cur.sent.file}. Cancelling here does not stop the payment at the bank.` : ''}`; $('vc_why').focus(); } }
+  function cancelBox(on) { $('vcf').classList.toggle('hide', !on); $('vc_why').value = ''; say('vc_m', ''); if (on) { $('vc_s').textContent = cur.payTo ? 'It stays in the list, marked as cancelled, and is left out of the totals. This cannot be undone.' : 'It stays in the list, marked as cancelled. If this was a mistake, press Edit afterwards and change the voucher type back.'; $('vc_t').textContent = `Cancel ${cur.payTo ? cur.no : [vno(cur), cur.hotel, cur.guest].filter(Boolean).join(' · ')}?${cur.sent ? ` It is already in the bank file ${cur.sent.file}. Cancelling here does not stop the payment at the bank.` : ''}`; $('vc_why').focus(); } }
   $('vcan').onclick = () => {
     if (cur.payTo && payOff === false) { $('hw').textContent = $('tw').textContent = ''; $('vbank').classList.remove('err'); $('vbank').innerHTML = `<div class="note">${fixRules('Cancelling is not switched on yet.')}</div>`; wireRules(); return; }
     say('vbank', ''); cancelBox(true);
   };
   $('vc_x').onclick = () => cancelBox(false);
   $('vcf').onsubmit = async (e) => {
-    e.preventDefault(); const p = cur, why2 = $('vc_why').value.trim(); $('vc_go').disabled = true;
+    e.preventDefault(); const p = cur, why2 = $('vc_why').value.trim();
+    if (!why2) { say('vc_m', 'Type the reason for cancelling.', true); $('vc_why').focus(); return; }
+    say('vc_m', ''); $('vc_go').disabled = true;
     try { await send(() => (p.payTo ? F.set(at('payCancels/' + p.id), { by: me, at: F.serverTimestamp(), why: why2 }) : F.update(at('bookings/' + p.id), { type: 'Cancellation', reason: why2, amendNo: '', voucherNo: p.type === 'Amendment' ? bareV(p) : vno(p), rev: p.rev + 1, updated: F.serverTimestamp(), updatedBy: me }))); if (cur && cur.id === p.id) { cancelBox(false); say('vbank', (p.payTo ? p.no : vno(p)) + ' is cancelled.'); } }
     catch (x) { if (cur && cur.id === p.id && !cur.cancelled && cur.type !== 'Cancellation') say('vbank', why(x), true); } finally { $('vc_go').disabled = false; }
   };
@@ -440,6 +442,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (!V.hasReason(o.type)) o.reason = '';
     if (o.type !== 'Amendment') o.amendNo = '';
     else if (!(Number.isInteger(o.amendNo) && o.amendNo >= 1 && o.amendNo <= 999)) { say('msg', 'Type the amendment number: 1, 2, 3...', true); $('f_amno').focus(); return; }
+    if (o.type === 'Cancellation' && !o.reason) { say('msg', 'Type the reason for cancellation.', true); $('f_why').focus(); return; }
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }
     if (!o.tourNo && !(was && !was.tourNo)) { say('msg', 'Type the tour number. The voucher number starts with it.', true); $('f_tno').focus(); return; }
     if (!vnTyped) o.voucherNo = autoV();
