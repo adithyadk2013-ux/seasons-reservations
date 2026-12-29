@@ -123,12 +123,14 @@
   const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); clearTimeout(paxT); paxOwn = !!editing; paxMine = false; $('xhint').textContent = ''; };
   /* The people too, with the ages of the children: from the newest reservation voucher of the same tour number, only on a new voucher, and never over numbers that someone typed. */
   let paxOwn = false, paxMine = false, paxT;
-  const PAX = { adults: 'f_ad', children: 'f_ch', infants: 'f_inf' }, PAX0 = { adults: 2, children: 0, infants: 0 };
+  const PAX = { adults: 'f_ad', children: 'f_ch' }, PAX0 = { adults: 2, children: 0 };
+  /* Infants are not asked for any more: those of an older voucher come in as children of 0 years. */
+  const asKids = (b) => { const c = Number(b.children) || 0, n = Number(b.infants) || 0; return n ? { ...b, children: c + n, childAges: [...Array.from({ length: c }, (_, i) => String(b.childAges || '').split('|')[i] || ''), ...Array(Math.min(n, 30)).fill('0')].join('|') } : b; };
   $('f_tno').addEventListener('input', () => { clearTimeout(paxT); paxT = setTimeout(() => {
     if (paxOwn) return;
-    const k = tourKey($('f_tno').value), b = (bookings || []).filter((x) => k && tourKey(x.tourNo) === k && Object.keys(PAX).some((f) => Number(x[f]) > 0)).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0];
+    const k = tourKey($('f_tno').value), b = (bookings || []).filter((x) => k && tourKey(x.tourNo) === k && ['adults', 'children', 'infants'].some((f) => Number(x[f]) > 0)).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0];
     if (!b && !paxMine) return;
-    const d = b || PAX0; Object.keys(PAX).forEach((f) => { $(PAX[f]).value = d[f] ?? ''; }); setAges(d);
+    const d = b ? asKids(b) : PAX0; Object.keys(PAX).forEach((f) => { $(PAX[f]).value = d[f] ?? ''; }); setAges(d);
     paxMine = !!b; $('xhint').textContent = b ? 'Filled in from the tour number.' : '';
   }, 300); });
   [...Object.values(PAX), 'f_ages'].forEach((i) => $(i).addEventListener('input', () => { paxOwn = true; $('xhint').textContent = ''; }));
@@ -408,19 +410,27 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.wrap{max-width:none}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
-  /* The ages of the children, one box for each. Infants are only counted. Kept in one text, such as 5|8. What was typed stays while the number is being changed. */
-  const AGES = { childAges: ['f_ch', 'Child', 'years', 17] };
-  let ages = {};
-  const ageN = (k) => Math.min(Math.max(Math.floor(Number($(AGES[k][0]).value)) || 0, 0), 30);
-  const ageText = (k) => { const l = Array.from({ length: ageN(k) }, (_, i) => ages[k][i] || ''); return l.some(Boolean) ? l.join('|') : ''; };
+  /* The ages of the children, one list for each. Kept in one text, such as 5|8|7m: years, or months with an m for a baby (0m is under 1 month). What was chosen stays while the number is being changed. */
+  let ages = [];
+  const ageN = () => Math.min(Math.max(Math.floor(Number($('f_ch').value)) || 0, 0), 30);
+  const ageText = () => { const l = Array.from({ length: ageN() }, (_, i) => ages[i] || ''); return l.some(Boolean) ? l.join('|') : ''; };
+  const ageOpts = (l, v) => l.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
+  const isBaby = (a) => /^(0|\d+m)$/.test(a || '');
   function drawAges() {
-    $('f_ages').innerHTML = Object.keys(AGES).flatMap((k) => { const [, name, unit, most] = AGES[k], n = ageN(k); return Array.from({ length: n }, (_, i) => `<div><label for="${k}${i}">${name}${n > 1 ? ' ' + (i + 1) : ''} age (${unit})</label><input id="${k}${i}" data-g="${k}" data-i="${i}" type="number" min="0" max="${most}" step="1" inputmode="numeric" value="${esc(ages[k][i] || '')}"></div>`); }).join('');
-    $('f_ages').classList.toggle('hide', !$('f_ages').firstChild);
+    const n = ageN();
+    $('f_ages').innerHTML = Array.from({ length: n }, (_, i) => {
+      const a = ages[i] || '', baby = isBaby(a), y = baby ? '0' : a, who = 'Child' + (n > 1 ? ' ' + (i + 1) : ''), years = Array.from({ length: 18 }, (x, k) => String(k)); if (y && !years.includes(y)) years.push(y);
+      return `<div><label for="age${i}">${who} age</label><select id="age${i}" data-i="${i}">${ageOpts([['', 'Choose...'], ...years.map((k) => [k, k + (k === '1' ? ' year' : ' years')])], y)}</select><div class="${baby ? '' : 'hide'}"><label for="mon${i}">${who}: how many months old?</label><select id="mon${i}" data-i="${i}">${ageOpts([['0', 'Choose...'], ...Array.from({ length: 12 }, (x, k) => [k + 'm', k ? many(k, 'month') : 'Under 1 month'])], baby ? a : '0')}</select></div></div>`;
+    }).join('');
+    $('f_ages').classList.toggle('hide', !n);
   }
-  function setAges(d) { Object.keys(AGES).forEach((k) => { ages[k] = String(d[k] || '').split('|').map((v) => (/^\d{1,3}$/.test(v) ? v : '')); }); drawAges(); }
+  function setAges(d) { ages = String(d.childAges || '').split('|').map((v) => (/^(\d{1,3}|(\d|1[01])m)$/.test(v) ? v : '')); drawAges(); }
   setAges({});
   $('f_ch').addEventListener('input', drawAges);
-  $('f_ages').addEventListener('input', (e) => { const i = e.target; ages[i.dataset.g][i.dataset.i] = i.value.trim(); });
+  $('f_ages').addEventListener('input', (e) => {
+    const { id, value, dataset: { i } } = e.target; ages[i] = value;
+    if (id.startsWith('age')) { $('mon' + i).value = '0'; $('mon' + i).parentNode.classList.toggle('hide', value !== '0'); }
+  });
   /* A box to type in, with a list of names under it. pick gets the chosen name, or nothing when Enter is pressed on what was typed. */
   function combo(box, list, id, names, pick) {
     let now = -1, all = true;
@@ -496,6 +506,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
     /* No longer asked for. Only a voucher that already has them shows the box, so what it prints can still be changed. */
     $('f_ambox').classList.toggle('hide', !d.amend);
+    const inf = Number(d.infants) > 0; $('f_infbox').classList.toggle('hide', !inf); $('f_pax').className = inf ? 'g3' : 'g2';
     whys = {}; whyOf = $('f_type').value;
     $('f_pt').value = V.terms; drawPicks();
     setNat(d.nationality); setAges(d); title();
@@ -522,8 +533,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const o = {}, was = editing;
     Object.keys(FM).forEach((k) => { const v = $(FM[k]).value.trim(); o[k] = NUM[k] && v !== '' ? Number(v) : v; });
     o.nationality = getNat();
-    const odd = [...$('f_ages').querySelectorAll('input')].find((i) => !i.validity.valid); if (odd) { say('msg', `Check the ages. Type whole numbers, up to ${AGES.childAges[3]} years.`, true); odd.focus(); return; }
-    Object.keys(AGES).forEach((k) => { o[k] = ageText(k); });
+    const baby = ages.slice(0, ageN()).indexOf('0'); if (baby >= 0) { say('msg', 'Choose how many months old the child is.', true); $('mon' + baby).focus(); return; }
+    o.childAges = ageText();
     if (!V.hasReason(o.type)) o.reason = '';
     if (o.type !== 'Amendment') o.amendNo = '';
     else if (!(Number.isInteger(o.amendNo) && o.amendNo >= 1 && o.amendNo <= 999)) { say('msg', 'Type the amendment number: 1, 2, 3...', true); $('f_amno').focus(); return; }
@@ -1087,8 +1098,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '', coName(p.co), bookOf(p)]);
       dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(10).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
     }
-    const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, b.infants, roomsOf(b), roomText(b), b.tourNo, vno(b), V.type(b)]));
-    dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', 'Guest', 'Nationality', 'Adults', 'Children', 'Infants', 'No of rooms', 'Rooms', 'Tour no', 'Voucher no', 'Type'], ...lines].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+    /* Only older vouchers have infants, so the column is there only for those. */
+    const inf = reportRows().some((b) => Number(b.infants) > 0);
+    const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, ...(inf ? [b.infants] : []), roomsOf(b), roomText(b), b.tourNo, vno(b), V.type(b)]));
+    dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', 'Guest', 'Nationality', 'Adults', 'Children', ...(inf ? ['Infants'] : []), 'No of rooms', 'Rooms', 'Tour no', 'Voucher no', 'Type'], ...lines].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
   };
 
   /* ---------- accounts: payment vouchers ---------- */
@@ -1454,7 +1467,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!b || typeof b !== 'object') continue;
       const id = /^[\w-]{4,60}$/.test(b.id || '') ? b.id : F.push(at('bookings')).key, n = {};
       if (bookings.some((x) => x.id === id)) continue;
-      [...Object.keys(FM), 'category', ...Object.keys(AGES)].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
+      [...Object.keys(FM), 'category', 'childAges'].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
       if (n.type !== 'Amendment' || !(Number.isInteger(n.amendNo) && n.amendNo >= 1 && n.amendNo <= 999)) delete n.amendNo;
       n.guest = (n.guest || '(no name)').slice(0, 200); if (!n.voucherNo && b.ref) n.voucherNo = String(b.ref).slice(0, 4000);
       n.rooms = Object.values(b.rooms || {}).filter(Boolean).slice(0, 99).map((r) => Object.fromEntries(ROOM.filter((k) => k !== 'cat' || r.cat != null).map((k) => [k, String(r[k] ?? '').slice(0, 100)])));

@@ -33,8 +33,8 @@ function voucherHTML(b,S){
  var list=b.rooms||[],cats=list.some(function(r){return r.cat});
  function cat(r,i){if(!cats||(i&&r.cat&&list[i-1].cat===r.cat))return '';var n=1;while(r.cat&&list[i+n]&&list[i+n].cat===r.cat)n++;return '<td'+(n>1?' rowspan="'+n+'"':'')+' style="overflow-wrap:anywhere">'+esc(r.cat)+'</td>'}
  var rooms=list.map(function(r,i){return '<tr>'+cat(r,i)+'<td>'+esc(r.type)+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.basis)+'</td><td>'+esc(r.cur)+'</td><td>'+esc(r.rate)+'</td></tr>'}).join('');
- /* The ages typed for the children, such as 02 (5 yrs, 8 yrs). */
- function old(t){return t?' ('+String(t).split('|').map(function(a){return a===''?'-':a+(a==='1'?' yr':' yrs')}).join(', ')+')':''}
+ /* The ages typed for the children, such as 02 (5 yrs, 7 months). */
+ function old(t){return t?' ('+String(t).split('|').map(function(a){var m=/^(\d+)m$/.exec(a);return a===''?'-':m?(m[1]==='0'?'under 1 month':m[1]+(m[1]==='1'?' month':' months')):a==='0'?'under 1 yr':a+(a==='1'?' yr':' yrs')}).join(', ')+')':''}
  /* Printed on every voucher, whatever an old booking has saved. */
  var instr=String(b.otherInstr||'').split('\n').filter(function(x){return x.trim()}).map(function(x){return '• '+esc(x.trim())}).join('<br>');
  var sg=[['Avb Con By',b.avbBy||S.avb],['Rate Con By',b.rateBy||S.rate],['File Handler',b.fileHandler||S.fh],['Reservation',b.reservation||S.res]].map(function(x){return kv(x[0],x[1])}).join('');
@@ -44,7 +44,7 @@ function voucherHTML(b,S){
  +'<div class="ttl">RESERVATION VOUCHER &nbsp;&nbsp;–&nbsp;&nbsp; '+esc(type(b).toUpperCase())+'</div>'
  +'<div class="hn"><b>Hotel Name</b><span>'+esc(b.hotel)+'</span></div>'
  +'<div class="info"><div>'+kv('Tour No',b.tourNo)+kv('Guest Name',b.guest)+kv('Nationality',b.nationality)+kv('Check In Date',fd(b.checkin))+kv('No of Nights',b.nights)+'</div>'
- +'<div>'+kv('Date',fd(b.date))+kv('Voucher No',vno(b))+kv('Adults',cnt(b.adults))+kv('Children',cnt(b.children)+old(b.childAges))+kv('Infants',cnt(b.infants))+'</div></div>'
+ +'<div>'+kv('Date',fd(b.date))+kv('Voucher No',vno(b))+kv('Adults',cnt(b.adults))+kv('Children',cnt(b.children)+old(b.childAges))+(Number(b.infants)>0?kv('Infants',cnt(b.infants)):'')+'</div></div>'
  +(cats?'<div style="height:8px"></div>':'<div class="cat"><b>Room Category</b><i>'+esc(b.category)+'</i></div>')
  +'<table><tr>'+(cats?'<th>Room Category</th>':'')+'<th>Room Type</th><th>No of Rooms</th><th>Basis</th><th>Currency</th><th>Room Rates</th></tr>'+rooms+'</table>'
  +'<div class="two"><div><div class="sec">Remarks / Special Requests</div><div class="rm">'+esc(b.remarks)+'</div></div>'

@@ -102,7 +102,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 #lw{background:none;border:0;padding:0}#q{background:var(--card);padding:15px 14px}#list{margin-top:18px!important}
 .b,.b:first-of-type{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px;overflow-wrap:anywhere}
 .b .dt{display:none}.b .l1{display:block;font-size:18px;line-height:1.3}.b .l2{display:block;font-weight:500;margin-top:4px}.b small{display:block;font-size:14px;line-height:1.6;margin-top:10px}.b .vn{display:block}
-.g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3{grid-template-columns:minmax(0,1fr);gap:0}
+.g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3{grid-template-columns:minmax(0,1fr);gap:0}#f_ages{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #f_pt{font-size:14px}
 .lr{grid-template-columns:104px minmax(0,1fr) auto;gap:8px;margin-bottom:18px}.lr>:nth-child(2){grid-column:2/-1}.lr>:nth-child(3){grid-column:1/3}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}#order{margin-top:14px;gap:10px}#order button{min-height:40px;font-size:14px;padding:6px 14px}#az{right:0;top:84px;bottom:calc(92px + env(safe-area-inset-bottom,0px));height:auto;transform:none;width:20px;border-width:1px 0 1px 1px;border-radius:10px 0 0 10px;font-size:11px}#azb{right:38px}.wrap:has(~#az:not(.hide)){padding-right:28px}#bown{margin-top:8px}.rr input,.rr select{padding:13px 10px}.rr>.cb{grid-column:1/-1}
 .sp{padding:16px;margin-top:18px}.note{padding:16px;margin-top:18px}
@@ -239,7 +239,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label for="f_guest">Guest name</label><input id="f_guest"><div class="m" id="ghint" role="status"></div>
   <div class="g2"><div><label for="f_nat">Nationality</label><select id="f_nat"></select><input id="f_nato" class="hide" style="margin-top:6px" maxlength="100" placeholder="Type the nationality" aria-label="Other nationality"><div class="m" id="nhint" role="status"></div></div><div><label for="f_date">Voucher date</label><input id="f_date" type="date"></div></div>
   <div class="g2"><div><label for="f_cin">Check-in date</label><input id="f_cin" type="date"></div><div><label for="f_nn">No of nights</label><input id="f_nn" type="number" min="0"></div></div>
-  <div class="g3"><div><label for="f_ad">Adults</label><input id="f_ad" type="number" min="0"></div><div><label for="f_ch">Children</label><input id="f_ch" type="number" min="0"></div><div><label for="f_inf">Infants</label><input id="f_inf" type="number" min="0"></div></div>
+  <div class="g2" id="f_pax"><div><label for="f_ad">Adults</label><input id="f_ad" type="number" min="0"></div><div><label for="f_ch">Children</label><input id="f_ch" type="number" min="0"></div><div id="f_infbox" class="hide"><label for="f_inf">Infants</label><input id="f_inf" type="number" min="0"></div></div>
   <div id="f_ages" class="g3 hide"></div><div class="m" id="xhint" role="status"></div>
   <label>Rooms (category · type · no. of rooms · basis · currency · amount)</label><div id="rooms"></div>
   <button id="addcat" type="button">+ Add room category</button>
