@@ -200,7 +200,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', '');
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
@@ -908,8 +908,8 @@ ${more.length ? `<div class="note">Already used, but not in this list: ${more.sl
   const perCur = (l) => { const m = new Map(); l.forEach((p) => m.set(p.cur, (m.get(p.cur) || 0) + PV.full(p))); return [...m].map(([c, n]) => c + ' ' + PV.money(n)); };
   const lkrText = (l) => { const r = inLkr(l); return l.length && r.missing === l.length ? 'No exchange rate' : 'LKR ' + PV.money(r.sum); };
   function drawTourPay() {
-    const no = $('p_tno').value.trim(), k = tourKey(no), every = tourPays(), l = every.filter((p) => !p.cancelled), gone = every.length - l.length, out = $('rres');
-    $('r_print').disabled = $('r_csv').disabled = !every.length;
+    const no = $('p_tno').value.trim(), k = tourKey(no), every = tourPays(), l = every.filter((p) => !p.cancelled), gone = every.length - l.length, shown = $('p_can').checked ? every : l, out = $('rres');
+    $('r_print').disabled = $('r_csv').disabled = !shown.length;
     if (!payments) { out.innerHTML = '<p class="rcap">Loading...</p>'; return; }
     if (!k) { out.innerHTML = '<p class="rcap">Type a tour number to see everything paid for it.</p>'; return; }
     const booked = bookings.filter((b) => tourKey(b.tourNo) === k);
@@ -918,18 +918,19 @@ ${more.length ? `<div class="note">Already used, but not in this list: ${more.sl
       out.innerHTML = near.length ? `<p class="rcap">Choose the tour number:</p>${near.map((p) => `<div class="b" role="button" tabindex="0" data-t="${esc(p.tourNo)}"><strong>${esc(p.tourNo)}</strong><div><small>${esc(p.guest)}</small></div></div>`).join('')}` : `<p class="rcap">No payments for ${esc(no)} yet.${booked.length ? ' Guest: ' + esc(booked[0].guest) + '.' : ''}</p>`;
       return;
     }
-    const guests = [...new Map(every.map((p) => [same(p.guest), p.guest]).filter(([g]) => g)).values()], to = new Map(), all = inLkr(l);
+    if (!shown.length) { out.innerHTML = `<p class="rcap">Every payment for ${esc(every[0].tourNo)} was cancelled. Tick “Include cancelled vouchers” to see ${gone === 1 ? 'it' : 'them'}.</p>`; return; }
+    const guests = [...new Map(shown.map((p) => [same(p.guest), p.guest]).filter(([g]) => g)).values()], to = new Map(), all = inLkr(l);
     l.forEach((p) => { const n = same(p.payTo); if (!to.has(n)) to.set(n, []); to.get(n).push(p); });
     out.innerHTML = `<p class="rcap"><b>Tour no: ${esc(every[0].tourNo)}</b>${guests.length ? ' · ' + esc(guests.join(', ')) : ''}</p>
 <div class="sum"><div><b>${l.length}</b>${l.length === 1 ? 'Payment' : 'Payments'}</div><div><b>${to.size}</b>${to.size === 1 ? 'Paid to' : 'Different payees'}</div><div style="grid-column:span 2"><b>${esc(lkrText(l))}</b>Total in LKR</div></div>
-${gone ? `<p class="rcap">Totals leave out ${many(gone, 'cancelled payment')}.</p>` : ''}
+${gone && shown === l ? `<p class="rcap noprint">${many(gone, 'cancelled voucher')} not shown.</p>` : gone ? `<p class="rcap">Totals leave out ${many(gone, 'cancelled payment')}.</p>` : ''}
 ${perCur(l).length > 1 || (l[0] && l[0].cur !== 'LKR') ? `<p class="rcap">Total by currency: ${perCur(l).map(esc).join(' · ')}</p>` : ''}
 ${all.missing ? `<p class="rcap"><b>${many(all.missing, 'payment')} without an exchange rate ${all.missing === 1 ? 'is' : 'are'} not in the LKR total.</b></p>` : ''}
 ${!l.length ? '' : `<div class="hr"><h3>Total for each payee</h3><div class="rt pt"><table><thead><tr><th>Paid to</th><th>Payments</th><th>Amount</th><th class="num">LKR amount</th></tr></thead><tbody>${[...to.values()].map((x) => `<tr><td class="tt">${esc(x[0].payTo)}</td><td data-l="Payments: ">${x.length}</td><td data-l="Amount: ">${perCur(x).map(esc).join('<br>')}</td><td class="num" data-l="LKR amount: ">${esc(lkrText(x))}${inLkr(x).missing && inLkr(x).missing < x.length ? ' (part)' : ''}</td></tr>`).join('')}</tbody></table></div></div>`}
-<div class="hr"><h3>All payments</h3><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Paid to</th><th>Paid for</th><th>Amount</th><th>Payment by</th><th class="num">LKR amount</th></tr></thead><tbody>${every.map((p) => `<tr${p.cancelled ? ' class="off"' : ''}><td data-l="Date: ">${esc(fd(p.date))}</td><td data-l="Voucher: "><button class="lk" data-id="${esc(p.id)}">${esc(p.no)}</button>${p.cancelled ? ' (cancelled)' : ''}${bookOf(p) ? `<small class="bk">${esc(bookOf(p))}</small>` : ''}</td><td class="tt">${esc(p.payTo)}</td><td data-l="Paid for: ">${PV.what(p).map(esc).join('<br>')}</td><td data-l="Amount: ">${esc(p.cur + ' ' + PV.money(PV.full(p)))}</td><td data-l="Payment by: ">${[p.method, p.refNo].filter(Boolean).map(esc).join(' · ')}</td><td class="num" data-l="LKR amount: ">${p.cancelled ? 'Cancelled' : PV.paid(p) === null ? 'No rate' : PV.money(PV.paid(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total in LKR</td><td class="num">${PV.money(all.sum)}</td></tr></tfoot></table></div></div>`;
+<div class="hr"><h3>All payments</h3><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Paid to</th><th>Paid for</th><th>Amount</th><th>Payment by</th><th class="num">LKR amount</th></tr></thead><tbody>${shown.map((p) => `<tr${p.cancelled ? ' class="off"' : ''}><td data-l="Date: ">${esc(fd(p.date))}</td><td data-l="Voucher: "><button class="lk" data-id="${esc(p.id)}">${esc(p.no)}</button>${p.cancelled ? ' (cancelled)' : ''}${bookOf(p) ? `<small class="bk">${esc(bookOf(p))}</small>` : ''}</td><td class="tt">${esc(p.payTo)}</td><td data-l="Paid for: ">${PV.what(p).map(esc).join('<br>')}</td><td data-l="Amount: ">${esc(p.cur + ' ' + PV.money(PV.full(p)))}</td><td data-l="Payment by: ">${[p.method, p.refNo].filter(Boolean).map(esc).join(' · ')}</td><td class="num" data-l="LKR amount: ">${p.cancelled ? 'Cancelled' : PV.paid(p) === null ? 'No rate' : PV.money(PV.paid(p))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total in LKR</td><td class="num">${PV.money(all.sum)}</td></tr></tfoot></table></div></div>`;
   }
   $('r_tp').onclick = $('r_th').onclick = (e) => { rep = e.target.id === 'r_tp' ? 'pay' : 'hot'; drawReport(); };
-  $('p_tno').oninput = () => drawReport();
+  $('p_tno').oninput = () => drawReport(); $('p_can').onchange = () => drawReport();
   function drawReport() {
     if (!bookings) return;
     const pay = rep === 'pay' && seesPay();
@@ -954,7 +955,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('brep').onclick = () => { if (!leaveForm()) return; rep = seesPay() && (role === 'accounts' || tab === 'pay') ? 'pay' : 'hot'; show('rw'); drawReport(); };
   $('r_back').onclick = () => show('lw');
   $('r_pre').onclick = (e) => { const p = e.target.dataset.p; if (p) { [$('r_from').value, $('r_to').value] = PRESET[p](); drawReport(); } };
-  $('r_clear').onclick = () => { if (rep === 'pay') $('p_tno').value = ''; else blank(); drawReport(); };
+  $('r_clear').onclick = () => { if (rep === 'pay') { $('p_tno').value = ''; $('p_can').checked = true; } else blank(); drawReport(); };
   $('r_q').oninput = drawReport; ['r_hotel', 'r_from', 'r_to', 'r_by', 'r_can'].forEach((i) => { $(i).onchange = drawReport; });
   $('r_print').onclick = () => print();
   $('rres').onclick = (e) => {
@@ -967,7 +968,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     /* A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe. */
     const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     if (rep === 'pay' && seesPay()) {
-      const l = tourPays(), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status', 'Company', 'Paid from bank'];
+      const l = tourPays().filter((p) => $('p_can').checked || !p.cancelled), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status', 'Company', 'Paid from bank'];
       const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '', coName(p.co), bookOf(p)]);
       dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(10).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
     }
