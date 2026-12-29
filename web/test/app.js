@@ -224,7 +224,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; closeNom(); $('nlist').textContent = ''; fillNom(''); pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; fillNom(''); pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -275,7 +275,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); noms = Object.entries(v.nominalCodes || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })); fillNom($('u_nom').value); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); fillNom($('u_nom').value); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -747,7 +747,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
   /* ---------- nominal codes: each with its description, chosen for a supplier ---------- */
-  let noms = [], nEdit = null, nSure = '';
+  /* Two lists on one page: the nominal codes, and the DMC nominal codes, which are only kept as a list. nList is the open one. */
+  const NLISTS = { nominalCodes: 'Nominal codes', dmcNominalCodes: 'DMC Nominal codes' };
+  let noms = [], dmcNoms = [], nList = 'nominalCodes', nEdit = null, nSure = '';
+  const listNow = () => (nList === 'nominalCodes' ? noms : dmcNoms), oneNom = () => (nList === 'nominalCodes' ? 'nominal code' : 'DMC nominal code');
   const cleanNom = (v, n) => cut(cut(v, 400).replace(/\s+/g, ' '), n), nomAt = (code) => noms.find((x) => code && same(x.code) === same(code));
   const nomText = (code) => { const x = nomAt(code); return x ? nomTextOf(x) : code; };
   /* A code that is no longer in the list stays with its supplier until another is chosen. */
@@ -756,26 +759,27 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('u_nom').innerHTML = `<option value="">${noms.length ? 'Choose...' : 'No nominal codes saved yet'}</option>` + (now && !x ? `<option value="${esc(now)}">${esc(now)} (no description)</option>` : '') + noms.map((k) => `<option value="${esc(k.code)}">${esc(nomText(k.code))}</option>`).join('');
     $('u_nom').value = now;
   }
-  function editNom(x) { nEdit = x; $('n_name').value = x ? x.name : ''; $('n_code').value = x ? x.code : ''; $('n_t').textContent = x ? 'Edit nominal code' : 'Add a nominal code'; $('n_go').textContent = x ? 'Save changes' : 'Add nominal code'; $('n_x').classList.toggle('hide', !x); }
-  const usedBy = (code) => suppliers.filter((h) => h.nom && same(h.nom) === same(code));
+  function editNom(x) { nEdit = x; $('n_name').value = x ? x.name : ''; $('n_code').value = x ? x.code : ''; $('n_t').textContent = (x ? 'Edit ' : 'Add a ') + oneNom(); $('n_go').textContent = x ? 'Save changes' : 'Add ' + oneNom(); $('n_x').classList.toggle('hide', !x); }
+  const usedBy = (code) => suppliers.filter((h) => nList === 'nominalCodes' && h.nom && same(h.nom) === same(code));
   function drawNoms() {
-    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run);
-    $('nlist').innerHTML = staffOn === null ? '<small style="color:var(--mu)">Loading...</small>' : noms.map((x) => { const n = usedBy(x.code).length; return `<div class="ho"><div><strong>${esc(nomTextOf(x))}</strong>${n ? `<br><small>${many(n, 'supplier')}</small>` : ''}</div>${run ? `<div class="row"><button type="button" data-e="${esc(x.id)}">Edit</button><button type="button" class="d" data-d="${esc(x.id)}">${nSure === x.id ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">${run ? 'No nominal codes saved yet. Add one above.' : 'No nominal codes saved yet. Ask a host or the owner to add them.'}</small>`;
+    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run); $('n_h').textContent = NLISTS[nList]; $('n_note').textContent = 'The description says what the code is for.' + (nList === 'nominalCodes' ? ' The code is chosen when a supplier is added.' : '');
+    $('nlist').innerHTML = staffOn === null ? '<small style="color:var(--mu)">Loading...</small>' : listNow().map((x) => { const n = usedBy(x.code).length; return `<div class="ho"><div><strong>${esc(nomTextOf(x))}</strong>${n ? `<br><small>${many(n, 'supplier')}</small>` : ''}</div>${run ? `<div class="row"><button type="button" data-e="${esc(x.id)}">Edit</button><button type="button" class="d" data-d="${esc(x.id)}">${nSure === x.id ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">No ${oneNom()}s saved yet. ${run ? 'Add one above.' : 'Ask a host or the owner to add them.'}</small>`;
   }
   function closeNom() { editNom(null); nSure = ''; say('nmsg', ''); }
-  $('bnom').onclick = () => { if (!canPay() || !leaveForm()) return; closeNom(); show('nw'); drawNoms(); };
+  const openNoms = (l) => { if (!canPay() || !leaveForm()) return; nList = l; closeNom(); show('nw'); drawNoms(); };
+  $('bnom').onclick = () => openNoms('nominalCodes'); $('bdnom').onclick = () => openNoms('dmcNominalCodes');
   $('n_back').onclick = () => show('lw'); $('n_x').onclick = closeNom;
   $('nlist').onclick = (e) => {
-    const { e: ed, d } = e.target.dataset, x = noms.find((k) => k.id === (ed || d)); if (!x) return;
+    const { e: ed, d } = e.target.dataset, x = listNow().find((k) => k.id === (ed || d)), list = nList, tell = (...m) => { if (nList === list) say('nmsg', ...m); }; if (!x) return;
     if (ed) { editNom(x); say('nmsg', ''); scrollTo(0, 0); $('n_code').focus(); return; }
     if (nSure !== d) { nSure = d; drawNoms(); setTimeout(() => { if (nSure === d) { nSure = ''; drawNoms(); } }, 4000); return; }
     const n = usedBy(x.code).length;
-    nSure = ''; send(() => F.remove(at('lists/nominalCodes/' + d))).then(() => { if (nEdit && nEdit.id === d) editNom(null); say('nmsg', `${nomTextOf(x)} deleted.${n ? ` ${many(n, 'supplier')} still ${n === 1 ? 'has' : 'have'} this code. Edit ${n === 1 ? 'it' : 'them'} to choose another.` : ''}`); }, (y) => say('nmsg', why(y), true));
+    nSure = ''; send(() => F.remove(at('lists/' + list + '/' + d))).then(() => { if (nEdit && nEdit.id === d) editNom(null); tell(`${nomTextOf(x)} deleted.${n ? ` ${many(n, 'supplier')} still ${n === 1 ? 'has' : 'have'} this code. Edit ${n === 1 ? 'it' : 'them'} to choose another.` : ''}`); }, (y) => tell(why(y), true));
   };
   const nomTextOf = (x) => x.code + ' - ' + x.name;
   $('nf').onsubmit = async (e) => {
     e.preventDefault();
-    const was = nEdit, o = { name: cleanNom($('n_name').value, 200), code: cleanNom($('n_code').value, 30) }, now = was && noms.find((x) => x.id === was.id), had = nomAt(o.code);
+    const was = nEdit, o = { name: cleanNom($('n_name').value, 200), code: cleanNom($('n_code').value, 30) }, list = nList, tell = (...m) => { if (nList === list) say('nmsg', ...m); }, now = was && listNow().find((x) => x.id === was.id), had = listNow().find((x) => o.code && same(x.code) === same(o.code));
     if (!o.code) { say('nmsg', 'Type the nominal code.', true); return; }
     if (!o.name) { say('nmsg', 'Type the nominal description, such as Transport.', true); return; }
     if (had && (!was || had.id !== was.id)) { say('nmsg', `${o.code} is already in the list, for ${had.name}.`, true); return; }
@@ -784,10 +788,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     editNom(null); say('nmsg', ''); $('n_code').focus();
     try {
       /* The suppliers with this code get the new one together with the list. */
-      const up = { ['lists/nominalCodes/' + (was ? was.id : F.push(at('lists/nominalCodes')).key)]: o };
+      const up = { [`lists/${list}/` + (was ? was.id : F.push(at('lists/' + list)).key)]: o };
       if (was && was.code !== o.code) usedBy(was.code).forEach((h) => { up['suppliers/' + h.id + '/nom'] = o.code; });
-      await send(() => F.update(F.ref(db, home), up)); say('nmsg', nomTextOf(o) + (was ? ' saved.' : ' added.'));
-    } catch (x) { if (view === 'nw' && !nEdit && !$('n_code').value && !$('n_name').value) { editNom(was); $('n_code').value = o.code; $('n_name').value = o.name; } say('nmsg', nomTextOf(o) + ' was not saved. ' + why(x), true); }
+      await send(() => F.update(F.ref(db, home), up)); tell(nomTextOf(o) + (was ? ' saved.' : ' added.'));
+    } catch (x) { if (view === 'nw' && nList === list && !nEdit && !$('n_code').value && !$('n_name').value) { editNom(was); $('n_code').value = o.code; $('n_name').value = o.name; } tell(nomTextOf(o) + ' was not saved. ' + why(x), true); }
   };
   function closeSup() { editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
   function drawSup() {
@@ -1541,7 +1545,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), nominalCodes: noms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1591,9 +1595,9 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       await send(() => ownWrite((move) => { const id = F.push(at('ourBanks')).key, nom = cut(x.nom, 30); return { ...move, ['ourBanks/' + id]: a, ...(nom ? { ['settings/' + nomKey(id)]: nom } : {}) }; }));
     }
     if (expCodes) for (const [k, d] of Object.entries(o.expenseCodes && typeof o.expenseCodes === 'object' ? o.expenseCodes : {})) if (/^[A-Z0-9-]{1,10}$/.test(k) && typeof d === 'string' && d.trim() && !codes()[k]) await send(() => F.set(at('expenseCodes/' + k), d.trim().slice(0, 200)));
-    if (staffOn === true && canRun() && Array.isArray(o.nominalCodes)) {
-      const up = {}, seen = new Set(noms.map((x) => same(x.code)));
-      o.nominalCodes.forEach((x) => { const n = { name: cleanNom(x && x.name, 200), code: cleanNom(x && x.code, 30) }; if (!n.name || !n.code || seen.has(same(n.code))) return; seen.add(same(n.code)); up['lists/nominalCodes/' + F.push(at('lists/nominalCodes')).key] = n; });
+    if (staffOn === true && canRun()) {
+      const up = {};
+      [['nominalCodes', noms], ['dmcNominalCodes', dmcNoms]].forEach(([l, have]) => { const seen = new Set(have.map((x) => same(x.code))); (Array.isArray(o[l]) ? o[l] : []).forEach((x) => { const n = { name: cleanNom(x && x.name, 200), code: cleanNom(x && x.code, 30) }; if (!n.name || !n.code || seen.has(same(n.code))) return; seen.add(same(n.code)); up[`lists/${l}/` + F.push(at('lists/' + l)).key] = n; }); });
       nc = Object.keys(up).length; if (nc) await send(() => F.update(F.ref(db, home), up));
     }
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {

@@ -105,7 +105,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 .b .dt{display:none}.b .l1{display:block;font-size:18px;line-height:1.3}.b .l2{display:block;font-weight:500;margin-top:4px}.b small{display:block;font-size:14px;line-height:1.6;margin-top:10px}.b .vn{display:block}
 .g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3,#cw .g3{grid-template-columns:minmax(0,1fr);gap:0}#f_ages{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #f_pt{font-size:14px}
-.lr{grid-template-columns:104px minmax(0,1fr) auto;gap:8px;margin-bottom:18px}.lr>.nm{grid-column:1/-1}.lr>:nth-child(3){grid-column:2/-1}.lr>:nth-child(4){grid-column:1/3}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}#order{margin-top:14px;gap:10px}#order button{min-height:40px;font-size:14px;padding:6px 14px}#az{right:0;top:84px;bottom:calc(92px + env(safe-area-inset-bottom,0px));height:auto;transform:none;width:20px;border-width:1px 0 1px 1px;border-radius:10px 0 0 10px;font-size:11px}#azb{right:38px}.wrap:has(~#az:not(.hide)){padding-right:28px}#bown{margin-top:8px}.rr input,.rr select{padding:13px 10px}.rr>.cb:first-child{grid-column:1/-1}.rr>.cb:nth-child(4)>[role=listbox]{left:auto}
+.lr{grid-template-columns:104px minmax(0,1fr) auto;gap:8px;margin-bottom:18px}.lr>.nm{grid-column:1/-1}.lr>:nth-child(3){grid-column:2/-1}.lr>:nth-child(4){grid-column:1/3}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}#order{margin-top:14px;gap:10px}#order button{min-height:40px;font-size:14px;padding:6px 14px}#az{right:0;top:84px;bottom:calc(92px + env(safe-area-inset-bottom,0px));height:auto;transform:none;width:20px;border-width:1px 0 1px 1px;border-radius:10px 0 0 10px;font-size:11px}#azb{right:38px}.wrap:has(~#az:not(.hide)){padding-right:28px}#bown,#bdnom{margin-top:8px}.rr input,.rr select{padding:13px 10px}.rr>.cb:first-child{grid-column:1/-1}.rr>.cb:nth-child(4)>[role=listbox]{left:auto}
 .sp{padding:16px;margin-top:18px}.note{padding:16px;margin-top:18px}
 .ho{padding:18px 0;gap:14px}.ho>div:first-child{flex:1 1 100%}.ho strong{font-size:17px}.ho small{font-size:14px;line-height:1.7}.ho .row{width:100%;gap:10px}.ho .row button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}.hopen{width:100%}.hline{font-size:15px}.hline .hopen{font-size:17px}.cts{gap:4px 14px}.hline{gap:6px}
 .pr{padding:18px 0;gap:12px;overflow-wrap:anywhere}.pr small{font-size:14px}
@@ -170,7 +170,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="row"><button type="button" id="c_back">Back</button></div>
  </div>
  <div class="card hide" id="nw">
-  <h2>Nominal codes</h2><div class="m">The description says what the code is for. The code is chosen when a supplier is added.</div>
+  <h2 id="n_h">Nominal codes</h2><div class="m" id="n_note">The description says what the code is for. The code is chosen when a supplier is added.</div>
   <form id="nf"><h3 id="n_t" style="margin:14px 0 0;font-size:15px">Add a nominal code</h3>
    <div class="g2 st"><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div><div><label for="n_name">Nominal description</label><input id="n_name" maxlength="200" autocomplete="off" placeholder="Transport"></div></div>
    <div class="row"><button class="p" id="n_go">Add nominal code</button><button type="button" id="n_x" class="hide">Cancel</button></div></form>
@@ -314,7 +314,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
-  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button> <button type="button" id="bdnom">DMC Nominal codes</button>
    <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
     <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
