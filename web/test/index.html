@@ -171,11 +171,11 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  </div>
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
-  <form id="uf"><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required>
+  <form id="uf"><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
    <div id="u_accts"></div><div class="row"><button type="button" id="u_add_acct">+ Add bank account</button></div>
    <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x" class="hide">Cancel</button></div></form>
   <div class="m" id="umsg" role="status"></div>
-  <input id="u_q" type="search" placeholder="Search supplier, bank or account no..." aria-label="Search suppliers" style="margin-top:14px">
+  <input id="u_q" type="search" placeholder="Search name, short name, bank..." aria-label="Search suppliers" style="margin-top:14px">
   <div id="ulist" style="margin-top:8px"></div>
   <div class="row"><button type="button" id="u_back">Back</button></div>
  </div>

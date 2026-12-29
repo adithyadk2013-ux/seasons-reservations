@@ -435,17 +435,17 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (id.startsWith('age')) { $('mon' + i).value = '0'; $('mon' + i).parentNode.classList.toggle('hide', value !== '0'); }
   });
   /* A box to type in, with a list of names under it. pick gets the chosen name, or nothing when Enter is pressed on what was typed. */
-  function combo(box, list, id, names, pick, none) {
+  function combo(box, list, id, names, pick, none, short = () => '') {
     let now = -1, all = true;
     const open = () => !list.classList.contains('hide');
     function shut() { list.classList.add('hide'); list.textContent = ''; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); now = -1; }
     /* Names that start with the typed letters come first, then those with a word that does, then the rest. */
     function draw() {
-      const q = all ? '' : same(box.value), rank = (n) => { const s = same(n); return s.startsWith(q) ? 0 : s.includes(' ' + q) ? 1 : 2; };
-      const l = names().filter((n) => same(n).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      const q = all ? '' : same(box.value), rank = (n) => { const l = [same(n), same(short(n))]; return l.some((s) => s && s.startsWith(q)) ? 0 : l.some((s) => s.includes(' ' + q)) ? 1 : 2; };
+      const l = names().filter((n) => same(n).includes(q) || same(short(n)).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
       if (!l.length) { shut(); if (none && !q && !names().length) { list.innerHTML = `<p>${esc(none)}</p>`; list.classList.remove('hide'); } return; }
       now = Math.min(now, l.length - 1);
-      list.innerHTML = l.map((n, i) => `<div role="option" id="${id}${i}" data-n="${esc(n)}" aria-selected="${i === now}">${esc(n)}</div>`).join('');
+      list.innerHTML = l.map((n, i) => `<div role="option" id="${id}${i}" data-n="${esc(n)}" aria-selected="${i === now}">${esc(n)}${short(n) ? ` (${esc(short(n))})` : ''}</div>`).join('');
       list.classList.remove('hide'); box.setAttribute('aria-expanded', 'true');
       if (now >= 0) { box.setAttribute('aria-activedescendant', id + now); list.children[now].scrollIntoView({ block: 'nearest' }); } else box.removeAttribute('aria-activedescendant');
     }
@@ -739,10 +739,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     supStop = () => { clearTimeout(again); off(); }; watch();
   }
   let uEdit = null, uSure = '';
-  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...bankFields(o.banks || accountsOf(o)) });
-  const readSup = () => ({ name: val('u_name'), banks: readBanks('u') });
+  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...bankFields(o.banks || accountsOf(o)) });
+  const readSup = () => ({ name: val('u_name'), short: val('u_short'), banks: readBanks('u') });
   function editSup(h) {
-    uEdit = h; $('u_name').value = h ? h.name : ''; drawAccounts('u', accountsOf(h));
+    uEdit = h; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
   function closeSup() { editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
@@ -751,8 +751,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}</strong><br><small>${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
+    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
@@ -768,11 +768,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const typed = readSup(), o = supOf(typed), was = uEdit, now = was && suppliers.find((h) => h.id === was.id);
     if (!o.name) { say('umsg', 'Type the supplier name.', true); return; }
     if (suppliers.some((h) => same(h.name) === same(o.name) && (!was || h.id !== was.id))) { say('umsg', o.name + ' is already in the list. Press Edit beside it to change it.', true); return; }
+    /* A short name stands for one supplier only, so a payment never goes to the wrong one. */
+    const taken = suppliers.find((h) => (!was || h.id !== was.id) && ((o.short && [h.name, h.short].some((n) => same(n) === same(o.short))) || (h.short && same(h.short) === same(o.name)))); if (taken) { say('umsg', `${o.short && [taken.name, taken.short].some((n) => same(n) === same(o.short)) ? o.short : o.name} is already used for ${taken.name}. Use another one.`, true); return; }
     if (was && (!now || JSON.stringify(supOf(now)) !== JSON.stringify(supOf(was)))) { say('umsg', 'Someone else changed this supplier while you were editing. Press Cancel, then Edit again.', true); return; }
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     editSup(null);
     try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); say('umsg', o.name + (was ? ' saved.' : ' added.')); }
-    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_name').value = typed.name; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
+    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
   };
 
   /* ---------- the Excel file for the bank ---------- */
@@ -1140,7 +1142,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
+    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
@@ -1207,8 +1209,11 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const inns = new Set([...hotels.map((h) => h.name), ...(bookings || []).map((b) => b.hotel)].map(same)), own = new Set(suppliers.map((h) => same(h.name))), b = resOf();
     return payNames().filter((n) => own.has(same(n)) || !inns.has(same(n)) || (b && same(b.hotel) === same(n)));
   }
-  const payee = () => { const v = $('g_to').value.trim(); return payNames().find((n) => same(n) === same(v)) || v; };
-  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }), shutTo = toBox.shut;
+  /* The short name of a supplier stands for the full one, which is what is saved and printed. */
+  const shortOf = (n) => (named(suppliers, n) || {}).short || '';
+  const byShort = (v) => { const l = v && !named(hotels, v) && !named(suppliers, v) ? suppliers.filter((h) => h.short && same(h.short) === same(v)) : []; return l.length === 1 ? l[0].name : ''; };
+  const payee = () => { const v = $('g_to').value.trim(); return byShort(v) || payNames().find((n) => same(n) === same(v)) || v; };
+  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }, '', shortOf), shutTo = toBox.shut;
   function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
   function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
   $('g_to').addEventListener('input', () => say('g_tom', ''));
@@ -1534,6 +1539,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {
       if (!x || typeof x !== 'object') continue;
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
+      if (here && here.short) n.short = here.short;
       await send(() => F.set(at('suppliers/' + (here ? here.id : F.push(at('suppliers')).key)), n)); if (!here) u++;
     }
     let m = 0, rc = '';
