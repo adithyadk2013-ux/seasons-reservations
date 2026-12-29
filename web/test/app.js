@@ -649,13 +649,14 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const owns = () => { const l = Object.entries(ourBanks || {}).map(([id, a]) => ({ ...a, id })).sort((a, b) => (a.id < b.id ? -1 : 1)); return l.length ? l : oldOwn(); };
   /* The logo is looked up by account number, so adding one also shows it on vouchers already made. */
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
-  const hnbAcc = () => (owns().find((a) => a.code === HNB) || {}).accNo || '';
+  const hnbAcc = () => (owns().find((a) => a.code === HNB && coOf(a) === 'sw') || owns().find((a) => a.code === HNB) || {}).accNo || '';
   const isSet = () => !!hnbAcc();
   let ownPick = '', coPick = '', counts = null;
-  /* An account without a company (saved before there were companies) is offered for all of them. */
+  /* Accounts saved before there were companies belong to Seasons Worldwide. Each company is offered only its own. */
+  const coOf = (a) => a.co || 'sw';
   const coName = (k) => (COMPANIES[k] ? COMPANIES[k].name : '');
   const coOpts = (first) => `<option value="">${first}</option>` + Object.keys(COMPANIES).map((k) => `<option value="${k}">${esc(coName(k))}</option>`).join('');
-  const coOwns = () => owns().filter((a) => coPick && (!a.co || a.co === coPick));
+  const coOwns = () => owns().filter((a) => coOf(a) === coPick);
   /* Every bank account counts its vouchers from 0001, so the bank is shown with the number. */
   const bookOf = (p) => (p.book ? p.ourBank || p.bookBank || '' : '');
   const payNoOf = (p) => p.no + (bookOf(p) ? ' · ' + bookOf(p) : '');
@@ -675,13 +676,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const none = coPick ? `No bank account is saved for ${esc(coName(coPick))} yet. ` : 'Our bank account is not saved yet. ';
     const pick = all && !coPick ? 'Choose the company first, then our bank account. ' : l.length && !o.ourAcc ? 'Choose our bank account first. Then the rest of the voucher can be filled in. ' : '';
     $('g_onote').innerHTML = canRun() ? `${(coPick ? l.length : all) || wait ? pick : none + 'Add it first. '}<button type="button" class="lk" id="g_oset">${all ? 'Change our bank details' : 'Add our bank details'}</button>` : (coPick ? l.length : all) || wait ? pick : none + 'Ask a host or the owner to add it.';
-    if ($('g_oset')) $('g_oset').onclick = $('bown').onclick;
+    if ($('g_oset')) $('g_oset').onclick = () => { const k = coPick; $('bown').onclick(); if (view === 'cw') $('c_co').value = k; };
     drawTotal();
   }
   /* Choosing the bank alone is not yet something to lose, so it does not count as a change. */
   $('g_own').oninput = (e) => { e.stopPropagation(); ownPick = $('g_own').value; drawOurs(); };
   $('g_co').oninput = (e) => { e.stopPropagation(); coPick = $('g_co').value; if (!ours()) ownPick = ''; drawOurs(); };
-  $('c_co').innerHTML = coOpts('Any company');
+  $('c_co').innerHTML = coOpts('Choose...');
   let cEdit = null, cSure = '', cLogo = '', cRead = 0;
   function setLogo(d) { cRead++; cLogo = d || ''; $('c_file').value = ''; $('c_lbox').classList.toggle('hide', !cLogo); if (cLogo) $('c_logo').src = cLogo; else $('c_logo').removeAttribute('src'); }
   /* Any picture becomes a small PNG, so vouchers stay quick to open and print. */
@@ -698,13 +699,14 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('c_file').onchange = async () => { const f = $('c_file').files[0]; if (!f) return; const n = ++cRead; say('cmsg', ''); try { const d = await readLogo(f); if (n === cRead) setLogo(d); } catch (x) { if (n === cRead) { $('c_file').value = ''; say('cmsg', x.message, true); } } };
   $('c_lx').onclick = () => setLogo('');
-  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_co').value = (a && a.co) || ''; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
+  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_co').value = a ? coOf(a) : ''; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
   function closeOwn() { editOwn(null); cSure = ''; $('c_note').textContent = $('clist').textContent = ''; say('cmsg', ''); }
   function drawOwn() {
     const on = !!(ourBanks && payFile), l = owns(); $('cf').classList.toggle('hide', !on || !canRun());
     if (ourBanks === false || payFile === false) { if (!$('c_note').querySelector('#ru_cp')) { $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('This page is not switched on yet.')}</div>`; wireRules(); } }
     else $('c_note').textContent = '';
-    $('clist').innerHTML = l.map((a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>${a.co ? esc(coName(a.co)) + '<br>' : ''}Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">${ourBanks === null || payFile === null ? 'Loading...' : canRun() ? 'No bank accounts saved yet.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`;
+    const row = (a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`, wait = ourBanks === null || payFile === null;
+    $('clist').innerHTML = wait ? '<small style="color:var(--mu)">Loading...</small>' : Object.keys(COMPANIES).map((k) => `<h3 class="ch">${esc(coName(k))}</h3>` + (l.filter((a) => coOf(a) === k).map(row).join('') || `<small style="color:var(--mu)">${canRun() ? 'No bank accounts saved yet. Add one above.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`)).join('');
   }
   /* The account from before moves into the list with the first change. */
   const ownWrite = (more) => { const old = owns()[0], move = old && !old.id ? { ['ourBanks/' + F.push(at('ourBanks')).key]: { bank: old.bank, accNo: old.accNo, code: old.code } } : {}; return F.update(F.ref(db, home), { ...(payFile && payFile.from ? { payFile: null } : {}), ...more(move) }); };
@@ -718,6 +720,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   };
   $('cf').onsubmit = async (e) => {
     e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...($('c_co').value ? { co: $('c_co').value } : {}), ...(cLogo ? { logo: cLogo } : {}) };
+    if (!o.co) { say('cmsg', 'Choose the company.', true); return; }
     if (!o.bank) { say('cmsg', 'Type the bank name.', true); return; }
     if (!/^\d{4,20}$/.test(o.accNo)) { say('cmsg', 'Type the account number, numbers only.', true); return; }
     if (!/^\d{4}$/.test(o.code)) { say('cmsg', 'Type the bank code, 4 numbers.', true); return; }
