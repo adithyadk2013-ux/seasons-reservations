@@ -1109,6 +1109,12 @@ ${more.length ? `<div class="note">Already used, but not in this list: ${more.sl
   const pax = (b) => (Number(b.adults) || 0) + (Number(b.children) || 0) + (Number(b.infants) || 0);
   const paxText = (b) => [[b.adults, 'adult', 'adults'], [b.children, 'child', 'children'], [b.infants, 'infant', 'infants']].filter(([n]) => Number(n) > 0).map(([n, one, more]) => n + ' ' + (Number(n) === 1 ? one : more)).join(', ');
   const roomsOf = (b) => b.rooms.reduce((t, r) => t + (parseInt(r.n, 10) || 0), 0);
+  /* Room nights: nights x rooms. For guests staying in a period, only the nights inside it; the night of the last day counts. */
+  const daysTo = (a, z) => Math.max(0, Math.round((Date.parse(z) - Date.parse(a)) / 864e5));
+  const inPeriod = () => $('r_by').value === 'stay' && !!range()[0];
+  const allNights = (b) => daysTo(b.checkin, checkout(b));
+  function nightsIn(b) { if (!inPeriod()) return allNights(b); const [a, z] = range(), o = checkout(b), end = addDays(z, 1); return daysTo(b.checkin > a ? b.checkin : a, o < end ? o : end); }
+  const roomNights = (b) => nightsIn(b) * roomsOf(b);
   const roomText = (b) => b.rooms.map((r) => [r.n, r.type, r.basis].filter(Boolean).join(' ')).join(', ');
   const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   function byHotel(rows) {
@@ -1158,11 +1164,14 @@ ${!l.length ? '' : `<div class="hr"><h3>Total for each payee</h3><div class="rt 
     $('r_pre').querySelectorAll('button').forEach((b) => { const [a, z] = PRESET[b.dataset.p](); b.setAttribute('aria-pressed', String(a === $('r_from').value && z === $('r_to').value)); });
     const rows = reportRows(), groups = byHotel(rows), live = rows.filter((b) => b.type !== 'Cancellation'), sum = (f, l) => l.reduce((t, b) => t + f(b), 0);
     const by = { stay: 'Staying', in: 'Checking in', out: 'Checking out' }[$('r_by').value], q = $('r_q').value.trim();
+    const unknown = live.filter((b) => !allNights(b) || !roomsOf(b)).length;
     const noDate = bookings.filter((b) => !isDate(b.checkin)).length;
     $('rres').innerHTML = `<p class="rcap"><b>${by}: ${esc(period())}</b>${$('r_hotel').value ? ' · ' + esc($('r_hotel').selectedOptions[0].text) : ''}${q ? ' · search “' + esc(q) + '”' : ''}</p>
-<div class="sum"><div><b>${live.length}</b>Bookings</div><div><b>${new Set(live.map((b) => same(b.hotel))).size}</b>Hotels</div><div><b>${sum(roomsOf, live)}</b>Rooms</div><div><b>${sum(pax, live)}</b>Guests</div></div>
+<div class="sum"><div><b>${live.length}</b>Bookings</div><div><b>${new Set(live.map((b) => same(b.hotel))).size}</b>Hotels</div><div><b>${sum(roomNights, live)}</b>Room nights</div><div><b>${sum(pax, live)}</b>Guests</div></div>
+${live.length ? `<p class="rcap">Room nights = number of nights × number of rooms.${inPeriod() ? ' Only the nights in this period are counted.' : ''}</p>` : ''}
+${unknown ? `<p class="rcap"><b>${many(unknown, 'booking')} without a number of nights or rooms ${unknown === 1 ? 'counts' : 'count'} as 0 room nights.</b></p>` : ''}
 ${rows.length > live.length ? `<p class="rcap">Totals leave out ${many(rows.length - live.length, 'cancelled booking')}.</p>` : ''}
-${groups.map((h) => { const l = h.rows.filter((b) => b.type !== 'Cancellation'); return `<div class="hr"><h3>${esc(h.name)}</h3><small>${many(l.length, 'booking')} · ${many(sum(roomsOf, l), 'room')} · ${many(sum(pax, l), 'guest')}</small><div class="rt"><table><thead><tr><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Guest</th><th>People</th><th>Rooms</th><th>Voucher no</th></tr></thead><tbody>${h.rows.map((b) => `<tr${b.type === 'Cancellation' ? ' class="off"' : ''}><td>${esc(fd(b.checkin))}</td><td>${esc(fd(checkout(b)))}</td><td>${esc(b.nights)}</td><td><button class="lk" data-id="${esc(b.id)}">${esc(b.guest)}</button>${b.type === 'Cancellation' ? ' (cancelled)' : b.type === 'Amendment' ? ' (' + esc(V.type(b).toLowerCase()) + ')' : ''}</td><td>${esc(paxText(b))}</td><td>${esc(roomText(b))}</td><td>${esc(vno(b))}</td></tr>`).join('')}</tbody></table></div></div>`; }).join('') || '<p class="rcap">No bookings match. Try another hotel or other dates.</p>'}
+${groups.map((h) => { const l = h.rows.filter((b) => b.type !== 'Cancellation'); return `<div class="hr"><h3>${esc(h.name)}</h3><small>${many(l.length, 'booking')} · ${many(sum(roomNights, l), 'room night')} · ${many(sum(pax, l), 'guest')}</small><div class="rt"><table><thead><tr><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Guest</th><th>People</th><th>Rooms</th><th>Room nights</th><th>Voucher no</th></tr></thead><tbody>${h.rows.map((b) => `<tr${b.type === 'Cancellation' ? ' class="off"' : ''}><td>${esc(fd(b.checkin))}</td><td>${esc(fd(checkout(b)))}</td><td>${nightsIn(b) === allNights(b) ? esc(b.nights) : nightsIn(b) + ' of ' + allNights(b)}</td><td><button class="lk" data-id="${esc(b.id)}">${esc(b.guest)}</button>${b.type === 'Cancellation' ? ' (cancelled)' : b.type === 'Amendment' ? ' (' + esc(V.type(b).toLowerCase()) + ')' : ''}</td><td>${esc(paxText(b))}</td><td>${esc(roomText(b))}</td><td>${b.type === 'Cancellation' ? '-' : roomNights(b)}</td><td>${esc(vno(b))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total room nights</td><td colspan="2">${sum(roomNights, l)}</td></tr></tfoot></table></div></div>`; }).join('') || '<p class="rcap">No bookings match. Try another hotel or other dates.</p>'}
 ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date ${noDate === 1 ? 'is' : 'are'} not in this report.</p>` : ''}`;
     $('r_print').disabled = $('r_csv').disabled = !rows.length;
     bar();
@@ -1188,9 +1197,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(11).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
     }
     /* Only older vouchers have infants, so the column is there only for those. */
-    const inf = reportRows().some((b) => Number(b.infants) > 0);
-    const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, b.guest, b.nationality, b.adults, b.children, ...(inf ? [b.infants] : []), roomsOf(b), roomText(b), b.tourNo, vno(b), V.type(b)]));
-    dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', 'Guest', 'Nationality', 'Adults', 'Children', ...(inf ? ['Infants'] : []), 'No of rooms', 'Rooms', 'Tour no', 'Voucher no', 'Type'], ...lines].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+    const inf = reportRows().some((b) => Number(b.infants) > 0), cut2 = inPeriod(), sumN = reportRows().filter((b) => b.type !== 'Cancellation').reduce((t, b) => t + roomNights(b), 0);
+    const lines = byHotel(reportRows()).flatMap((h) => h.rows.map((b) => [h.name, b.checkin, checkout(b), b.nights, ...(cut2 ? [nightsIn(b)] : []), b.guest, b.nationality, b.adults, b.children, ...(inf ? [b.infants] : []), roomsOf(b), roomText(b), b.type === 'Cancellation' ? 0 : roomNights(b), b.tourNo, vno(b), V.type(b)]));
+    dl(('hotel-report-' + period()).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [['Hotel', 'Check-in', 'Check-out', 'Nights', ...(cut2 ? ['Nights in this period'] : []), 'Guest', 'Nationality', 'Adults', 'Children', ...(inf ? ['Infants'] : []), 'No of rooms', 'Rooms', 'Room nights', 'Tour no', 'Voucher no', 'Type'], ...lines, ['Total room nights', ...Array(9 + (cut2 ? 1 : 0) + (inf ? 1 : 0)).fill(''), sumN, '', '', '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv');
   };
 
   /* ---------- accounts: payment vouchers ---------- */
