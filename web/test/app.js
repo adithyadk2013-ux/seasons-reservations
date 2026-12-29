@@ -161,7 +161,7 @@
   function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'bw', 'cw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
-    const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
+    const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
     /* The heading says which part is open. Accounts people always see theirs, and the sign-in page shows the name of the app. */
     const pays = role === 'accounts' || (view === 'gw' ? true : view === 'fw' ? false : view === 'vw' && cur ? !!cur.payTo : view === 'rw' ? rep === 'pay' && seesPay() : tab === 'pay');
     $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : 'Hotel Reservation System';
