@@ -381,8 +381,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.wrap{max-width:none}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
-  /* The ages of the children (years) and infants (months): one box for each. Kept in one text, such as 5|8. What was typed stays while the number is being changed. */
-  const AGES = { childAges: ['f_ch', 'Child', 'years', 17], infantAges: ['f_inf', 'Infant', 'months', 36] };
+  /* The ages of the children, one box for each. Infants are only counted. Kept in one text, such as 5|8. What was typed stays while the number is being changed. */
+  const AGES = { childAges: ['f_ch', 'Child', 'years', 17] };
   let ages = {};
   const ageN = (k) => Math.min(Math.max(Math.floor(Number($(AGES[k][0]).value)) || 0, 0), 30);
   const ageText = (k) => { const l = Array.from({ length: ageN(k) }, (_, i) => ages[k][i] || ''); return l.some(Boolean) ? l.join('|') : ''; };
@@ -392,7 +392,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   function setAges(d) { Object.keys(AGES).forEach((k) => { ages[k] = String(d[k] || '').split('|').map((v) => (/^\d{1,3}$/.test(v) ? v : '')); }); drawAges(); }
   setAges({});
-  $('f_ch').addEventListener('input', drawAges); $('f_inf').addEventListener('input', drawAges);
+  $('f_ch').addEventListener('input', drawAges);
   $('f_ages').addEventListener('input', (e) => { const i = e.target; ages[i.dataset.g][i.dataset.i] = i.value.trim(); });
   /* A currency typed in an older booking, or none at all, stays as it was. */
   const curOpts = (c) => { const l = [...$('g_cur').options].map((o) => o.value), up = String(c ?? '').trim().toUpperCase(), now = l.includes(up) ? up : String(c ?? ''); return [...new Set(['USD', ...l, now])].map((v) => `<option${v === now ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
@@ -435,7 +435,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const o = {}, was = editing;
     Object.keys(FM).forEach((k) => { const v = $(FM[k]).value.trim(); o[k] = NUM[k] && v !== '' ? Number(v) : v; });
     o.nationality = getNat();
-    const odd = [...$('f_ages').querySelectorAll('input')].find((i) => !i.validity.valid); if (odd) { say('msg', `Check the ages. Type whole numbers: children in years (up to ${AGES.childAges[3]}), infants in months (up to ${AGES.infantAges[3]}).`, true); odd.focus(); return; }
+    const odd = [...$('f_ages').querySelectorAll('input')].find((i) => !i.validity.valid); if (odd) { say('msg', `Check the ages. Type whole numbers, up to ${AGES.childAges[3]} years.`, true); odd.focus(); return; }
     Object.keys(AGES).forEach((k) => { o[k] = ageText(k); });
     if (!V.hasReason(o.type)) o.reason = '';
     if (o.type !== 'Amendment') o.amendNo = '';
