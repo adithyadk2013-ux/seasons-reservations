@@ -751,14 +751,14 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
   /* ---------- nominal codes: each with its description, chosen for the expenses of a payment ---------- */
-  /* Two lists on one page: the nominal codes, and the DMC nominal codes, which are only kept as a list. nList is the open one. */
+  /* Two lists on one page: the nominal codes, and the DMC nominal codes, for the vouchers of Seasons Holidays DMC. nList is the open one. */
   const NLISTS = { nominalCodes: 'Nominal codes', dmcNominalCodes: 'DMC Nominal codes' };
   let noms = [], dmcNoms = [], nList = 'nominalCodes', nEdit = null, nSure = '';
   const listNow = () => (nList === 'nominalCodes' ? noms : dmcNoms), oneNom = () => (nList === 'nominalCodes' ? 'nominal code' : 'DMC nominal code');
   const cleanNom = (v, n) => cut(cut(v, 400).replace(/\s+/g, ' '), n);
   function editNom(x) { nEdit = x; $('n_name').value = x ? x.name : ''; $('n_code').value = x ? x.code : ''; $('n_t').textContent = (x ? 'Edit ' : 'Add a ') + oneNom(); $('n_go').textContent = x ? 'Save changes' : 'Add ' + oneNom(); $('n_x').classList.toggle('hide', !x); }
   function drawNoms() {
-    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run); $('n_h').textContent = NLISTS[nList]; $('n_note').textContent = 'The description says what the code is for.' + (nList === 'nominalCodes' ? ' The code is chosen for each expense on a payment voucher.' : '');
+    const run = canRun() && staffOn === true; $('nf').classList.toggle('hide', !run); $('n_h').textContent = NLISTS[nList]; $('n_note').textContent = 'The description says what the code is for.' + (nList === 'nominalCodes' ? ' The code is chosen for each expense on a payment voucher. Seasons Holidays DMC has its own list.' : ' The code is chosen for each expense on a Seasons Holidays DMC payment voucher.');
     $('nlist').innerHTML = staffOn === null ? '<small style="color:var(--mu)">Loading...</small>' : listNow().map((x) => `<div class="ho"><div><strong>${esc(nomTextOf(x))}</strong></div>${run ? `<div class="row"><button type="button" data-e="${esc(x.id)}">Edit</button><button type="button" class="d" data-d="${esc(x.id)}">${nSure === x.id ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`).join('') || `<small style="color:var(--mu)">No ${oneNom()}s saved yet. ${run ? 'Add one above.' : 'Ask a host or the owner to add them.'}</small>`;
   }
   function closeNom() { editNom(null); nSure = ''; say('nmsg', ''); }
@@ -874,7 +874,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   /* Choosing the bank alone is not yet something to lose, so it does not count as a change. */
   $('g_own').oninput = (e) => { e.stopPropagation(); ownPick = $('g_own').value; drawOurs(); };
-  $('g_co').oninput = (e) => { e.stopPropagation(); coPick = $('g_co').value; if (!ours()) ownPick = ''; drawOurs(); };
+  $('g_co').oninput = (e) => { e.stopPropagation(); coPick = $('g_co').value; if (!ours()) ownPick = ''; drawNomSel(); drawOurs(); };
   $('c_co').innerHTML = coOpts('Choose...');
   let cEdit = null, cSure = '', cLogo = '', cRead = 0;
   function setLogo(d) { cRead++; cLogo = d || ''; $('c_file').value = ''; $('c_lbox').classList.toggle('hide', !cLogo); if (cLogo) $('c_logo').src = cLogo; else $('c_logo').removeAttribute('src'); }
@@ -1214,14 +1214,15 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
-  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('.ec').value, m = noms.find((x) => x.id === d.querySelector('.nm').value); return { ...(m ? { n: m.code, nd: m.name } : {}), ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
+  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('.ec').value, m = lineNoms().find((x) => x.id === d.querySelector('.nm').value); return { ...(m ? { n: m.code, nd: m.name } : {}), ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
   /* Expense codes: these four are always there, the others are saved for everyone under expenseCodes. */
   const CODES = { TE: 'Tour Expense', FA: 'Fuel Advance', FS: 'Final Settlement', GF: 'Guide Fees' };
   let expCodes = null, xLine = null, xSure = '';
   const codes = () => ({ ...(expCodes || {}), ...CODES });
   const codeOpts = (now) => { const c = codes(); return '<option value="">Code</option>' + [...Object.keys(CODES), ...Object.keys(c).filter((k) => !CODES[k]).sort(), ...(now && !c[now] ? [now] : [])].map((k) => `<option value="${esc(k)}"${k === now ? ' selected' : ''}>${esc(k)}${c[k] ? ' - ' + esc(c[k]) : ''}</option>`).join('') + '<option value="*">Other (add a code)</option>'; };
   /* Each line can have a nominal code, chosen by its description. The voucher keeps its own copy of both, so changing the list later does not change it. */
-  const nomOpts = (id) => `<option value="">${noms.length ? 'Nominal code' : 'No nominal codes saved yet'}</option>` + noms.map((x) => `<option value="${esc(x.id)}"${x.id === id ? ' selected' : ''}>${esc(nomTextOf(x))}</option>`).join('');
+  const lineNoms = () => (coPick === 'dmc' ? dmcNoms : noms);
+  const nomOpts = (id) => `<option value="">${lineNoms().length ? 'Nominal code' : `No ${coPick === 'dmc' ? 'DMC ' : ''}nominal codes saved yet`}</option>` + lineNoms().map((x) => `<option value="${esc(x.id)}"${x.id === id ? ' selected' : ''}>${esc(nomTextOf(x))}</option>`).join('');
   function drawNomSel() { $('lines').querySelectorAll('.nm').forEach((s) => { s.innerHTML = nomOpts(s.value); }); }
   const nomLine = (l) => (l.n ? [l.n, l.nd].filter(Boolean).join(' - ') : ''), nomsIn = (p) => [...new Set((p.lines || []).map(nomLine).filter(Boolean))].join(', ');
   function drawCodes() {
@@ -1405,7 +1406,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
     setPayee(d.payTo || ''); hotelTo = payee(); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
-    addLine({}); drawTotal(); drawPrev(); ownPick = coPick = ''; drawOurs();
+    addLine({}); drawTotal(); drawPrev(); ownPick = coPick = ''; drawNomSel(); drawOurs();
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
