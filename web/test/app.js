@@ -1259,7 +1259,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const shortOf = (n) => (named(suppliers, n) || {}).short || '';
   const byShort = (v) => { const l = v && !named(hotels, v) && !named(suppliers, v) ? suppliers.filter((h) => h.short && same(h.short) === same(v)) : []; return l.length === 1 ? l[0].name : ''; };
   const payee = () => { const v = $('g_to').value.trim(); return byShort(v) || payNames().find((n) => same(n) === same(v)) || v; };
-  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }, '', shortOf), shutTo = toBox.shut;
+  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) { dirty = true; hotelTo = ''; } fillBank(); drawBank(); }, '', shortOf), shutTo = toBox.shut;
   function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
   function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
   $('g_to').addEventListener('input', () => say('g_tom', ''));
@@ -1341,8 +1341,12 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('g_acct').oninput = () => { const a = payAccounts().find((x) => String(x.slot) === $('g_acct').value); setBank(a ? bankText(a) : ''); drawBank(); if (!a) $('g_accName').focus(); };
   /* On leaving the box, not on change: browsers skip change when the text ends up as it was before a name was picked, and then the wrong bank details would stay. */
   $('g_to').onblur = () => { setPayee(payee()); fillBank(); drawBank(); };
-  $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) setPayee(b.hotel); refill(); };
-  $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) setPayee(l[0].hotel); } refill(); });
+  /* The hotel is filled in only for a reservation voucher that someone chose, and goes again with that voucher. A name that someone typed or picked stays. */
+  let hotelTo = '';
+  function hotelIn(b) { if (b) { setPayee(b.hotel); hotelTo = payee(); } else if (hotelTo && payee() === hotelTo) { setPayee(''); hotelTo = ''; } refill(); }
+  $('g_to').addEventListener('input', () => { hotelTo = ''; });
+  $('g_res').onchange = () => hotelIn(resOf());
+  $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); hotelIn(null); if (l.length === 1) { setRes(vno(l[0])); refill(); } });
   $('gw').oninput = () => { dirty = true; drawTotal(); drawBank(); };
   $('addline').onclick = () => { addLine({}); dirty = true; drawTotal(); };
   $('gcancel').onclick = () => { if (leaveForm()) { if (payFrom) openV(payFrom); else show('lw'); } };
@@ -1373,7 +1377,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
-    setPayee(d.payTo || ''); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
+    setPayee(d.payTo || ''); hotelTo = payee(); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
     addLine({}); drawTotal(); drawPrev(); ownPick = coPick = ''; drawOurs();
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
