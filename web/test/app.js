@@ -372,9 +372,11 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.wrap{max-width:none}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
+  /* A currency typed in an older booking, or none at all, stays as it was. */
+  const curOpts = (c) => { const l = [...$('g_cur').options].map((o) => o.value), up = String(c ?? '').trim().toUpperCase(), now = l.includes(up) ? up : String(c ?? ''); return [...new Set(['USD', ...l, now])].map((v) => `<option${v === now ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
   function addRoom(r) {
     const d = document.createElement('div'); d.className = 'rr';
-    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', 'USD', 'Currency'], ['rate', 'Rate', 'Rate']].map(([k, p, l]) => `<input data-k="${k}" placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`).join('') + '<button type="button" aria-label="Remove room">✕</button>';
+    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
     d.lastChild.onclick = () => { d.remove(); dirty = true; };
     $('rooms').append(d);
   }
@@ -383,6 +385,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     editing = b; newTour();
     fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
+    /* No longer asked for. Only a voucher that already has them shows the box, so what it prints can still be changed. */
+    $('f_ambox').classList.toggle('hide', !d.amend);
     whys = {}; whyOf = $('f_type').value;
     $('f_pt').value = V.terms; drawPicks();
     setNat(d.nationality); title();
@@ -394,7 +398,6 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('fw').oninput = () => { dirty = true; };
   $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; if (tab === 'pay') openPay(); else openForm(null); } };
   /* A new row stays in the category of the row above it; a new category starts empty. */
-  $('addroom').onclick = () => { const l = $('rooms').lastElementChild; addRoom({ cat: l ? l.querySelector('[data-k=cat]').value : '', n: 1, cur: 'USD' }); dirty = true; };
   $('addcat').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; $('rooms').lastElementChild.querySelector('[data-k=cat]').focus(); };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
   /* One shared counter, so two people saving at once never get the same number. */
@@ -416,7 +419,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (!o.guest || !o.hotel || !o.checkin) { say('msg', 'Guest name, hotel and check-in date are required.', true); return; }
     if (!o.tourNo && !(was && !was.tourNo)) { say('msg', 'Type the tour number. The voucher number starts with it.', true); $('f_tno').focus(); return; }
     if (!vnTyped) o.voucherNo = autoV();
-    o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('input')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.cat || r.type || r.rate || r.basis);
+    o.rooms = [...$('rooms').children].map((d) => Object.fromEntries([...d.querySelectorAll('[data-k]')].map((i) => [i.dataset.k, i.value.trim()]))).filter((r) => r.cat || r.type || r.rate || r.basis);
     o.category = [...new Set(o.rooms.map((r) => r.cat).filter(Boolean))].join(', ').slice(0, 4000);
     const id = was ? was.id : F.push(at('bookings')).key;
     saving = true; $('fsave').disabled = true; say('msg', 'Saving...');
