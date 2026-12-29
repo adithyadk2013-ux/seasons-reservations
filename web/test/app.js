@@ -221,7 +221,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); cats = []; catForm(false);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -272,7 +272,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; cats = Object.entries(v.roomCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); drawCats(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -432,7 +432,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (id.startsWith('age')) { $('mon' + i).value = '0'; $('mon' + i).parentNode.classList.toggle('hide', value !== '0'); }
   });
   /* A box to type in, with a list of names under it. pick gets the chosen name, or nothing when Enter is pressed on what was typed. */
-  function combo(box, list, id, names, pick) {
+  function combo(box, list, id, names, pick, none) {
     let now = -1, all = true;
     const open = () => !list.classList.contains('hide');
     function shut() { list.classList.add('hide'); list.textContent = ''; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); now = -1; }
@@ -440,7 +440,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     function draw() {
       const q = all ? '' : same(box.value), rank = (n) => { const s = same(n); return s.startsWith(q) ? 0 : s.includes(' ' + q) ? 1 : 2; };
       const l = names().filter((n) => same(n).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-      if (!l.length) { shut(); return; }
+      if (!l.length) { shut(); if (none && !q && !names().length) { list.innerHTML = `<p>${esc(none)}</p>`; list.classList.remove('hide'); } return; }
       now = Math.min(now, l.length - 1);
       list.innerHTML = l.map((n, i) => `<div role="option" id="${id}${i}" data-n="${esc(n)}" aria-selected="${i === now}">${esc(n)}</div>`).join('');
       list.classList.remove('hide'); box.setAttribute('aria-expanded', 'true');
@@ -450,8 +450,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     box.onfocus = box.onclick = show;
     box.oninput = () => { all = !box.value.trim(); now = -1; list.scrollTop = 0; draw(); };
     box.onkeydown = (e) => {
-      const n = list.children.length;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open()) { show(); return; } now = e.key === 'ArrowDown' ? (now + 1) % n : (now <= 0 ? n : now) - 1; draw(); }
+      const n = list.querySelectorAll('[data-n]').length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (open() && !n) return; if (!open()) { show(); return; } now = e.key === 'ArrowDown' ? (now + 1) % n : (now <= 0 ? n : now) - 1; draw(); }
       else if (e.key === 'Enter') { e.preventDefault(); pick(open() && now >= 0 ? list.children[now].dataset.n : undefined); }
       else if (e.key === 'Escape' && open()) { e.stopPropagation(); shut(); }
     };
@@ -461,42 +461,57 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     return { shut, redraw: () => { if (open()) draw(); } };
   }
 
-  /* ---------- room categories: saved names, suggested in the rooms of a reservation voucher ---------- */
-  let cats = [], catEd = null, catSure = '', catNo = 0;
-  const cleanCat = (v) => cut(String(v ?? '').replace(/\s+/g, ' '), 100);
-  function catForm(on) { catEd = null; catSure = ''; $('rkf').classList.toggle('hide', !on); $('rknew').classList.toggle('hide', on); $('rknew').setAttribute('aria-expanded', on); $('rk_name').value = ''; say('rk_msg', ''); drawCats(); }
-  function drawCats() {
-    if (catEd && !cats.some((c) => c.id === catEd)) { catEd = null; $('rk_name').value = ''; }
-    $('rk_go').textContent = catEd ? 'Save changes' : 'Save room category';
-    $('rk_list').innerHTML = $('rkf').classList.contains('hide') ? '' : cats.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${catSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || '<div class="m">No room categories saved yet.</div>';
+  /* ---------- room categories, room types and meal plans: saved names, suggested in the rooms of a reservation voucher ---------- */
+  const PICKS = {
+    roomCategories: { k: 'cat', btn: 'rknew', title: 'Room categories', one: 'room category', ph: 'Deluxe Garden View' },
+    roomTypes: { k: 'type', btn: 'rtnew', title: 'Room types', one: 'room type', ph: 'DBL' },
+    mealPlans: { k: 'basis', btn: 'mpnew', title: 'Meal plans', one: 'meal plan', ph: 'HB' },
+  };
+  let savedNames = {}, pickOn = null, pickEd = null, pickSure = '', boxNo = 0;
+  const cleanPick = (v) => cut(String(v ?? '').replace(/\s+/g, ' '), 100), picksOf = (l) => savedNames[l] || [];
+  const upper = (t) => t[0].toUpperCase() + t.slice(1);
+  function pickForm(l) {
+    pickOn = l; pickEd = null; pickSure = ''; $('rkf').classList.toggle('hide', !l); $('rk_name').value = ''; say('rk_msg', '');
+    Object.keys(PICKS).forEach((x) => $(PICKS[x].btn).setAttribute('aria-expanded', x === l));
+    if (l) { $('rk_ti').textContent = PICKS[l].title; $('rk_l').textContent = upper(PICKS[l].one); $('rk_name').placeholder = PICKS[l].ph; }
+    drawPickList();
   }
-  $('rknew').onclick = () => { catForm(true); $('rk_name').focus(); };
-  $('rk_x').onclick = () => catForm(false);
+  function drawPickList() {
+    if (!pickOn) { $('rk_list').textContent = ''; return; }
+    const l = picksOf(pickOn), P = PICKS[pickOn];
+    if (pickEd && !l.some((c) => c.id === pickEd)) { pickEd = null; $('rk_name').value = ''; }
+    $('rk_go').textContent = pickEd ? 'Save changes' : 'Save ' + P.one;
+    $('rk_list').innerHTML = l.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${pickSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || `<div class="m">No ${P.title.toLowerCase()} saved yet.</div>`;
+  }
+  Object.keys(PICKS).forEach((l) => { $(PICKS[l].btn).onclick = () => { if (pickOn === l) { pickForm(null); return; } pickForm(l); $('rk_name').focus(); }; });
+  $('rk_x').onclick = () => pickForm(null);
   $('rkf').onsubmit = async (e) => {
     e.preventDefault(); if ($('rk_go').disabled) return;
-    const name = cleanCat($('rk_name').value), id = catEd, had = cats.find((c) => same(c.name) === same(name) && c.id !== id);
-    if (!name) { say('rk_msg', 'Type the room category.', true); return; }
+    const on = pickOn, name = cleanPick($('rk_name').value), id = pickEd, had = picksOf(on).find((c) => same(c.name) === same(name) && c.id !== id);
+    if (!name) { say('rk_msg', `Type the ${PICKS[on].one}.`, true); return; }
     if (had) { say('rk_msg', had.name + ' is already in the list.', true); return; }
     /* Emptied at once, so a name typed while this one is saving is never lost. */
-    $('rk_go').disabled = true; catEd = null; $('rk_name').value = ''; say('rk_msg', ''); drawCats(); $('rk_name').focus();
-    try { await send(() => F.set(at('lists/roomCategories/' + (id || F.push(at('lists/roomCategories')).key)), { name })); say('rk_msg', name + ' saved.'); }
-    catch (x) { if (!$('rk_name').value) { $('rk_name').value = name; catEd = id; drawCats(); } say('rk_msg', why(x), true); } finally { $('rk_go').disabled = false; }
+    $('rk_go').disabled = true; pickEd = null; $('rk_name').value = ''; say('rk_msg', ''); drawPickList(); $('rk_name').focus();
+    try { await send(() => F.set(at('lists/' + on + '/' + (id || F.push(at('lists/' + on)).key)), { name })); if (pickOn) say('rk_msg', name + ' saved.'); }
+    catch (x) { if (pickOn === on && !$('rk_name').value) { $('rk_name').value = name; pickEd = id; drawPickList(); } if (pickOn) say('rk_msg', name + ' was not saved. ' + why(x), true); } finally { $('rk_go').disabled = false; }
   };
   $('rk_list').onclick = (e) => {
-    const { e: ed, d } = e.target.dataset, c = cats.find((x) => x.id === (ed || d)); if (!c) return;
-    if (ed) { catEd = ed; $('rk_name').value = c.name; say('rk_msg', ''); drawCats(); $('rk_name').focus(); return; }
-    if (catSure !== d) { catSure = d; drawCats(); setTimeout(() => { if (catSure === d) { catSure = ''; drawCats(); } }, 4000); return; }
-    catSure = ''; send(() => F.remove(at('lists/roomCategories/' + d))).then(() => say('rk_msg', c.name + ' deleted from the list. Vouchers keep it.'), (x) => say('rk_msg', why(x), true));
+    const on = pickOn, { e: ed, d } = e.target.dataset, c = picksOf(on).find((x) => x.id === (ed || d)); if (!c) return;
+    if (ed) { pickEd = ed; $('rk_name').value = c.name; say('rk_msg', ''); drawPickList(); $('rk_name').focus(); return; }
+    if (pickSure !== d) { pickSure = d; drawPickList(); setTimeout(() => { if (pickSure === d) { pickSure = ''; drawPickList(); } }, 4000); return; }
+    pickSure = ''; send(() => F.remove(at('lists/' + on + '/' + d))).then(() => say('rk_msg', c.name + ' deleted from the list. Vouchers keep it.'), (x) => say('rk_msg', why(x), true));
   };
 
   /* A currency typed in an older booking, or none at all, stays as it was. */
   const curOpts = (c) => { const l = [...$('g_cur').options].map((o) => o.value), up = String(c ?? '').trim().toUpperCase(), now = l.includes(up) ? up : String(c ?? ''); return [...new Set(['USD', ...l, now])].map((v) => `<option${v === now ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
   function addRoom(r) {
     const d = document.createElement('div'); d.className = 'rr';
-    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (k === 'cat' ? `<div class="cb"><input data-k="cat" placeholder="${p}" aria-label="${l}" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${esc(r.cat)}"><div class="hide" role="listbox" aria-label="Saved room categories"></div></div>` : k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
+    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Meal plan'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (['cat', 'type', 'basis'].includes(k) ? `<div class="cb"><input data-k="${k}" placeholder="${p}" aria-label="${l}" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${esc(r[k])}"><div class="hide" role="listbox" aria-label="Saved names"></div></div>` : k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
     d.lastChild.onclick = () => { d.remove(); dirty = true; };
-    const box = d.querySelector('[data-k=cat]'), list = box.nextSibling, c = combo(box, list, 'cat' + (catNo += 1) + '_', () => cats.map((x) => x.name), (n) => { if (n) { box.value = n; dirty = true; } c.shut(); });
-    box.onblur = c.shut;
+    Object.keys(PICKS).forEach((l) => {
+      const P = PICKS[l], box = d.querySelector(`[data-k=${P.k}]`), c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', () => picksOf(l).map((x) => x.name), (n) => { if (n) { box.value = n; dirty = true; } c.shut(); }, `None saved yet. Add them with "+ ${upper(P.one)}" on the first page.`);
+      box.onblur = c.shut;
+    });
     $('rooms').append(d);
   }
   function openForm(b) {
@@ -1463,7 +1478,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, roomCategories: cats.map((c) => c.name), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1518,13 +1533,13 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
       await send(() => F.set(at('suppliers/' + (here ? here.id : F.push(at('suppliers')).key)), n)); if (!here) u++;
     }
-    let m = 0, rc = 0;
-    if (staffOn === true && canEdit() && Array.isArray(o.roomCategories)) {
-      const seen = new Set(cats.map((c) => same(c.name))), up = {};
-      o.roomCategories.forEach((v) => { const name = cleanCat(v); if (!name || seen.has(same(name))) return; seen.add(same(name)); up['lists/roomCategories/' + F.push(at('lists/roomCategories')).key] = { name }; });
-      rc = Object.keys(up).length; if (rc) await send(() => F.update(F.ref(db, home), up));
+    let m = 0, rc = '';
+    if (staffOn === true && canEdit()) for (const l of Object.keys(PICKS)) {
+      const seen = new Set(picksOf(l).map((c) => same(c.name))), up = {}; if (!Array.isArray(o[l])) continue;
+      o[l].forEach((v) => { const name = cleanPick(v); if (!name || seen.has(same(name))) return; seen.add(same(name)); up['lists/' + l + '/' + F.push(at('lists/' + l)).key] = { name }; });
+      const n = Object.keys(up).length; if (n) rc += ', ' + n + ' ' + PICKS[l].title.toLowerCase(); if (n) await send(() => F.update(F.ref(db, home), up));
     }
     if (staffOn === true) for (const k of Object.keys(KINDS)) m += await addStaff(k, [...Object.values((o.staff && o.staff[k]) || {}), ...[s[KINDS[k].set], ...list.map((b) => b && b[KINDS[k].field])].filter((t) => same(t)).map(parts)].filter((p) => p && typeof p === 'object'));
-    return `Imported ${add} new booking(s)${paid ? ', ' + many(paid, 'payment voucher') : ''}${h ? ', ' + many(h, 'hotel') : ''}${u ? ', ' + many(u, 'supplier') : ''}${m ? ', ' + m + ' staff' : ''}${rc ? ', ' + rc + ' room categories' : ''}${Object.keys(s).length ? ' and the company settings' : ''}.`;
+    return `Imported ${add} new booking(s)${paid ? ', ' + many(paid, 'payment voucher') : ''}${h ? ', ' + many(h, 'hotel') : ''}${u ? ', ' + many(u, 'supplier') : ''}${m ? ', ' + m + ' staff' : ''}${rc}${Object.keys(s).length ? ' and the company settings' : ''}.`;
   }
 })();
