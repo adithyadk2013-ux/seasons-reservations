@@ -136,7 +136,7 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'A5, landscape' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'bw', 'cw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'bw', 'cw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
     $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
@@ -650,7 +650,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
   const hnbAcc = () => (owns().find((a) => a.code === HNB) || {}).accNo || '';
   const isSet = () => !!hnbAcc();
-  let ownPick = '', coPick = '';
+  let ownPick = '', coPick = '', counts = null;
   /* An account without a company (saved before there were companies) is offered for all of them. */
   const coName = (k) => (COMPANIES[k] ? COMPANIES[k].name : '');
   const coOpts = (first) => `<option value="">${first}</option>` + Object.keys(COMPANIES).map((k) => `<option value="${k}">${esc(coName(k))}</option>`).join('');
@@ -660,6 +660,9 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const payNoOf = (p) => p.no + (bookOf(p) ? ' · ' + bookOf(p) : '');
   const ours = () => { const l = coOwns(), a = l.find((x) => x.accNo === ownPick); return a ? { ourBank: a.bank, ourAcc: a.accNo, ourCode: a.code } : null; };
   function drawOurs() {
+    /* Without the newest rules no voucher number can be made, so say it before anything is typed. */
+    if (counts !== false) $('g_rules').textContent = '';
+    else if (!$('g_rules').firstChild) { $('g_rules').innerHTML = `<div class="note" style="margin:10px 0">${canRun() ? fixRules('Payment vouchers cannot be saved yet.') : '<b>Payment vouchers cannot be saved yet.</b> Ask the owner to open this page and follow the steps shown here.'}</div>`; wireRules(); }
     const all = owns().length, l = coOwns(), o = ours() || { ourBank: '', ourAcc: '', ourCode: '' }, wait = payFile === null || ourBanks === null;
     if (!$('g_co').options.length) $('g_co').innerHTML = coOpts('Choose...'); $('g_co').value = coPick; $('g_own').disabled = !coPick;
     $('g_clogo').classList.toggle('hide', !coPick); if (coPick) $('g_clogo').src = COMPANIES[coPick].logo; else $('g_clogo').removeAttribute('src');
@@ -974,14 +977,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* Follows the role: the database refuses payment vouchers to people who only do reservations. */
   function watchPay() {
     if (seesPay() === !!payStop) return;
-    if (!seesPay()) { payStop(); payStop = payments = payOff = paySent = payFile = ourBanks = expCodes = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
+    if (!seesPay()) { payStop(); payStop = payments = payOff = paySent = payFile = ourBanks = expCodes = counts = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
     /* Cancelling is kept apart from the vouchers, because those never change. payOff: null not known yet, false not in the published rules. */
     const mark = () => { if (payments) payments.forEach((p) => { p.cancelled = (payOff && payOff[p.id]) || null; p.sent = (paySent && paySent[p.id]) || null; }); };
     let off = () => {}, again, ends = [];
     const side = (path, use) => { let o2 = () => {}, t2; const w2 = () => { o2 = F.onValue(at(path), (s) => { use(s.val() || {}); mark(); fresh(); }, () => { use(false); t2 = setTimeout(w2, 5000); }); }; w2(); ends.push(() => { clearTimeout(t2); o2(); }); };
     const watch = () => { off = F.onValue(at('payments'), (s) => { payments = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, lines: Object.values(p.lines || {}).filter(Boolean) })); mark(); fresh(); }, () => { payments = null; again = setTimeout(watch, 5000); }); };
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
-    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
+    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('payCounters', (v) => { counts = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
   }
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
