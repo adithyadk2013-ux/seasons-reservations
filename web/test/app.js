@@ -275,7 +275,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); noms = Object.entries(v.nominalCodes || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })); fillNom($('u_nom').value); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); noms = Object.entries(v.nominalCodes || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })); fillNom($('u_nom').value); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -377,7 +377,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !b.payTo || role !== 'owner');
     const noCan = b.payTo ? !!b.cancelled || !canPay() : b.type === 'Cancellation' || !canEdit();
     $('vcan').classList.toggle('hide', noCan); if (noCan) cancelBox(false);
-    say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? ` In the bank file ${b.sent.file}.` : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
+    say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? (nomsIn(b) ? `Nominal code: ${nomsIn(b)}. ` : '') + 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? ` In the bank file ${b.sent.file}.` : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
     show('vw');
   }
   /* Back returns to the report when the voucher was opened from there. */
@@ -1160,9 +1160,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     /* A leading = + - @ would run as a formula in Excel, so such text gets an apostrophe. */
     const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     if (rep === 'pay' && seesPay()) {
-      const l = tourPays().filter((p) => $('p_can').checked || !p.cancelled), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status', 'Company', 'Paid from bank'];
-      const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '', coName(p.co), bookOf(p)]);
-      dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(10).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
+      const l = tourPays().filter((p) => $('p_can').checked || !p.cancelled), n = (c) => (c / 100).toFixed(2), head = ['Tour no', 'Guest', 'Date', 'Voucher no', 'Paid to', 'Paid for', 'Nominal code', 'Payment by', 'Reference', 'Currency', 'Amount', 'Exchange rate', 'LKR amount', 'Status', 'Company', 'Paid from bank'];
+      const rows = l.map((p) => [p.tourNo, p.guest, p.date, p.no, p.payTo, PV.what(p).join(', '), nomsIn(p), p.method, p.refNo, p.cur, n(PV.full(p)), p.cur === 'LKR' ? '' : p.rate, p.cancelled || PV.paid(p) === null ? '' : n(PV.paid(p)), p.cancelled ? 'Cancelled' : '', coName(p.co), bookOf(p)]);
+      dl(('payments-' + l[0].tourNo).replace(/[^\w-]+/g, '-') + '.csv', '\ufeff' + [head, ...rows, ['Total in LKR', ...Array(11).fill(''), n(inLkr(l.filter((p) => !p.cancelled)).sum), '']].map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv'); return;
     }
     /* Only older vouchers have infants, so the column is there only for those. */
     const inf = reportRows().some((b) => Number(b.infants) > 0);
@@ -1192,19 +1192,23 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
-  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('select').value; return { ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
+  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('.ec').value, m = noms.find((x) => x.id === d.querySelector('.nm').value); return { ...(m ? { n: m.code, nd: m.name } : {}), ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
   /* Expense codes: these four are always there, the others are saved for everyone under expenseCodes. */
   const CODES = { TE: 'Tour Expense', FA: 'Fuel Advance', FS: 'Final Settlement', GF: 'Guide Fees' };
   let expCodes = null, xLine = null, xSure = '';
   const codes = () => ({ ...(expCodes || {}), ...CODES });
   const codeOpts = (now) => { const c = codes(); return '<option value="">Code</option>' + [...Object.keys(CODES), ...Object.keys(c).filter((k) => !CODES[k]).sort(), ...(now && !c[now] ? [now] : [])].map((k) => `<option value="${esc(k)}"${k === now ? ' selected' : ''}>${esc(k)}${c[k] ? ' - ' + esc(c[k]) : ''}</option>`).join('') + '<option value="*">Other (add a code)</option>'; };
+  /* Each line can have a nominal code, chosen by its description. The voucher keeps its own copy of both, so changing the list later does not change it. */
+  const nomOpts = (id) => `<option value="">${noms.length ? 'Nominal code' : 'No nominal codes saved yet'}</option>` + noms.map((x) => `<option value="${esc(x.id)}"${x.id === id ? ' selected' : ''}>${esc(nomTextOf(x))}</option>`).join('');
+  function drawNomSel() { $('lines').querySelectorAll('.nm').forEach((s) => { s.innerHTML = nomOpts(s.value); }); }
+  const nomLine = (l) => (l.n ? [l.n, l.nd].filter(Boolean).join(' - ') : ''), nomsIn = (p) => [...new Set((p.lines || []).map(nomLine).filter(Boolean))].join(', ');
   function drawCodes() {
-    $('lines').querySelectorAll('select').forEach((s) => { if (s !== document.activeElement) s.innerHTML = codeOpts(s.value); });
+    $('lines').querySelectorAll('.ec').forEach((s) => { if (s !== document.activeElement) s.innerHTML = codeOpts(s.value); });
     const mine = Object.keys(expCodes || {}).filter((k) => !CODES[k]).sort();
     $('x_list').innerHTML = !mine.length ? '' : '<div class="m" style="margin-top:12px">Codes added before</div>' + mine.map((k) => `<div class="xr"><span><b>${esc(k)}</b> - ${esc(expCodes[k])}</span>${canRun() ? `<button type="button" data-x="${esc(k)}">${xSure === k ? 'Press again to delete' : 'Delete'}</button>` : ''}</div>`).join('');
   }
   function codeBox(line) { xLine = line; xSure = ''; $('x_code').value = $('x_desc').value = ''; say('x_msg', ''); $('xc').classList.toggle('hide', !line); if (line) { drawCodes(); $('x_code').focus(); } }
-  function useCode(d, k) { const s = d.querySelector('select'); s.innerHTML = codeOpts(k); s.value = s.dataset.was = k; d.querySelector('input').value = codes()[k] || ''; dirty = true; drawTotal(); }
+  function useCode(d, k) { const s = d.querySelector('.ec'); s.innerHTML = codeOpts(k); s.value = s.dataset.was = k; d.querySelector('input').value = codes()[k] || ''; dirty = true; drawTotal(); }
   async function addCode() {
     if ($('x_go').disabled) return;
     const k = $('x_code').value.trim().toUpperCase(), d = $('x_desc').value.trim(), line = xLine;
@@ -1242,8 +1246,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('g_cur').oninput = () => { $('g_rate').value = ''; };
   function addLine(l) {
     const d = document.createElement('div'); d.className = 'lr';
-    d.innerHTML = `<select aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
-    const s = d.querySelector('select'); s.dataset.was = s.value;
+    d.innerHTML = `<select class="nm" aria-label="Nominal code">${nomOpts('')}</select><select class="ec" aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
+    d.querySelector('.nm').onchange = () => { dirty = true; };
+    const s = d.querySelector('.ec'); s.dataset.was = s.value;
     s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
     d.lastChild.onclick = () => { if (xLine === d) codeBox(null); d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
   }
@@ -1384,7 +1389,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
   function askSave(o) {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${o.lines.filter((l) => l.n).map((l) => row('Nominal code for ' + esc(l.d), nomLine(l))).join('')}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
     $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
@@ -1564,7 +1569,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
       const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge', 'co', 'book', 'bookBank'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
-      n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
+      n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(cleanNom(l.n, 30) ? { n: cleanNom(l.n, 30), nd: cleanNom(l.nd, 200) } : {}), ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
       if (b.cancelled) await send(() => F.set(at('payCancels/' + b.id), { by: me, at: F.serverTimestamp(), why: String(b.cancelled.why || '').slice(0, 500) }));
       else if (b.sent && b.sent.batch && isDate(b.sent.date)) await send(() => F.set(at('paySent/' + b.id), { by: me, at: F.serverTimestamp(), file: String(b.sent.file || '').slice(0, 100), batch: String(b.sent.batch).slice(0, 60), date: b.sent.date }));
