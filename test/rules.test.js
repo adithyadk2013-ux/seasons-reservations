@@ -130,6 +130,10 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     const O = R + 'ourBanks', own = { bank: 'HNB', accNo: '0123456789', code: '7083' };
     await no(acc, 'PUT', O + '/x1', own); await no(full, 'PUT', O + '/x1', own); await yes(who.host, 'PUT', O + '/x1', own); await yes(who.host, 'PUT', O + '/x1', { ...own, logo: 'data:image/png;base64,AAAA' }); await no(who.host, 'PUT', O + '/x1', { ...own, logo: 'https://x.com/a.png' }); await no(who.host, 'PUT', O + '/x1', { ...own, logo: 'data:image/png;base64,' + 'A'.repeat(150000) }); await no(acc, 'PUT', O + '/x1/logo', 'data:image/png;base64,AAAA'); await no(who.host, 'PUT', O + '/x2', { ...own, accNo: '01 2' }); await no(who.host, 'PUT', O + '/x2', { ...own, code: '7' }); await no(who.host, 'PUT', O + '/x2', { ...own, more: 'x' });
     await yes(acc, 'GET', O); await no(res, 'GET', O); await no(acc, 'DELETE', O + '/x1'); await yes(who.host, 'DELETE', O + '/x1');
+    /* Expense codes: added by people who make payments, never changed, deleted by hosts and the owner. */
+    const X = R + 'expenseCodes/'; await yes(acc, 'PUT', X + 'HB', 'Hotel Booking'); await yes(full, 'PUT', X + 'A-1', 'Air'); await no(acc, 'PUT', X + 'HB', 'Changed'); await no(who.host, 'PUT', X + 'HB', 'Changed');
+    for (const [w, k, v] of [[res, 'RR', 'x'], [view, 'RR', 'x'], [who.stranger, 'RR', 'x'], [acc, 'low', 'x'], [acc, 'ABCDEFGHIJK', 'x'], [acc, 'RR', ''], [acc, 'RR', 5], [acc, 'RR', 'x'.repeat(201)]]) await no(w, 'PUT', X + k, v);
+    await yes(acc, 'GET', R + 'expenseCodes'); await yes(view, 'GET', R + 'expenseCodes'); await no(res, 'GET', R + 'expenseCodes'); await no(acc, 'DELETE', X + 'HB'); await yes(who.host, 'DELETE', X + 'HB');
     /* Cancelled once, for good; only the owner deletes. */
     const C = R + 'payCancels/', off = (mail, more) => ({ by: key(mail), at: NOW, why: 'wrong hotel', ...more });
     for (const [w, m] of [[res, 'res@x.com'], [view, 'v2@x.com']]) await no(w, 'PUT', C + 'a1', off(m));

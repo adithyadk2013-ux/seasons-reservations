@@ -962,14 +962,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* Follows the role: the database refuses payment vouchers to people who only do reservations. */
   function watchPay() {
     if (seesPay() === !!payStop) return;
-    if (!seesPay()) { payStop(); payStop = payments = payOff = paySent = payFile = ourBanks = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
+    if (!seesPay()) { payStop(); payStop = payments = payOff = paySent = payFile = ourBanks = expCodes = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
     /* Cancelling is kept apart from the vouchers, because those never change. payOff: null not known yet, false not in the published rules. */
     const mark = () => { if (payments) payments.forEach((p) => { p.cancelled = (payOff && payOff[p.id]) || null; p.sent = (paySent && paySent[p.id]) || null; }); };
     let off = () => {}, again, ends = [];
     const side = (path, use) => { let o2 = () => {}, t2; const w2 = () => { o2 = F.onValue(at(path), (s) => { use(s.val() || {}); mark(); fresh(); }, () => { use(false); t2 = setTimeout(w2, 5000); }); }; w2(); ends.push(() => { clearTimeout(t2); o2(); }); };
     const watch = () => { off = F.onValue(at('payments'), (s) => { payments = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, lines: Object.values(p.lines || {}).filter(Boolean) })); mark(); fresh(); }, () => { payments = null; again = setTimeout(watch, 5000); }); };
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
-    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); });
+    side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
   }
   $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
   function renderPay() {
@@ -978,7 +978,37 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(p.no)}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
-  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'); return { d: a.value.trim(), a: b.value.trim() }; });
+  const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('select').value; return { ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
+  /* Expense codes: these four are always there, the others are saved for everyone under expenseCodes. */
+  const CODES = { TE: 'Tour Expense', FA: 'Fuel Advance', FS: 'Final Settlement', GF: 'Guide Fees' };
+  let expCodes = null, xLine = null, xSure = '';
+  const codes = () => ({ ...(expCodes || {}), ...CODES });
+  const codeOpts = (now) => { const c = codes(); return '<option value="">Code</option>' + [...Object.keys(CODES), ...Object.keys(c).filter((k) => !CODES[k]).sort(), ...(now && !c[now] ? [now] : [])].map((k) => `<option value="${esc(k)}"${k === now ? ' selected' : ''}>${esc(k)}${c[k] ? ' - ' + esc(c[k]) : ''}</option>`).join('') + '<option value="*">Other (add a code)</option>'; };
+  function drawCodes() {
+    $('lines').querySelectorAll('select').forEach((s) => { if (s !== document.activeElement) s.innerHTML = codeOpts(s.value); });
+    const mine = Object.keys(expCodes || {}).filter((k) => !CODES[k]).sort();
+    $('x_list').innerHTML = !mine.length ? '' : '<div class="m" style="margin-top:12px">Codes added before</div>' + mine.map((k) => `<div class="xr"><span><b>${esc(k)}</b> - ${esc(expCodes[k])}</span>${canRun() ? `<button type="button" data-x="${esc(k)}">${xSure === k ? 'Press again to delete' : 'Delete'}</button>` : ''}</div>`).join('');
+  }
+  function codeBox(line) { xLine = line; xSure = ''; $('x_code').value = $('x_desc').value = ''; say('x_msg', ''); $('xc').classList.toggle('hide', !line); if (line) { drawCodes(); $('x_code').focus(); } }
+  function useCode(d, k) { const s = d.querySelector('select'); s.innerHTML = codeOpts(k); s.value = s.dataset.was = k; d.querySelector('input').value = codes()[k] || ''; dirty = true; drawTotal(); }
+  async function addCode() {
+    if ($('x_go').disabled) return;
+    const k = $('x_code').value.trim().toUpperCase(), d = $('x_desc').value.trim(), line = xLine;
+    if (!/^[A-Z0-9-]{1,10}$/.test(k)) { say('x_msg', 'Type a code of 1 to 10 letters or numbers, without spaces.', true); return; }
+    if (!d) { say('x_msg', 'Type the description.', true); return; }
+    if (codes()[k]) { say('x_msg', `${k} is already used for ${codes()[k]}. Choose another code.`, true); return; }
+    $('x_go').disabled = true; say('x_msg', 'Saving...');
+    try { await send(() => F.set(at('expenseCodes/' + k), d)); } catch (e) { say('x_msg', denied(e) ? 'The code could not be saved. The newest database rules may not be published yet.' : why(e), true); return; } finally { $('x_go').disabled = false; }
+    expCodes = { ...(expCodes || {}), [k]: d }; if (view !== 'gw' || !line || !line.isConnected) return;
+    if (xLine === line) codeBox(null); useCode(line, k); drawCodes(); line.querySelectorAll('input')[1].focus();
+  }
+  $('x_go').onclick = addCode; $('x_no').onclick = () => codeBox(null);
+  $('x_code').onkeydown = $('x_desc').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addCode(); } };
+  $('x_list').onclick = async (e) => {
+    const k = e.target.dataset.x; if (!k) return;
+    if (xSure !== k) { xSure = k; drawCodes(); return; }
+    xSure = ''; try { await send(() => F.remove(at('expenseCodes/' + k))); say('x_msg', `${k} deleted. Vouchers already made keep it.`); } catch (x) { say('x_msg', why(x), true); } drawCodes();
+  };
   /* The Amount box and the lines are one figure: with one line they fill each other in, with more lines the box shows their total. */
   /* A CEFT payment costs LKR 25 at the bank; a payment within the same bank (WIB) is free. Null: not known without the bank code. */
   const CHARGE = 25;
@@ -998,8 +1028,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('g_cur').oninput = () => { $('g_rate').value = ''; };
   function addLine(l) {
     const d = document.createElement('div'); d.className = 'lr';
-    d.innerHTML = `<input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
-    d.lastChild.onclick = () => { d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
+    d.innerHTML = `<select aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
+    const s = d.querySelector('select'); s.dataset.was = s.value;
+    s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
+    d.lastChild.onclick = () => { if (xLine === d) codeBox(null); d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
   }
   const payee = () => ($('g_to').value === '*' ? $('g_too').value.trim() : $('g_to').value);
   function setPayee(v) {
@@ -1107,7 +1139,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
+  function clearPay() { codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
   function openPay(from, start) {
     clearPay(); payFrom = from;
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
@@ -1269,7 +1301,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ourBanks: owns().map(({ id, ...a }) => a) }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1297,7 +1329,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
       const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
-      n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
+      n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
       if (b.cancelled) await send(() => F.set(at('payCancels/' + b.id), { by: me, at: F.serverTimestamp(), why: String(b.cancelled.why || '').slice(0, 500) }));
       else if (b.sent && b.sent.batch && isDate(b.sent.date)) await send(() => F.set(at('paySent/' + b.id), { by: me, at: F.serverTimestamp(), file: String(b.sent.file || '').slice(0, 100), batch: String(b.sent.batch).slice(0, 60), date: b.sent.date }));
@@ -1318,6 +1350,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!a.bank || !/^\d{4,20}$/.test(a.accNo) || !/^\d{4}$/.test(a.code) || owns().some((k) => k.accNo === a.accNo)) continue;
       await send(() => ownWrite((move) => ({ ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: a })));
     }
+    if (expCodes) for (const [k, d] of Object.entries(o.expenseCodes && typeof o.expenseCodes === 'object' ? o.expenseCodes : {})) if (/^[A-Z0-9-]{1,10}$/.test(k) && typeof d === 'string' && d.trim() && !codes()[k]) await send(() => F.set(at('expenseCodes/' + k), d.trim().slice(0, 200)));
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {
       if (!x || typeof x !== 'object') continue;
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
