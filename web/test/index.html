@@ -37,7 +37,7 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--bd
 button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}button.d{color:var(--dg)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .b{padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}.b:first-of-type{border-top:0}.b small{color:var(--mu)}
-.hide{display:none!important}.vs{overflow-x:auto}.vs .v{min-width:660px}
+.hide{display:none!important}.vs{overflow-x:auto}.vs .v{min-width:660px}.vs .v.pv{zoom:var(--z)}
 .top{flex-wrap:wrap}.top>div{display:flex;flex-wrap:wrap;gap:6px}.ho{padding:10px 0;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}.ho small{color:var(--mu)}.ho .row{margin:0}.ho button{padding:6px 11px}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
@@ -108,7 +108,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 .ho{padding:18px 0;gap:14px}.ho>div:first-child{flex:1 1 100%}.ho strong{font-size:17px}.ho small{font-size:14px;line-height:1.7}.ho .row{width:100%;gap:10px}.ho .row button{flex:1 1 auto;padding-inline:6px;white-space:nowrap}.hopen{width:100%}.hline{font-size:15px}.hline .hopen{font-size:17px}.cts{gap:4px 14px}.hline{gap:6px}
 .pr{padding:18px 0;gap:12px;overflow-wrap:anywhere}.pr small{font-size:14px}
 .sum{gap:12px;margin:20px 0}.sum div{padding:14px;font-size:14px}.hr{margin-top:28px}.hr h3{font-size:18px}
-.vs.fit .v{zoom:var(--z)}#vtap{display:block}
+.vs.fit .v{zoom:var(--z)}.vs:not(.fit) .v.pv{zoom:1}#vtap{display:block}
 .rt table,.rt tbody{display:block;font-size:14px}.rt thead{display:none}
 .rt tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:16px 0;border-top:1px solid var(--bd)}
 .rt td{border:0;padding:0;white-space:normal;min-width:0!important;overflow-wrap:anywhere}.rt td::before{color:var(--mu)}
@@ -119,9 +119,9 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 @media screen and (max-width:359px){.g2{grid-template-columns:minmax(0,1fr);gap:0}#ti{font-size:16px}}
 /* Tablets used by touch: the computer layout with bigger, more separate things to press. */
 @media screen and (min-width:601px) and (max-width:1100px) and (pointer:coarse){button{min-height:46px}#home{min-height:0}input,select,textarea{font-size:16px;padding:12px}label{font-size:13px;margin-top:14px}.card{padding:22px}.b,.ho{padding:16px 0}.row{gap:12px;margin-top:18px}.g2,.g3{gap:16px}}
-@media print{body{background:#fff}.wrap>*,.no,.noprint{display:none!important}body:not(.rep) #vw,body.rep #rw{display:block!important}body.rep{--card:#fff;--tx:#111;--mu:#444;--bd:#bbb;--ac:#111;--dg:#b3261e;color:#111}.rt{overflow:visible}.rt .lk{text-decoration:none}.rt tr,.hr h3{break-inside:avoid;break-after:avoid-page}.rt tbody tr{break-after:auto}.card{border:0;padding:0}.vs .v{border:0;min-width:0}@page{size:A4;margin:12mm}}
+@media print{body{background:#fff}.wrap>*,.no,.noprint{display:none!important}body:not(.rep) #vw,body.rep #rw{display:block!important}body.rep{--card:#fff;--tx:#111;--mu:#444;--bd:#bbb;--ac:#111;--dg:#b3261e;color:#111}.rt{overflow:visible}.rt .lk{text-decoration:none}.rt tr,.hr h3{break-inside:avoid;break-after:avoid-page}.rt tbody tr{break-after:auto}.card{border:0;padding:0}.vs .v,.vs .v.pv{border:0;min-width:0;zoom:1!important}@page{size:A4;margin:12mm}}
 </style>
-<style id="vs"></style>
+<style id="vs"></style><style id="pgs"></style>
 </head>
 <body>
 <canvas id="bg" class="noprint" aria-hidden="true"></canvas>
@@ -288,7 +288,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <form class="note no hide" id="vcf"><b id="vc_t"></b><div id="vc_s"></div><label for="vc_why">Reason (if any)</label><input id="vc_why" maxlength="500"><div class="row"><button class="p" id="vc_go">Yes, cancel it</button><button type="button" id="vc_x">Keep it</button></div></form>
   <div class="no m" id="vbank" role="status"></div>
   <div class="no m" id="vby"></div>
-  <div class="no" id="vmsg" style="font-size:13px;color:var(--mu);margin-top:8px">Print opens your browser’s print window (A4). Choose “Save as PDF” there to get a PDF.</div>
+  <div class="no" id="vmsg" style="font-size:13px;color:var(--mu);margin-top:8px">Print opens your browser’s print window (<span id="vsize">A4</span>). Choose “Save as PDF” there to get a PDF.</div>
  </div>
 
  <div class="card hide" id="lw">

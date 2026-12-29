@@ -2,7 +2,7 @@
    What each person may do is enforced by database.rules.json; the checks in here only decide which buttons to show. */
 (function () {
   const $ = (i) => document.getElementById(i), { esc, fd, today, vno } = V, F = window.FB, cfg = window.SETUP.firebase;
-  $('vs').textContent = V.css; $('co').src = LOGO;
+  $('vs').textContent = V.css + PV.css; $('co').src = LOGO;
   if (!cfg) { $('aw').textContent = 'This app is not connected to its database yet. The steps are in README.md.'; return; }
   const fb = F.initializeApp(cfg), auth = F.getAuth(fb), db = F.getDatabase(fb);
   if (cfg.test) { F.connectAuthEmulator(auth, cfg.test.auth, { disableWarnings: true }); F.connectDatabaseEmulator(db, cfg.test.host, cfg.test.port); }
@@ -134,7 +134,9 @@
   /* The Menu button exists on phones only; choosing a page closes it. */
   const openMenu = (on) => { document.querySelector('.top').classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on); $('menu').textContent = on ? 'Close' : 'Menu'; };
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
-  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); view = w; document.body.dataset.view = w; openMenu(false); ['aw', 'pw', 'hw', 'uw', 'bw', 'cw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  /* A payment voucher is an A5 page on its side; everything else prints on A4. */
+  const paper = () => { const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'A5, landscape' : 'A4'; };
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'bw', 'cw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : 'Reservations');
     $('ti').textContent = role === 'accounts' ? 'Payment Voucher System' : 'Hotel Reservation System';
@@ -342,7 +344,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function goBack() { if (backTo === 'rw') { show('rw'); drawReport(); } else show('lw'); }
   $('vback').onclick = goBack;
   /* On a phone the whole voucher is shrunk to fit; a tap shows it full size. The styles use this on small screens only. */
-  function fitV() { const w = $('vfit').clientWidth; if (w) $('vfit').style.setProperty('--z', Math.min(1, w / 660).toFixed(4)); }
+  function fitV() { const w = $('vfit').clientWidth; if (w) $('vfit').style.setProperty('--z', Math.min(1, w / (cur && cur.payTo ? 793 : 660)).toFixed(4)); }
   $('vfit').onclick = () => { $('vfit').classList.toggle('fit'); };
   addEventListener('resize', fitV);
   $('vprint').onclick = () => print();
@@ -367,7 +369,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     disarm(); send(() => (cur.cancelled || cur.sent ? F.update(F.ref(db, home), { [path + id]: null, ...(cur.cancelled ? { ['payCancels/' + id]: null } : {}), ...(cur.sent ? { ['paySent/' + id]: null } : {}) }) : F.remove(at(path + id)))).catch((e) => say('vby', why(e), true));
   };
   function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
-  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + String(cur.no).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}.bar{text-align:center;margin-bottom:12px}@page{size:A4;margin:12mm}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
+  $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + String(cur.no).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
   function addRoom(r) {
