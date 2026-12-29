@@ -39,7 +39,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weigh
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .b{padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}.b:first-of-type{border-top:0}.b small{color:var(--mu)}
 .hide{display:none!important}.vs{overflow-x:auto}.vs .v{min-width:660px}.vs .v.pv{zoom:var(--z)}
-.top{flex-wrap:wrap}.top>div{display:flex;flex-wrap:wrap;gap:6px}.cbox{border:1.5px solid #b9c3d6;border-radius:10px;padding:12px 14px;margin-top:16px}.cbox .ch{margin-top:0}.cbox .ho:last-child{padding-bottom:0}.ho{padding:10px 0;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}.ho small{color:var(--mu)}.ho .row{margin:0}.ho button{padding:6px 11px}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.top{flex-wrap:wrap}.top>div{display:flex;flex-wrap:wrap;gap:6px}.kwb{display:block;width:100%;text-align:left;padding:16px 18px;margin-top:12px;border:1.5px solid #b9c3d6}.kwb b{display:block;font-size:17px}.kwb small{color:var(--mu)}.cbox{border:1.5px solid #b9c3d6;border-radius:10px;padding:12px 14px;margin-top:16px}.cbox .ch{margin-top:0}.cbox .ho:last-child{padding-bottom:0}.ho{padding:10px 0;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}.ho small{color:var(--mu)}.ho .row{margin:0}.ho button{padding:6px 11px}.who{font-size:13px;color:var(--mu);margin:-4px 0 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lk{border:0;background:none;padding:4px;color:var(--ac);text-decoration:underline}
 .note{border:1px solid var(--ac);border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}.err{color:var(--dg)!important}
 #fresh{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;box-shadow:0 4px 16px #0002}#fresh.hide{display:none}#fresh button{flex:none}
@@ -139,10 +139,16 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  <div class="card hide" id="pw"></div>
 
  <div class="card hide" id="hw"></div>
+ <div class="card hide" id="kw">
+  <h2>Bank Files (Excel)</h2><div class="m">The Excel files for paying from our bank accounts. Choose the bank the money goes out from.</div>
+  <div id="kwl"></div>
+  <div class="row"><button type="button" id="kw_back">Back</button></div>
+ </div>
  <div class="card hide" id="bw">
-  <h2>Bank file (Excel) for HNB</h2><div id="k_note"></div>
+  <h2 id="k_h">Bank File (HNB)</h2><div id="k_note"></div>
   <div id="k_main">
-   <div class="m" style="margin-top:0">Tick the payments to send, then make the file and upload it to the bank yourself. Only vouchers paid by bank transfer from our HNB account are listed. Cancelled ones are left out. The amounts are what each payee gets, without our bank charges.</div>
+   <div class="m" style="margin-top:0">Tick the payments to send, then make the file and upload it to the bank yourself. Only vouchers paid by bank transfer from our <span id="k_bn">HNB</span> account (bank code <span id="k_bc">7083</span>) are listed. Cancelled ones are left out. The amounts are what each payee gets, without our bank charges.</div>
+   <div id="k_accb" class="hide"><label for="k_acc">Pay from which account</label><select id="k_acc"></select><div class="m">This file does not say which account pays, so make one file for each account.</div></div>
    <label for="k_date">Payment date</label><input id="k_date" type="date">
    <div class="row"><button type="button" id="k_all">Tick all that are ready</button></div>
    <div id="klist" style="margin-top:8px"></div>
@@ -313,7 +319,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
-  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button> <button type="button" id="bdnom">DMC Nominal codes</button>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank Files (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button> <button type="button" id="bdnom">DMC Nominal codes</button>
    <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
     <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
