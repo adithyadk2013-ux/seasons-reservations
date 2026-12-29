@@ -1123,7 +1123,7 @@ ${!l.length ? '' : `<div class="hr"><h3>Total for each payee</h3><div class="rt 
     if (!bookings) return;
     const pay = rep === 'pay' && seesPay();
     $('r_tabs').classList.toggle('hide', !seesPay()); $('r_tp').setAttribute('aria-pressed', pay); $('r_th').setAttribute('aria-pressed', !pay);
-    $('r_pay').classList.toggle('hide', !pay); $('r_hot').classList.toggle('hide', pay); $('r_ti').textContent = pay ? 'Payments by tour no' : 'Hotel bookings report';
+    $('r_pay').classList.toggle('hide', !pay); $('r_hot').classList.toggle('hide', pay); $('r_ti').textContent = pay ? 'Payments by Tour Number' : 'Hotel Bookings Report';
     if (pay) { drawTourPay(); bar(); return; }
     const now = $('r_hotel').value, names = [...hotels.map((h) => h.name), ...notListed()].sort((a, b) => a.localeCompare(b));
     $('r_hotel').innerHTML = '<option value="">All hotels</option>' + names.map((n) => `<option value="${esc(same(n))}">${esc(n)}</option>`).join('');
