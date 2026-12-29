@@ -745,14 +745,30 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     uEdit = h; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
-  function closeSup() { editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
+  /* The nominal code of a supplier, added with its own button. It stays when the supplier is edited. */
+  function nomForm(on) { $('nf').classList.toggle('hide', !on); $('nnew').classList.toggle('hide', on); $('nnew').setAttribute('aria-expanded', on); $('n_sup').value = $('n_code').value = ''; supBox.shut(); say('nmsg', ''); }
+  const supNamed = () => { const v = same($('n_sup').value); return v && (suppliers.find((h) => same(h.name) === v) || suppliers.find((h) => h.short && same(h.short) === v)); };
+  function nomPick(n) { if (n) $('n_sup').value = n; const h = supNamed(); if (h) { $('n_sup').value = h.name; $('n_code').value = h.nom || ''; } supBox.shut(); }
+  const supBox = combo($('n_sup'), $('n_supl'), 'n_sup', () => suppliers.map((h) => h.name), (n) => { nomPick(n); if (supNamed()) $('n_code').focus(); }, 'No suppliers saved yet. Add one below first.', (n) => (named(suppliers, n) || {}).short || '');
+  $('n_sup').onchange = () => nomPick(); $('n_sup').onblur = supBox.shut;
+  $('nnew').onclick = () => { nomForm(true); $('n_sup').focus(); }; $('n_x').onclick = () => nomForm(false);
+  $('nf').onsubmit = async (e) => {
+    e.preventDefault(); if ($('n_go').disabled) return;
+    const h = supNamed(), nom = cut($('n_code').value.replace(/\s+/g, ' '), 30);
+    if (!h) { say('nmsg', $('n_sup').value.trim() ? 'This supplier is not in the list. Add it below first.' : 'Choose the supplier.', true); return; }
+    if (!nom && !h.nom) { say('nmsg', 'Type the nominal code.', true); return; }
+    $('n_go').disabled = true;
+    try { await send(() => F.update(at('suppliers/' + h.id), { nom: nom || null })); nomForm(true); say('nmsg', nom ? `Nominal code ${nom} saved for ${h.name}.` : `The nominal code of ${h.name} is removed.`); }
+    catch (x) { say('nmsg', why(x), true); } finally { $('n_go').disabled = false; }
+  };
+  function closeSup() { nomForm(false); editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
   function drawSup() {
-    $('uf').classList.toggle('hide', supOn !== true); $('u_q').classList.toggle('hide', supOn !== true);
+    $('nadd').classList.toggle('hide', supOn !== true); $('uf').classList.toggle('hide', supOn !== true); $('u_q').classList.toggle('hide', supOn !== true);
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
+    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, h.nom, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${h.nom ? `Nominal code: ${esc(h.nom)}<br>` : ''}${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
@@ -771,6 +787,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     /* A short name stands for one supplier only, so a payment never goes to the wrong one. */
     const taken = suppliers.find((h) => (!was || h.id !== was.id) && ((o.short && [h.name, h.short].some((n) => same(n) === same(o.short))) || (h.short && same(h.short) === same(o.name)))); if (taken) { say('umsg', `${o.short && [taken.name, taken.short].some((n) => same(n) === same(o.short)) ? o.short : o.name} is already used for ${taken.name}. Use another one.`, true); return; }
     if (was && (!now || JSON.stringify(supOf(now)) !== JSON.stringify(supOf(was)))) { say('umsg', 'Someone else changed this supplier while you were editing. Press Cancel, then Edit again.', true); return; }
+    if (now && now.nom) o.nom = now.nom;
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     editSup(null);
     try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); say('umsg', o.name + (was ? ' saved.' : ' added.')); }
@@ -1542,6 +1559,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!x || typeof x !== 'object') continue;
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
       if (here && here.short) n.short = here.short;
+      const nom = (here && here.nom) || cut(x.nom, 30); if (nom) n.nom = nom;
       await send(() => F.set(at('suppliers/' + (here ? here.id : F.push(at('suppliers')).key)), n)); if (!here) u++;
     }
     let m = 0, rc = '';
