@@ -170,9 +170,9 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="row"><button type="button" id="c_back">Back</button></div>
  </div>
  <div class="card hide" id="nw">
-  <h2>Nominal codes</h2><div class="m">Each code has a nature, which says what it is for. When a supplier is added, the code is chosen by its nature.</div>
+  <h2>Nominal codes</h2><div class="m">The description says what the code is for. The code is chosen when a supplier is added.</div>
   <form id="nf"><h3 id="n_t" style="margin:14px 0 0;font-size:15px">Add a nominal code</h3>
-   <div class="g2 st"><div><label for="n_name">Nature</label><input id="n_name" maxlength="200" autocomplete="off" placeholder="Transport"></div><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div></div>
+   <div class="g2 st"><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div><div><label for="n_name">Nominal description</label><input id="n_name" maxlength="200" autocomplete="off" placeholder="Transport"></div></div>
    <div class="row"><button class="p" id="n_go">Add nominal code</button><button type="button" id="n_x" class="hide">Cancel</button></div></form>
   <div class="m" id="nmsg" role="status"></div>
   <div id="nlist" style="margin-top:8px"></div>
