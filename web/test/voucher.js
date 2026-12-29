@@ -16,7 +16,7 @@ var VCSS='.v{background:#fff;color:#111;font:13px/1.4 Cambria,Georgia,serif;padd
 +'.v .am{min-height:130px;white-space:pre-wrap;padding:4px 2px}.v .am.s{min-height:64px}.v .hl{background:#ffef5c;font-weight:700;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;-webkit-print-color-adjust:exact;print-color-adjust:exact}.v .why{white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 2px}'
 +'.v .pt{border:1px solid #bbb}.v .pt .r{display:flex}.v .pt .r+.r{border-top:1px solid #bbb}.v .pt .r>b{width:130px;padding:6px 8px;flex:none}.v .pt .r>div{padding:6px 8px;flex:1}'
 +'.v .ft{text-align:center;font-weight:700;margin-top:14px}';
-var TERMS='Payment by SEASONS HOLIDAYS without Extras';
+var TERMS='Payment by Seasons Holidays as per voucher without extras. Extras to be collect direct from client.';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fd(s){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?m[3]+'-'+MO[+m[2]-1]+'-'+m[1].slice(2):(s||'')}
