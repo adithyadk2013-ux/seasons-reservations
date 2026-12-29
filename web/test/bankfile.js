@@ -29,13 +29,13 @@ window.BF = (function () {
       return ['P', num(p.ourAcc || from), b.accName.toUpperCase(), bank, num(b.branchCode).padStart(3, '0'), num(b.accNo), c / 100, day, t + '_SEASONS', kind({ ourCode: BANKS.hnb.code }, b), t, t + '_' + short(b.accName)];
     });
   }
-  /* The Sampath file does not say which account pays, so each file is for one account. Its tour numbers have no marks: 26/BGD/2668 is 26BGD2668. */
+  /* Each file is for one of our accounts, because the Sampath file does not say which one pays. Its tour numbers have no marks: 26/BGD/2668 is 26BGD2668. */
   const HEAD = ['Tour 1', 'Payee', 'Bank account No', 'Bank Code', 'Branch Code', 'Amount', 'Description', 'NIC No', 'Sender Mobile No', 'Mobile No', 'Email'];
   const sampathRows = (list) => [HEAD, ...list.map(({ p, b, c }) => [String(p.tourNo).toUpperCase().replace(/[^A-Z0-9_]+/g, ''), b.accName, num(b.accNo), Number(num(b.bankCode)), Number(num(b.branchCode)), c / 100, (p.lines || []).map((l) => String(l.d || '').trim().replace(/\s+/g, ' ')).filter(Boolean).join(', '), '', '', '', ''])];
   /* form: how a column is written in Excel. Text columns keep a leading 0. */
   const BANKS = {
     hnb: { name: 'HNB', code: '7083', like: /\bhnb\b|hatton/i, file: 'HNB', rows: hnbRows, sheet: 'FILE UPLOAD', form: () => '@', cols: [5, 14, 41, 7, 7, 15, 11, 8, 21, 8, 14, 27] },
-    sampath: { name: 'Sampath', code: '7278', like: /sampath/i, file: 'Sampath', perAccount: true, rows: sampathRows, sheet: 'Payment Sampath Upload', form: (v, j) => (j === 5 && typeof v === 'number' ? '#,##0.00' : j === 2 ? '@' : 'General'), cols: [12, 34, 16, 10, 12, 13, 44, 8, 17, 11, 8] },
+    sampath: { name: 'Sampath', code: '7278', like: /sampath/i, file: 'Sampath', rows: sampathRows, sheet: 'Payment Sampath Upload', form: (v, j) => (j === 5 && typeof v === 'number' ? '#,##0.00' : j === 2 ? '@' : 'General'), cols: [12, 34, 16, 10, 12, 13, 44, 8, 17, 11, 8] },
   };
   /* Which file one of our accounts belongs to: by its bank code, or by the name of the bank when the code is no bank we know. Empty for other banks. */
   const which = (code, bank) => { const l = Object.keys(BANKS); return l.find((k) => BANKS[k].code === num(code)) || l.find((k) => BANKS[k].like.test(bank || '')) || ''; };
