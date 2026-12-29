@@ -1053,13 +1053,36 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
     d.lastChild.onclick = () => { if (xLine === d) codeBox(null); d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
   }
-  const payee = () => ($('g_to').value === '*' ? $('g_too').value.trim() : $('g_to').value);
-  function setPayee(v) {
-    const names = [...new Map([...hotels.map((h) => h.name), ...suppliers.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b)), known = names.find((n) => same(n) === same(v));
-    $('g_to').innerHTML = '<option value="">Choose...</option>' + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '<option value="*">Other (type it)</option>';
-    $('g_to').value = known || (v ? '*' : ''); if (v && !known) $('g_too').value = v; else $('g_too').value = '';
-    $('g_too').classList.toggle('hide', $('g_to').value !== '*');
+  /* Pay to: any name can be typed. Names used or saved before are suggested, and one of them always keeps its saved spelling. */
+  const payNames = () => [...new Map([...hotels.map((h) => h.name), ...suppliers.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b));
+  const payee = () => { const v = $('g_to').value.trim(); return payNames().find((n) => same(n) === same(v)) || v; };
+  let toAt = -1, toAll = true;
+  function shutTo() { $('g_tol').classList.add('hide'); $('g_tol').textContent = ''; $('g_to').setAttribute('aria-expanded', 'false'); $('g_to').removeAttribute('aria-activedescendant'); toAt = -1; }
+  function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
+  function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
+  /* Names that start with the typed letters come first, then those with a word that does, then the rest. */
+  function drawTo() {
+    const q = toAll ? '' : same($('g_to').value), rank = (n) => { const s = same(n); return s.startsWith(q) ? 0 : s.includes(' ' + q) ? 1 : 2; };
+    const l = payNames().filter((n) => same(n).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    if (!l.length) { shutTo(); return; }
+    toAt = Math.min(toAt, l.length - 1);
+    $('g_tol').innerHTML = l.map((n, i) => `<div role="option" id="g_to${i}" data-n="${esc(n)}" aria-selected="${i === toAt}">${esc(n)}</div>`).join('');
+    $('g_tol').classList.remove('hide'); $('g_to').setAttribute('aria-expanded', 'true');
+    if (toAt >= 0) { $('g_to').setAttribute('aria-activedescendant', 'g_to' + toAt); $('g_to' + toAt).scrollIntoView({ block: 'nearest' }); } else $('g_to').removeAttribute('aria-activedescendant');
   }
+  function pickTo(n) { setPayee(n); dirty = true; fillBank(); drawBank(); }
+  const openTo = () => { if ($('g_tol').classList.contains('hide')) { toAll = true; toAt = -1; drawTo(); } };
+  $('g_to').onfocus = $('g_to').onclick = openTo;
+  $('g_to').oninput = () => { toAll = !$('g_to').value.trim(); toAt = -1; say('g_tom', ''); $('g_tol').scrollTop = 0; drawTo(); };
+  $('g_to').onkeydown = (e) => {
+    const open = !$('g_tol').classList.contains('hide'), n = $('g_tol').children.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) { openTo(); return; } toAt = e.key === 'ArrowDown' ? (toAt + 1) % n : (toAt <= 0 ? n : toAt) - 1; drawTo(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (open && toAt >= 0) pickTo($('g_tol').children[toAt].dataset.n); else { setPayee(payee()); fillBank(); drawBank(); } }
+    else if (e.key === 'Escape' && open) { e.stopPropagation(); shutTo(); }
+  };
+  /* Pressing a name must not take the cursor out of the box first, because that closes the list. */
+  $('g_tol').onmousedown = (e) => e.preventDefault();
+  $('g_tol').onclick = (e) => { const o = e.target.closest('[data-n]'); if (o) pickTo(o.dataset.n); };
   /* The reservation vouchers of the tour number that is typed. */
   function setRes(v) {
     const k = tourKey($('g_tno').value), l = (bookings || []).filter((b) => k && tourKey(b.tourNo) === k && vno(b));
@@ -1071,7 +1094,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !p.cancelled).sort((a, b) => (a.created || 0) - (b.created || 0));
     $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[payNoOf(p), p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
   }
-  const drawPayPicks = () => { drawPrev(); if ($('g_to').value !== '*') setPayee(payee()); setRes($('g_res').value); drawBank(); };
+  const drawPayPicks = () => { drawPrev(); if (!$('g_tol').classList.contains('hide')) drawTo(); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
   const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', bankCode: 'g_bankCode', branch: 'g_branch', branchCode: 'g_branchCode' };
   let bankFor = '', bankAuto = '';
@@ -1131,8 +1154,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const payAccounts = () => { const h = [named(hotels, payee()), named(suppliers, payee())].find(hasBank); return h ? accountsOf(h) : []; };
   /* On input, not change: the form redraws this list on every input, after this. */
   $('g_acct').oninput = () => { const a = payAccounts().find((x) => String(x.slot) === $('g_acct').value); setBank(a ? bankText(a) : ''); drawBank(); if (!a) $('g_accName').focus(); };
-  $('g_too').onchange = fillBank;
-  $('g_to').onchange = () => { fillBank(); $('g_too').classList.toggle('hide', $('g_to').value !== '*'); if ($('g_to').value === '*') $('g_too').focus(); };
+  /* On leaving the box, not on change: browsers skip change when the text ends up as it was before a name was picked, and then the wrong bank details would stay. */
+  $('g_to').onblur = () => { setPayee(payee()); fillBank(); drawBank(); };
   $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) { setPayee(b.hotel); fillBank(); } };
   $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) { setPayee(l[0].hotel); fillBank(); } } });
   $('gw').oninput = () => { dirty = true; drawTotal(); drawBank(); };
@@ -1159,7 +1182,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_to' || i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); $('g_too').value = $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
+  function clearPay() { codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); shutTo(); say('g_tom', ''); $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
   function openPay(from, start) {
     clearPay(); payFrom = from;
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
@@ -1186,9 +1209,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!ours()) { say('gmsg', 'Choose our bank account first.', true); return; }
     o.co = coPick; o.book = ours().ourAcc;
     if (o.method !== 'Cash') Object.assign(o, ours()); else o.bookBank = ours().ourBank;
-    o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
+    setPayee(payee()); fillBank(); o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
     const fee = chargeNow(); if (fee) o.charge = String(fee);
-    if (!o.payTo) { say('gmsg', 'Choose who is being paid.', true); return; }
+    if (!o.payTo) { say('gmsg', 'Type or choose who is being paid.', true); return; }
     if (!o.date) { say('gmsg', 'Choose the date.', true); return; }
     if (!o.lines.length || o.lines.some((l) => !l.d || !(PV.cents(l.a) > 0))) { say('gmsg', 'Each line needs a description and an amount.', true); return; }
     if (o.cur === 'LKR') o.rate = '';
