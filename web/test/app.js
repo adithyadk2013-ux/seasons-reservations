@@ -1242,7 +1242,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('g_cur').oninput = () => { $('g_rate').value = ''; };
   function addLine(l) {
     const d = document.createElement('div'); d.className = 'lr';
-    d.innerHTML = `<select class="nm" aria-label="Nominal code">${nomOpts('')}</select><select class="ec" aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Room charges, 3 nights" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
+    d.innerHTML = `<select class="nm" aria-label="Nominal code">${nomOpts('')}</select><select class="ec" aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Description" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
     d.querySelector('.nm').onchange = () => { dirty = true; };
     const s = d.querySelector('.ec'); s.dataset.was = s.value;
     s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
