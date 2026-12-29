@@ -1183,8 +1183,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   }
   /* Pay to: any name can be typed. Names used or saved before are suggested, and one of them always keeps its saved spelling. */
   const payNames = () => [...new Map([...hotels.map((h) => h.name), ...suppliers.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b));
+  /* Suggested: suppliers and others paid before. A hotel only when its reservation voucher is chosen above, because the payment is then for that booking. */
+  const resOf = () => (bookings || []).find((b) => $('g_res').value && vno(b) === $('g_res').value);
+  function payPicks() {
+    const inns = new Set([...hotels.map((h) => h.name), ...(bookings || []).map((b) => b.hotel)].map(same)), own = new Set(suppliers.map((h) => same(h.name))), b = resOf();
+    return payNames().filter((n) => own.has(same(n)) || !inns.has(same(n)) || (b && same(b.hotel) === same(n)));
+  }
   const payee = () => { const v = $('g_to').value.trim(); return payNames().find((n) => same(n) === same(v)) || v; };
-  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payNames, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }), shutTo = toBox.shut;
+  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }), shutTo = toBox.shut;
   function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
   function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
   $('g_to').addEventListener('input', () => say('g_tom', ''));
@@ -1217,11 +1223,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     bankFor = same(payee()); bankAuto = bankNow();
   }
   const named = (l, name) => l.find((h) => name && same(h.name) === same(name));
+  /* A name in both lists is the hotel only when the chosen reservation voucher is for it; otherwise it is the supplier. */
+  const forHotel = (name) => { const b = resOf(); return !!b && same(b.hotel) === same(name); };
+  const lists = (name) => { const l = [named(hotels, name), named(suppliers, name)]; return forHotel(name) ? l : l.reverse(); };
   /* Where the bank details of this name are kept: the hotel list, or else the suppliers. */
-  const keeper = (name) => { const h = named(hotels, name), s = named(suppliers, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
+  const keeper = (name) => { const s = named(suppliers, name), h = s && !forHotel(name) ? null : named(hotels, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
   /* From the hotel or supplier list, or else from the last payment to the same name, such as a transport company. */
   function savedBank(name) {
-    const h = [named(hotels, name), named(suppliers, name)].find(hasBank); if (h) return bankText(accountsOf(h)[0]);
+    const h = lists(name).find(hasBank); if (h) return bankText(accountsOf(h)[0]);
     const p = (payments || []).filter((x) => name && same(x.payTo) === same(name) && x.bank && !x.cancelled).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
     return p ? p.bank : '';
   }
@@ -1232,6 +1241,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (kept) bankFor = same(payee()); else setBank(known);
     drawBank();
   }
+  /* After another reservation voucher: a name in both lists may now be the other one. Details that someone typed stay. */
+  function refill() { const n = payee(); if (named(hotels, n) && named(suppliers, n) && bankNow() === bankAuto) bankFor = ''; fillBank(); }
   /* What saving the voucher does to the saved accounts: '' nothing, 'add' fills in what is missing, 'ask' would change what is there, 'more' would be another account. */
   const digits = (v) => String(v || '').replace(/[\s-]/g, '').toLowerCase();
   function bankPlan() {
@@ -1256,13 +1267,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('g_acct').innerHTML = l.length < 2 ? '' : l.map((a) => `<option value="${a.slot}">${esc([a.bank, a.accNo, a.accName, a.branch].filter(Boolean).join(' · '))}</option>`).join('') + '<option value="">Other (type it)</option>';
     const now = l.find((a) => bankKeys.every((k) => a[k] === o[k])); $('g_acct').value = now ? now.slot : '';
   }
-  const payAccounts = () => { const h = [named(hotels, payee()), named(suppliers, payee())].find(hasBank); return h ? accountsOf(h) : []; };
+  const payAccounts = () => { const h = lists(payee()).find(hasBank); return h ? accountsOf(h) : []; };
   /* On input, not change: the form redraws this list on every input, after this. */
   $('g_acct').oninput = () => { const a = payAccounts().find((x) => String(x.slot) === $('g_acct').value); setBank(a ? bankText(a) : ''); drawBank(); if (!a) $('g_accName').focus(); };
   /* On leaving the box, not on change: browsers skip change when the text ends up as it was before a name was picked, and then the wrong bank details would stay. */
   $('g_to').onblur = () => { setPayee(payee()); fillBank(); drawBank(); };
-  $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) { setPayee(b.hotel); fillBank(); } };
-  $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) { setPayee(l[0].hotel); fillBank(); } } });
+  $('g_res').onchange = () => { const b = bookings.find((x) => vno(x) === $('g_res').value); if (b) setPayee(b.hotel); refill(); };
+  $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); if (l.length === 1) { setRes(vno(l[0])); if (!payee()) setPayee(l[0].hotel); } refill(); });
   $('gw').oninput = () => { dirty = true; drawTotal(); drawBank(); };
   $('addline').onclick = () => { addLine({}); dirty = true; drawTotal(); };
   $('gcancel').onclick = () => { if (leaveForm()) { if (payFrom) openV(payFrom); else show('lw'); } };
