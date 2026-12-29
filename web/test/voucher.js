@@ -48,7 +48,8 @@ function voucherHTML(b,S){
  +'<div class="two"><div><div class="sec">Remarks / Special Requests</div><div class="rm">'+esc(b.remarks)+'</div></div>'
  +'<div class="sg" style="padding-top:22px">'+sg+'<div class="pre" style="margin-top:12px">For payment inquiries, please contact:</div><div class="pre" style="margin-top:10px">'+esc(S.pay)+'</div></div></div>'
  +(why&&!off?'<div class="sec" style="margin-top:16px">Reason for '+b.type+'</div><div class="why">'+esc(why)+'</div>':'')
- +'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am'+(why||off?' s':'')+'">'+esc(b.amend)+'</div>'
+ /* The reason says the same, so this is printed only for older vouchers that have it. */
+ +(b.amend?'<div class="sec" style="margin-top:16px">Amendment Remarks</div><div class="am'+(why||off?' s':'')+'">'+esc(b.amend)+'</div>':'<div style="height:16px"></div>')
  +'<div class="pt"><div class="r"><b>Payments Terms</b><div><b>'+TERMS+'</b></div></div><div class="r"><b style="color:#444;font-weight:400">Other Instructions</b><div>'+instr+'</div></div></div>'
  +'<div class="ft">'+esc(S.foot)+'</div></div>';
 }
