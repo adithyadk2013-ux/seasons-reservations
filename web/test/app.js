@@ -792,7 +792,9 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* The company's own accounts, first added first. The numbers are kept with the payments, so people who only do reservations never get them.
      Until one is saved on this page, the single account from before (payFile) counts as the only one. */
   const HNB = '7083', oldOwn = () => (payFile && payFile.from ? [{ id: '', bank: settings.ourBank || 'Hatton National Bank (HNB)', accNo: payFile.from, code: settings.ourCode || HNB }] : []);
-  const owns = () => { const l = Object.entries(ourBanks || {}).map(([id, a]) => ({ ...a, id })).sort((a, b) => (a.id < b.id ? -1 : 1)); return l.length ? l : oldOwn(); };
+  /* The nominal code of an account is kept in the settings, because the published rules allow no other field in ourBanks. */
+  const nomKey = (id) => 'nominal' + id;
+  const owns = () => { const l = Object.entries(ourBanks || {}).map(([id, a]) => ({ ...a, nom: settings[nomKey(id)] || '', id })).sort((a, b) => (a.id < b.id ? -1 : 1)); return l.length ? l : oldOwn(); };
   /* The logo is looked up by account number, so adding one also shows it on vouchers already made. */
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
   const hnbAcc = () => (owns().find((a) => a.code === HNB && coOf(a) === 'sw') || owns().find((a) => a.code === HNB) || {}).accNo || '';
@@ -845,13 +847,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('c_file').onchange = async () => { const f = $('c_file').files[0]; if (!f) return; const n = ++cRead; say('cmsg', ''); try { const d = await readLogo(f); if (n === cRead) setLogo(d); } catch (x) { if (n === cRead) { $('c_file').value = ''; say('cmsg', x.message, true); } } };
   $('c_lx').onclick = () => setLogo('');
-  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_co').value = a ? coOf(a) : ''; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
+  function editOwn(a) { cEdit = a; setLogo(a && a.logo); $('c_co').value = a ? coOf(a) : ''; $('c_bank').value = a ? a.bank : ''; $('c_acc').value = a ? a.accNo : ''; $('c_code').value = a ? a.code : ''; $('c_nom').value = (a && a.nom) || ''; $('c_t').textContent = a ? 'Edit bank account' : 'Add a bank account'; $('c_go').textContent = a ? 'Save changes' : 'Add account'; $('c_x').classList.toggle('hide', !a); }
   function closeOwn() { editOwn(null); cSure = ''; $('c_note').textContent = $('clist').textContent = ''; say('cmsg', ''); }
   function drawOwn() {
     const on = !!(ourBanks && payFile), l = owns(); $('cf').classList.toggle('hide', !on || !canRun());
     if (ourBanks === false || payFile === false) { if (!$('c_note').querySelector('#ru_cp')) { $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('This page is not switched on yet.')}</div>`; wireRules(); } }
     else $('c_note').textContent = '';
-    const row = (a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`, wait = ourBanks === null || payFile === null;
+    const row = (a) => `<div class="ho"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="" style="display:block;max-width:150px;max-height:44px;margin-bottom:6px;background:#fff;border-radius:6px;padding:4px">` : ''}<strong>${esc(a.bank)}</strong><br><small>Account number: ${esc(a.accNo)} · Bank code: ${esc(a.code)}${a.nom ? ' · Nominal code: ' + esc(a.nom) : ''}</small></div>${on && canRun() ? `<div class="row"><button type="button" data-e="${esc(a.accNo)}">Edit</button><button type="button" class="d" data-d="${esc(a.accNo)}">${cSure === a.accNo ? 'Sure?' : 'Delete'}</button></div>` : ''}</div>`, wait = ourBanks === null || payFile === null;
     $('clist').innerHTML = wait ? '<small style="color:var(--mu)">Loading...</small>' : Object.keys(COMPANIES).map((k) => `<h3 class="ch">${esc(coName(k))}</h3>` + (l.filter((a) => coOf(a) === k).map(row).join('') || `<small style="color:var(--mu)">${canRun() ? 'No bank accounts saved yet. Add one above.' : 'No bank accounts saved yet. Ask a host or the owner to add them.'}</small>`)).join('');
   }
   /* The account from before moves into the list with the first change. */
@@ -862,18 +864,18 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const b = e.target.closest('[data-e],[data-d]'); if (!b) return; const a = owns().find((x) => x.accNo === (b.dataset.e || b.dataset.d)); if (!a) return;
     if (b.dataset.e) { editOwn(a); say('cmsg', ''); scrollTo(0, 0); $('c_bank').focus(); return; }
     if (cSure !== a.accNo) { cSure = a.accNo; drawOwn(); setTimeout(() => { if (cSure === a.accNo) { cSure = ''; drawOwn(); } }, 4000); return; }
-    cSure = ''; try { await send(() => ownWrite(() => (a.id ? { ['ourBanks/' + a.id]: null } : {}))); if (cEdit && cEdit.accNo === a.accNo) editOwn(null); say('cmsg', `${a.bank}, ${a.accNo} deleted. Payment vouchers already made are kept.`); } catch (x) { say('cmsg', why(x), true); }
+    cSure = ''; try { await send(() => ownWrite(() => (a.id ? { ['ourBanks/' + a.id]: null, ['settings/' + nomKey(a.id)]: null } : {}))); if (cEdit && cEdit.accNo === a.accNo) editOwn(null); say('cmsg', `${a.bank}, ${a.accNo} deleted. Payment vouchers already made are kept.`); } catch (x) { say('cmsg', why(x), true); }
   };
   $('cf').onsubmit = async (e) => {
-    e.preventDefault(); const was = cEdit, o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...($('c_co').value ? { co: $('c_co').value } : {}), ...(cLogo ? { logo: cLogo } : {}) };
+    e.preventDefault(); const was = cEdit, nom = cut($('c_nom').value.replace(/\s+/g, ' '), 30), o = { bank: $('c_bank').value.trim().replace(/\s+/g, ' '), accNo: $('c_acc').value.replace(/[\s-]/g, ''), code: $('c_code').value.trim(), ...($('c_co').value ? { co: $('c_co').value } : {}), ...(cLogo ? { logo: cLogo } : {}) };
     if (!o.co) { say('cmsg', 'Choose the company.', true); return; }
     if (!o.bank) { say('cmsg', 'Type the bank name.', true); return; }
     if (!/^\d{4,20}$/.test(o.accNo)) { say('cmsg', 'Type the account number, numbers only.', true); return; }
     if (!/^\d{4}$/.test(o.code)) { say('cmsg', 'Type the bank code, 4 numbers.', true); return; }
     if (owns().some((a) => a.accNo === o.accNo && (!was || a.accNo !== was.accNo))) { say('cmsg', 'This account number is already in the list.', true); return; }
-    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code && (a.co || '') === (was.co || '') && (a.logo || '') === (was.logo || ''))) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
+    if (was && !owns().some((a) => a.id === was.id && a.accNo === was.accNo && a.bank === was.bank && a.code === was.code && (a.co || '') === (was.co || '') && (a.nom || '') === (was.nom || '') && (a.logo || '') === (was.logo || ''))) { say('cmsg', 'Someone else changed this account while you were editing. Press Cancel, then Edit again.', true); return; }
     $('c_go').disabled = true;
-    try { await send(() => ownWrite((move) => (was && was.id ? { ['ourBanks/' + was.id]: o } : was ? { [Object.keys(move)[0]]: o } : { ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: o }))); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { if (denied(x) && (o.logo || o.co) && canRun()) { say('cmsg', 'Not saved. Paste the newest rules first.', true); $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('Companies and logos are not switched on yet.')}</div>`; wireRules(); } else say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
+    try { await send(() => ownWrite((move) => { const id = was && was.id ? was.id : was ? Object.keys(move)[0].slice(9) : F.push(at('ourBanks')).key; return { ...(was ? {} : move), ['ourBanks/' + id]: o, ['settings/' + nomKey(id)]: nom || null }; })); editOwn(null); say('cmsg', `${o.bank}, ${o.accNo} ${was ? 'saved' : 'added'}.`); } catch (x) { if (denied(x) && (o.logo || o.co) && canRun()) { say('cmsg', 'Not saved. Paste the newest rules first.', true); $('c_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('Companies and logos are not switched on yet.')}</div>`; wireRules(); } else say('cmsg', why(x), true); } finally { $('c_go').disabled = false; }
   };
   function drawFile() {
     const off = payOff === false || paySent === false || payFile === false, ready = payments && payOff && paySent && payFile && ourBanks !== null;
@@ -1533,7 +1535,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     if (ourBanks && payFile) for (const x of Array.isArray(o.ourBanks) ? o.ourBanks : []) {
       const a = { bank: String((x && x.bank) || '').slice(0, 200), accNo: String((x && x.accNo) || ''), code: String((x && x.code) || ''), ...(x && COMPANIES[x.co] ? { co: x.co } : {}), ...(x && /^data:image\/png;base64,[\w+/=]+$/.test(x.logo || '') && x.logo.length <= 150000 ? { logo: x.logo } : {}) };
       if (!a.bank || !/^\d{4,20}$/.test(a.accNo) || !/^\d{4}$/.test(a.code) || owns().some((k) => k.accNo === a.accNo)) continue;
-      await send(() => ownWrite((move) => ({ ...move, ['ourBanks/' + F.push(at('ourBanks')).key]: a })));
+      await send(() => ownWrite((move) => { const id = F.push(at('ourBanks')).key, nom = cut(x.nom, 30); return { ...move, ['ourBanks/' + id]: a, ...(nom ? { ['settings/' + nomKey(id)]: nom } : {}) }; }));
     }
     if (expCodes) for (const [k, d] of Object.entries(o.expenseCodes && typeof o.expenseCodes === 'object' ? o.expenseCodes : {})) if (/^[A-Z0-9-]{1,10}$/.test(k) && typeof d === 'string' && d.trim() && !codes()[k]) await send(() => F.set(at('expenseCodes/' + k), d.trim().slice(0, 200)));
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {
