@@ -455,7 +455,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   let rulesText = '';
   const fixRules = (what) => `<b>${what}</b> Firebase is still using the old rules. Do this once:<ol style="padding-left:20px;margin:8px 0"><li>Press <b>Copy the rules</b>.</li><li>Press <b>Open Firebase</b>. It opens the Rules page.${role !== 'owner' ? ' If Firebase says you have no access, ask the owner to do these steps.' : ''}</li><li>Click inside the box with the code. Press Ctrl + A, then Ctrl + V (on a Mac: Command + A, then Command + V).</li><li>Press <b>Publish</b>, then come back here. This message goes away by itself.</li></ol><div class="row"><button type="button" class="p" id="ru_cp">Copy the rules</button><button type="button" id="ru_go">Open Firebase</button></div><div class="m" id="ru_msg" role="status"></div>`;
   async function getRules() {
-    if (!rulesText) { const r = await fetch('database.rules.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const t = await r.text(); JSON.parse(t); const own = Object.keys(people).find((k) => people[k].role === 'owner'); if (!own) throw new Error(); rulesText = t.replace('put-your-email-here', mailOf(own)); }
+    if (!rulesText) { const r = await fetch('database.rules.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const t = await r.text(); JSON.parse(t); const own = Object.keys(people).find((k) => people[k].role === 'owner'); if (!own) throw new Error(); /* Some phones and browsers cut a paste off at 20,000 characters, so the spaces are left out. */
+      rulesText = JSON.stringify(JSON.parse(t)).replace(/,"(?=[\w$]+":\{"[.$])/g, ',\n"').replace('put-your-email-here', mailOf(own)); }
     return rulesText;
   }
   function wireRules() {

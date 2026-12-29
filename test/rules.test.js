@@ -170,3 +170,8 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
     await no(who.stranger, 'GET', T + 'zt1'); await no(token('v2@x.com'), 'PUT', T + 'zt1', 'X'); await no(who.owner, 'PUT', T + 'zt1', { a: 1 }); await yes(who.owner, 'PATCH', R + 'tours', { zt1: null, zt9: 'Ann B' }); await yes(who.owner, 'DELETE', T + 'zt9');
   });
 });
+
+test('the rules are short enough to paste, and allow nothing beside the two apps', { skip: !HOST }, async () => {
+  const short = JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, '../database.rules.json'), 'utf8'))); assert.ok(short.length < 19500, 'some phones cut a paste off at 20,000 characters');
+  const me = key(OWNER); for (const s of ['other', 'reservationsX', 'xreservations']) await no(token(OWNER), 'PUT', s + '/members/' + me, { role: 'owner', name: 'B' });
+});
