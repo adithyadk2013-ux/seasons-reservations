@@ -120,7 +120,18 @@
     setNat(tourNat($('f_tno').value)); natMine = getNat(); $('nhint').textContent = natMine ? 'Filled in from the tour number.' : '';
   }, 300); });
   $('f_nat').addEventListener('input', natOwn); $('f_nato').addEventListener('input', natOwn);
-  const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); };
+  const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); clearTimeout(paxT); paxOwn = !!editing; paxMine = false; $('xhint').textContent = ''; };
+  /* The people too, with the ages of the children: from the newest reservation voucher of the same tour number, only on a new voucher, and never over numbers that someone typed. */
+  let paxOwn = false, paxMine = false, paxT;
+  const PAX = { adults: 'f_ad', children: 'f_ch', infants: 'f_inf' }, PAX0 = { adults: 2, children: 0, infants: 0 };
+  $('f_tno').addEventListener('input', () => { clearTimeout(paxT); paxT = setTimeout(() => {
+    if (paxOwn) return;
+    const k = tourKey($('f_tno').value), b = (bookings || []).filter((x) => k && tourKey(x.tourNo) === k && Object.keys(PAX).some((f) => Number(x[f]) > 0)).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0];
+    if (!b && !paxMine) return;
+    const d = b || PAX0; Object.keys(PAX).forEach((f) => { $(PAX[f]).value = d[f] ?? ''; }); setAges(d);
+    paxMine = !!b; $('xhint').textContent = b ? 'Filled in from the tour number.' : '';
+  }, 300); });
+  [...Object.values(PAX), 'f_ages'].forEach((i) => $(i).addEventListener('input', () => { paxOwn = true; $('xhint').textContent = ''; }));
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, bankOn = null, suppliers = [], supOn = null, supStop = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
   let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', payFrom = null;
@@ -152,7 +163,7 @@
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : name;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
-    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
+    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit() && staffOn === true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (view === 'ow' && role !== 'owner') show('lw');
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
@@ -208,7 +219,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', '');
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); cats = []; catForm(false);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -259,7 +270,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; cats = Object.entries(v.roomCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); drawCats(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -410,12 +421,72 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   setAges({});
   $('f_ch').addEventListener('input', drawAges);
   $('f_ages').addEventListener('input', (e) => { const i = e.target; ages[i.dataset.g][i.dataset.i] = i.value.trim(); });
+  /* A box to type in, with a list of names under it. pick gets the chosen name, or nothing when Enter is pressed on what was typed. */
+  function combo(box, list, id, names, pick) {
+    let now = -1, all = true;
+    const open = () => !list.classList.contains('hide');
+    function shut() { list.classList.add('hide'); list.textContent = ''; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); now = -1; }
+    /* Names that start with the typed letters come first, then those with a word that does, then the rest. */
+    function draw() {
+      const q = all ? '' : same(box.value), rank = (n) => { const s = same(n); return s.startsWith(q) ? 0 : s.includes(' ' + q) ? 1 : 2; };
+      const l = names().filter((n) => same(n).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      if (!l.length) { shut(); return; }
+      now = Math.min(now, l.length - 1);
+      list.innerHTML = l.map((n, i) => `<div role="option" id="${id}${i}" data-n="${esc(n)}" aria-selected="${i === now}">${esc(n)}</div>`).join('');
+      list.classList.remove('hide'); box.setAttribute('aria-expanded', 'true');
+      if (now >= 0) { box.setAttribute('aria-activedescendant', id + now); list.children[now].scrollIntoView({ block: 'nearest' }); } else box.removeAttribute('aria-activedescendant');
+    }
+    const show = () => { if (!open()) { all = true; now = -1; draw(); } };
+    box.onfocus = box.onclick = show;
+    box.oninput = () => { all = !box.value.trim(); now = -1; list.scrollTop = 0; draw(); };
+    box.onkeydown = (e) => {
+      const n = list.children.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open()) { show(); return; } now = e.key === 'ArrowDown' ? (now + 1) % n : (now <= 0 ? n : now) - 1; draw(); }
+      else if (e.key === 'Enter') { e.preventDefault(); pick(open() && now >= 0 ? list.children[now].dataset.n : undefined); }
+      else if (e.key === 'Escape' && open()) { e.stopPropagation(); shut(); }
+    };
+    /* Pressing a name must not take the cursor out of the box first, because that closes the list. */
+    list.onmousedown = (e) => e.preventDefault();
+    list.onclick = (e) => { const o = e.target.closest('[data-n]'); if (o) pick(o.dataset.n); };
+    return { shut, redraw: () => { if (open()) draw(); } };
+  }
+
+  /* ---------- room categories: saved names, suggested in the rooms of a reservation voucher ---------- */
+  let cats = [], catEd = null, catSure = '', catNo = 0;
+  const cleanCat = (v) => cut(String(v ?? '').replace(/\s+/g, ' '), 100);
+  function catForm(on) { catEd = null; catSure = ''; $('rkf').classList.toggle('hide', !on); $('rknew').classList.toggle('hide', on); $('rknew').setAttribute('aria-expanded', on); $('rk_name').value = ''; say('rk_msg', ''); drawCats(); }
+  function drawCats() {
+    if (catEd && !cats.some((c) => c.id === catEd)) { catEd = null; $('rk_name').value = ''; }
+    $('rk_go').textContent = catEd ? 'Save changes' : 'Save room category';
+    $('rk_list').innerHTML = $('rkf').classList.contains('hide') ? '' : cats.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${catSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || '<div class="m">No room categories saved yet.</div>';
+  }
+  $('rknew').onclick = () => { catForm(true); $('rk_name').focus(); };
+  $('rk_x').onclick = () => catForm(false);
+  $('rkf').onsubmit = async (e) => {
+    e.preventDefault(); if ($('rk_go').disabled) return;
+    const name = cleanCat($('rk_name').value), id = catEd, had = cats.find((c) => same(c.name) === same(name) && c.id !== id);
+    if (!name) { say('rk_msg', 'Type the room category.', true); return; }
+    if (had) { say('rk_msg', had.name + ' is already in the list.', true); return; }
+    /* Emptied at once, so a name typed while this one is saving is never lost. */
+    $('rk_go').disabled = true; catEd = null; $('rk_name').value = ''; say('rk_msg', ''); drawCats(); $('rk_name').focus();
+    try { await send(() => F.set(at('lists/roomCategories/' + (id || F.push(at('lists/roomCategories')).key)), { name })); say('rk_msg', name + ' saved.'); }
+    catch (x) { if (!$('rk_name').value) { $('rk_name').value = name; catEd = id; drawCats(); } say('rk_msg', why(x), true); } finally { $('rk_go').disabled = false; }
+  };
+  $('rk_list').onclick = (e) => {
+    const { e: ed, d } = e.target.dataset, c = cats.find((x) => x.id === (ed || d)); if (!c) return;
+    if (ed) { catEd = ed; $('rk_name').value = c.name; say('rk_msg', ''); drawCats(); $('rk_name').focus(); return; }
+    if (catSure !== d) { catSure = d; drawCats(); setTimeout(() => { if (catSure === d) { catSure = ''; drawCats(); } }, 4000); return; }
+    catSure = ''; send(() => F.remove(at('lists/roomCategories/' + d))).then(() => say('rk_msg', c.name + ' deleted from the list. Vouchers keep it.'), (x) => say('rk_msg', why(x), true));
+  };
+
   /* A currency typed in an older booking, or none at all, stays as it was. */
   const curOpts = (c) => { const l = [...$('g_cur').options].map((o) => o.value), up = String(c ?? '').trim().toUpperCase(), now = l.includes(up) ? up : String(c ?? ''); return [...new Set(['USD', ...l, now])].map((v) => `<option${v === now ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
   function addRoom(r) {
     const d = document.createElement('div'); d.className = 'rr';
-    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
+    d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Basis'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (k === 'cat' ? `<div class="cb"><input data-k="cat" placeholder="${p}" aria-label="${l}" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${esc(r.cat)}"><div class="hide" role="listbox" aria-label="Saved room categories"></div></div>` : k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
     d.lastChild.onclick = () => { d.remove(); dirty = true; };
+    const box = d.querySelector('[data-k=cat]'), list = box.nextSibling, c = combo(box, list, 'cat' + (catNo += 1) + '_', () => cats.map((x) => x.name), (n) => { if (n) { box.value = n; dirty = true; } c.shut(); });
+    box.onblur = c.shut;
     $('rooms').append(d);
   }
   function openForm(b) {
@@ -1100,33 +1171,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* Pay to: any name can be typed. Names used or saved before are suggested, and one of them always keeps its saved spelling. */
   const payNames = () => [...new Map([...hotels.map((h) => h.name), ...suppliers.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b));
   const payee = () => { const v = $('g_to').value.trim(); return payNames().find((n) => same(n) === same(v)) || v; };
-  let toAt = -1, toAll = true;
-  function shutTo() { $('g_tol').classList.add('hide'); $('g_tol').textContent = ''; $('g_to').setAttribute('aria-expanded', 'false'); $('g_to').removeAttribute('aria-activedescendant'); toAt = -1; }
+  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payNames, (n) => { setPayee(n ?? payee()); if (n) dirty = true; fillBank(); drawBank(); }), shutTo = toBox.shut;
   function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
   function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
-  /* Names that start with the typed letters come first, then those with a word that does, then the rest. */
-  function drawTo() {
-    const q = toAll ? '' : same($('g_to').value), rank = (n) => { const s = same(n); return s.startsWith(q) ? 0 : s.includes(' ' + q) ? 1 : 2; };
-    const l = payNames().filter((n) => same(n).includes(q)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    if (!l.length) { shutTo(); return; }
-    toAt = Math.min(toAt, l.length - 1);
-    $('g_tol').innerHTML = l.map((n, i) => `<div role="option" id="g_to${i}" data-n="${esc(n)}" aria-selected="${i === toAt}">${esc(n)}</div>`).join('');
-    $('g_tol').classList.remove('hide'); $('g_to').setAttribute('aria-expanded', 'true');
-    if (toAt >= 0) { $('g_to').setAttribute('aria-activedescendant', 'g_to' + toAt); $('g_to' + toAt).scrollIntoView({ block: 'nearest' }); } else $('g_to').removeAttribute('aria-activedescendant');
-  }
-  function pickTo(n) { setPayee(n); dirty = true; fillBank(); drawBank(); }
-  const openTo = () => { if ($('g_tol').classList.contains('hide')) { toAll = true; toAt = -1; drawTo(); } };
-  $('g_to').onfocus = $('g_to').onclick = openTo;
-  $('g_to').oninput = () => { toAll = !$('g_to').value.trim(); toAt = -1; say('g_tom', ''); $('g_tol').scrollTop = 0; drawTo(); };
-  $('g_to').onkeydown = (e) => {
-    const open = !$('g_tol').classList.contains('hide'), n = $('g_tol').children.length;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) { openTo(); return; } toAt = e.key === 'ArrowDown' ? (toAt + 1) % n : (toAt <= 0 ? n : toAt) - 1; drawTo(); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (open && toAt >= 0) pickTo($('g_tol').children[toAt].dataset.n); else { setPayee(payee()); fillBank(); drawBank(); } }
-    else if (e.key === 'Escape' && open) { e.stopPropagation(); shutTo(); }
-  };
-  /* Pressing a name must not take the cursor out of the box first, because that closes the list. */
-  $('g_tol').onmousedown = (e) => e.preventDefault();
-  $('g_tol').onclick = (e) => { const o = e.target.closest('[data-n]'); if (o) pickTo(o.dataset.n); };
+  $('g_to').addEventListener('input', () => say('g_tom', ''));
   /* The reservation vouchers of the tour number that is typed. */
   function setRes(v) {
     const k = tourKey($('g_tno').value), l = (bookings || []).filter((b) => k && tourKey(b.tourNo) === k && vno(b));
@@ -1138,7 +1186,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !p.cancelled).sort((a, b) => (a.created || 0) - (b.created || 0));
     $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[payNoOf(p), p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
   }
-  const drawPayPicks = () => { drawPrev(); if (!$('g_tol').classList.contains('hide')) drawTo(); setRes($('g_res').value); drawBank(); };
+  const drawPayPicks = () => { drawPrev(); toBox.redraw(); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
   const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', bankCode: 'g_bankCode', branch: 'g_branch', branchCode: 'g_branchCode' };
   let bankFor = '', bankAuto = '';
@@ -1391,7 +1439,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, roomCategories: cats.map((c) => c.name), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1446,8 +1494,13 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
       await send(() => F.set(at('suppliers/' + (here ? here.id : F.push(at('suppliers')).key)), n)); if (!here) u++;
     }
-    let m = 0;
+    let m = 0, rc = 0;
+    if (staffOn === true && canEdit() && Array.isArray(o.roomCategories)) {
+      const seen = new Set(cats.map((c) => same(c.name))), up = {};
+      o.roomCategories.forEach((v) => { const name = cleanCat(v); if (!name || seen.has(same(name))) return; seen.add(same(name)); up['lists/roomCategories/' + F.push(at('lists/roomCategories')).key] = { name }; });
+      rc = Object.keys(up).length; if (rc) await send(() => F.update(F.ref(db, home), up));
+    }
     if (staffOn === true) for (const k of Object.keys(KINDS)) m += await addStaff(k, [...Object.values((o.staff && o.staff[k]) || {}), ...[s[KINDS[k].set], ...list.map((b) => b && b[KINDS[k].field])].filter((t) => same(t)).map(parts)].filter((p) => p && typeof p === 'object'));
-    return `Imported ${add} new booking(s)${paid ? ', ' + many(paid, 'payment voucher') : ''}${h ? ', ' + many(h, 'hotel') : ''}${u ? ', ' + many(u, 'supplier') : ''}${m ? ', ' + m + ' staff' : ''}${Object.keys(s).length ? ' and the company settings' : ''}.`;
+    return `Imported ${add} new booking(s)${paid ? ', ' + many(paid, 'payment voucher') : ''}${h ? ', ' + many(h, 'hotel') : ''}${u ? ', ' + many(u, 'supplier') : ''}${m ? ', ' + m + ' staff' : ''}${rc ? ', ' + rc + ' room categories' : ''}${Object.keys(s).length ? ' and the company settings' : ''}.`;
   }
 })();
