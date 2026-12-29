@@ -831,8 +831,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const byNo = (a, b) => String(a.no).localeCompare(String(b.no), undefined, { numeric: true });
   const forFile = (p) => { const b = payBank(p), c = PV.lkr(p); return { p, b, c, bad: BF.problems(p, b, c) }; };
   /* A voucher without our bank code is from before there was a choice, so it was paid from HNB. */
-  const bankOf = (p) => p.ourCode || HNB;
-  const waitAll = (bank) => (payments || []).filter((p) => !p.cancelled && !p.sent && p.method === 'Bank transfer' && bankOf(p) === BF.BANKS[bank].code).sort(byNo);
+  const bankOf = (p) => (p.ourCode ? BF.which(p.ourCode, p.ourBank) : 'hnb'), inFile = (k) => owns().filter((a) => BF.which(a.code, a.bank) === k);
+  const waitAll = (bank) => (payments || []).filter((p) => !p.cancelled && !p.sent && p.method === 'Bank transfer' && bankOf(p) === bank).sort(byNo);
   const waiting2 = () => waitAll(kBank).filter((p) => !BF.BANKS[kBank].perAccount || p.ourAcc === kAcc).map(forFile);
   /* The company's own accounts, first added first. The numbers are kept with the payments, so people who only do reservations never get them.
      Until one is saved on this page, the single account from before (payFile) counts as the only one. */
@@ -842,8 +842,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const owns = () => { const l = Object.entries(ourBanks || {}).map(([id, a]) => ({ ...a, nom: settings[nomKey(id)] || '', id })).sort((a, b) => (a.id < b.id ? -1 : 1)); return l.length ? l : oldOwn(); };
   /* The logo is looked up by account number, so adding one also shows it on vouchers already made. */
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
-  const hnbAcc = () => (owns().find((a) => a.code === HNB && coOf(a) === 'sw') || owns().find((a) => a.code === HNB) || {}).accNo || '';
-  const isSet = () => (kBank === 'hnb' ? !!hnbAcc() : owns().some((a) => a.code === BF.BANKS[kBank].code) || waitAll(kBank).length > 0);
+  const hnbAcc = () => (inFile('hnb').find((a) => coOf(a) === 'sw') || inFile('hnb')[0] || {}).accNo || '';
+  const isSet = () => (kBank === 'hnb' ? !!hnbAcc() : inFile(kBank).length > 0 || waitAll(kBank).length > 0);
   let ownPick = '', coPick = '', counts = null;
   /* Accounts saved before there were companies belong to Seasons Worldwide. Each company is offered only its own. */
   const coOf = (a) => a.co || 'sw';
@@ -924,21 +924,24 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   };
   const CO_FILE = { sw: 'Worldwide', dmc: 'DMC', lb: 'LiteBlocks' };
   const fileOff = () => payOff === false || paySent === false || payFile === false, fileReady = () => !!(payments && payOff && paySent && payFile && ourBanks !== null);
+  const accText = (a) => [coName(coOf(a)), a.bank, a.accNo].join(' · ');
   function drawBanks() {
     const on = !fileOff() && fileReady();
-    $('kwl').innerHTML = Object.entries(BF.BANKS).map(([k, b]) => { const n = on ? waitAll(k).length : 0; return `<button type="button" class="kwb" data-bank="${k}"><b>Bank File (${b.name})</b><small>${!on ? 'Excel file' : n ? many(n, 'payment') + ' waiting' : 'No payments waiting'}</small></button>`; }).join('');
+    $('kwl').innerHTML = Object.entries(BF.BANKS).map(([k, b]) => { const n = on ? waitAll(k).length : 0; return `<button type="button" class="kwb" data-bank="${k}"><b>Bank File (${b.name})</b><small>${!on ? 'Excel file' : n ? many(n, 'payment') + ' waiting' : 'No payments waiting'}${on ? inFile(k).map((a) => '<br>' + esc(accText(a))).join('') : ''}</small></button>`; }).join('');
+    const rest = on ? inFile('') : [], none = on ? Object.keys(COMPANIES).filter((k) => !owns().some((a) => coOf(a) === k)) : [];
+    $('kwn').innerHTML = [rest.length && `<b>No Excel file for these banks yet:</b><br>${rest.map((a) => esc(accText(a))).join('<br>')}`, none.length && `<b>No bank account saved yet:</b><br>${none.map((k) => esc(coName(k))).join('<br>')}`].filter(Boolean).map((t) => `<div style="margin-top:14px">${t}</div>`).join('');
   }
   /* The accounts of this bank, and any other that a waiting voucher was paid from. */
   function drawAccs() {
     const B = BF.BANKS[kBank]; $('k_accb').classList.toggle('hide', !B.perAccount); if (!B.perAccount) return;
-    const l = waitAll(kBank), m = new Map(owns().filter((a) => a.code === B.code).map((a) => [a.accNo, [coName(coOf(a)), a.bank, a.accNo]]));
+    const l = waitAll(kBank), m = new Map(inFile(kBank).map((a) => [a.accNo, [coName(coOf(a)), a.bank, a.accNo]]));
     l.forEach((p) => { if (!m.has(p.ourAcc)) m.set(p.ourAcc, [coName(p.co), p.ourBank, p.ourAcc]); });
     if (!m.has(kAcc)) kAcc = m.size === 1 ? [...m.keys()][0] : '';
     $('k_acc').innerHTML = (m.size === 1 ? '' : '<option value="">Choose...</option>') + [...m].map(([no, t]) => { const n = l.filter((p) => p.ourAcc === no).length; return `<option value="${esc(no)}">${esc(t.filter(Boolean).join(' · '))}${n ? ` (${n} waiting)` : ''}</option>`; }).join(''); $('k_acc').value = kAcc;
   }
   function drawFile() {
     const B = BF.BANKS[kBank], off = fileOff(), ready = fileReady();
-    $('k_h').textContent = `Bank File (${B.name})`; $('k_bn').textContent = B.name; $('k_bc').textContent = B.code;
+    $('k_h').textContent = `Bank File (${B.name})`; $('k_bn').textContent = B.name;
     $('k_main').classList.toggle('hide', !ready);
     if (off) { if (!$('k_note').querySelector('#ru_cp')) { $('k_note').innerHTML = `<div class="note">${fixRules('The bank file is not switched on yet.')}</div>`; wireRules(); } return; }
     if (!ready) { $('k_note').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
@@ -946,10 +949,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     drawAccs();
     const l = waiting2(), good = new Set(l.filter((x) => !x.bad.length).map((x) => x.p.id)); [...picks].forEach((id) => { if (!good.has(id)) { picks.delete(id); $('k_ask').textContent = ''; } });
     $('k_all').classList.toggle('hide', !good.size); $('k_all').textContent = good.size && picks.size === good.size ? 'Untick all' : 'Tick all that are ready';
-    $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}${bad.length ? ' disabled' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[bad.length ? '' : BF.kind(p, b), p.no, coName(p.co), p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || `<small style="color:var(--mu)">${B.perAccount && !kAcc && isSet() ? 'Choose the account first.' : 'No payment vouchers are waiting for a bank file.'}</small>`;
+    $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}${bad.length ? ' disabled' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[bad.length ? '' : BF.kind({ ourCode: B.code }, b), p.no, coName(p.co), p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || `<small style="color:var(--mu)">${B.perAccount && !kAcc && isSet() ? 'Choose the account first.' : 'No payment vouchers are waiting for a bank file.'}</small>`;
     const on = l.filter((x) => picks.has(x.p.id)); $('k_tot').textContent = on.length ? `${many(on.length, 'payment')} · LKR ${PV.money(on.reduce((t, x) => t + x.c, 0))}` : '';
     $('k_go').disabled = !on.length || !isSet();
-    const m = new Map(); payments.filter((p) => p.sent && bankOf(p) === B.code).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
+    const m = new Map(); payments.filter((p) => p.sent && bankOf(p) === kBank).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
     $('kold').innerHTML = m.size ? `<h3 style="margin:22px 0 4px">Files already made</h3>` + [...m].sort((a, b) => (b[1][0].sent.at || 0) - (a[1][0].sent.at || 0)).map(([id, x]) => { const s = x[0].sent, live = x.filter((p) => !p.cancelled); return `<div class="ho"><div><strong>${esc(s.file)}</strong><br><small>${many(live.length, 'payment')} · LKR ${PV.money(live.reduce((t, p) => t + (PV.lkr(p) || 0), 0))} ${B.perAccount ? `· from ${esc([coName(x[0].co), x[0].ourAcc].filter(Boolean).join(', '))} ` : ''}· made by ${esc(nameOf(s.by))}, ${esc(when(s.at))}${live.length < x.length ? ` · ${x.length - live.length} cancelled since` : ''}</small></div><div class="row">${live.length ? `<button type="button" data-g="${esc(id)}">Download again</button>` : ''}${canRun() ? `<button type="button" class="d" data-u="${esc(id)}">${undoOk === id ? 'Sure? Not paid by the bank?' : 'Undo'}</button>` : ''}</div></div>`; }).join('') : '';
   }
   const saveXls = async (bank, l, date, file) => dl(file, await BF.file(bank, l, hnbAcc(), date), 'application/vnd.ms-excel');
