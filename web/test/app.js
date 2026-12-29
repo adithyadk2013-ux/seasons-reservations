@@ -111,7 +111,16 @@
     $(guest).addEventListener('input', () => { mine = ''; $(hint).textContent = ''; });
     return () => { mine = ''; clearTimeout(t); $(hint).textContent = ''; };
   }
-  const newTour = tourFill('f_tno', 'f_guest', 'ghint');
+  /* The nationality comes from the newest reservation voucher of the same tour number, and never replaces one that someone chose. */
+  let natMine = '', natT;
+  const tourNat = (t) => { const k = tourKey(t), b = (bookings || []).filter((x) => k && x.nationality && tourKey(x.tourNo) === k).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0]; return b ? b.nationality : ''; };
+  const natOwn = () => { natMine = ''; $('nhint').textContent = ''; };
+  $('f_tno').addEventListener('input', () => { clearTimeout(natT); natT = setTimeout(() => {
+    if (getNat() && getNat() !== natMine) return;
+    setNat(tourNat($('f_tno').value)); natMine = getNat(); $('nhint').textContent = natMine ? 'Filled in from the tour number.' : '';
+  }, 300); });
+  $('f_nat').addEventListener('input', natOwn); $('f_nato').addEventListener('input', natOwn);
+  const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); };
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, bankOn = null, suppliers = [], supOn = null, supStop = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
   let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', payFrom = null;
