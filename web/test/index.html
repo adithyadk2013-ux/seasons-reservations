@@ -73,7 +73,7 @@ summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6p
 #pcard h2{margin:0 44px 10px 0;font-size:16px;line-height:24px}.pcl{max-height:min(320px,50vh);overflow:auto}.pcp{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}.pcp i{flex:none;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center;font-style:normal;font-weight:600;font-size:13px;background:var(--bg);color:var(--ac)}.pcp span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.pcp small{color:var(--mu)}#pcard button{width:100%;margin-top:10px}
 @media screen and (min-width:800px){.top{flex-wrap:nowrap}.top h1{min-width:0}#nav{flex:none!important;flex-wrap:nowrap!important}#ti{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){#pcard{transition:none!important}}
-#tadd,#rkadd,#nadd{margin-bottom:12px}.cb>[role=listbox] p{margin:0;padding:10px 12px;font-size:13px;color:var(--mu)}.kb{display:flex;gap:6px;flex:none}.xr .kb button:not(.d){color:var(--tx)}#rkadd{display:flex;flex-wrap:wrap;gap:8px}#rkadd>form{width:100%}#rkadd>button[aria-expanded=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}.rr .cb>[role=listbox]{min-width:124px}.rr .cb>[role=listbox] p{margin:0;padding:10px 12px;font-size:13px;color:var(--mu)}.rr .cb input{padding-right:20px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}#rk_list{max-height:320px;overflow-y:auto}#tf,#rkf,#nf{background:var(--card);margin-top:0}
+#tadd,#rkadd{margin-bottom:12px}.cb>[role=listbox] p{margin:0;padding:10px 12px;font-size:13px;color:var(--mu)}.kb{display:flex;gap:6px;flex:none}.xr .kb button:not(.d){color:var(--tx)}#rkadd{display:flex;flex-wrap:wrap;gap:8px}#rkadd>form{width:100%}#rkadd>button[aria-expanded=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}.rr .cb>[role=listbox]{min-width:124px}.rr .cb>[role=listbox] p{margin:0;padding:10px 12px;font-size:13px;color:var(--mu)}.rr .cb input{padding-right:20px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}#rk_list{max-height:320px;overflow-y:auto}#tf,#rkf{background:var(--card);margin-top:0}
 .cx{margin-left:8px;color:var(--dg);border:1px solid;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}#order{display:flex;gap:6px;margin-top:8px}#order button{padding:5px 11px;font-size:13px;min-height:0}#order [aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:600}
 #az{position:fixed;z-index:4;right:max(4px,calc(50vw - 450px));top:50%;transform:translateY(-50%);height:min(600px,calc(100vh - 40px));width:26px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:6px 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;color:var(--ac);font-weight:700;font-size:12px}
 #az span{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}#az .no1{color:var(--mu);opacity:.45;font-weight:400}
@@ -169,14 +169,19 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div id="clist" style="margin-top:8px"></div>
   <div class="row"><button type="button" id="c_back">Back</button></div>
  </div>
+ <div class="card hide" id="nw">
+  <h2>Nominal codes</h2><div class="m">Each code has a nature, which says what it is for. When a supplier is added, the code is chosen by its nature.</div>
+  <form id="nf"><h3 id="n_t" style="margin:14px 0 0;font-size:15px">Add a nominal code</h3>
+   <div class="g2 st"><div><label for="n_name">Nature</label><input id="n_name" maxlength="200" autocomplete="off" placeholder="Transport"></div><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div></div>
+   <div class="row"><button class="p" id="n_go">Add nominal code</button><button type="button" id="n_x" class="hide">Cancel</button></div></form>
+  <div class="m" id="nmsg" role="status"></div>
+  <div id="nlist" style="margin-top:8px"></div>
+  <div class="row"><button type="button" id="n_back">Back</button></div>
+ </div>
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
-  <div id="nadd" class="hide"><button type="button" id="nnew" aria-expanded="false" aria-controls="nf">+ Nominal code</button>
-   <form id="nf" class="note hide"><b>Add a nominal code</b><div class="m">Choose a supplier from the list and type the code. Do the same to change a code.</div>
-    <div class="g2 st"><div><label for="n_sup">Supplier</label><div class="cb"><input id="n_sup" maxlength="200" placeholder="Type or choose" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="n_supl"><div id="n_supl" class="hide" role="listbox" aria-label="Suppliers"></div></div></div><div><label for="n_code">Nominal code</label><input id="n_code" maxlength="30" autocomplete="off"></div></div>
-    <div class="row"><button class="p" id="n_go">Save nominal code</button><button type="button" id="n_x">Close</button></div></form>
-   <div class="m" id="nmsg" role="status"></div></div>
   <form id="uf"><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
+   <label for="u_nom">Nominal code</label><select id="u_nom"></select>
    <div id="u_accts"></div><div class="row"><button type="button" id="u_add_acct">+ Add bank account</button></div>
    <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x" class="hide">Cancel</button></div></form>
   <div class="m" id="umsg" role="status"></div>
@@ -309,7 +314,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
-  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank file (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button>
    <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
     <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
