@@ -211,7 +211,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', '');
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
-    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
+    Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
 
@@ -381,6 +381,19 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.wrap{max-width:none}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
 
   /* ---------- form ---------- */
+  /* The ages of the children (years) and infants (months): one box for each. Kept in one text, such as 5|8. What was typed stays while the number is being changed. */
+  const AGES = { childAges: ['f_ch', 'Child', 'years', 17], infantAges: ['f_inf', 'Infant', 'months', 36] };
+  let ages = {};
+  const ageN = (k) => Math.min(Math.max(Math.floor(Number($(AGES[k][0]).value)) || 0, 0), 30);
+  const ageText = (k) => { const l = Array.from({ length: ageN(k) }, (_, i) => ages[k][i] || ''); return l.some(Boolean) ? l.join('|') : ''; };
+  function drawAges() {
+    $('f_ages').innerHTML = Object.keys(AGES).flatMap((k) => { const [, name, unit, most] = AGES[k], n = ageN(k); return Array.from({ length: n }, (_, i) => `<div><label for="${k}${i}">${name}${n > 1 ? ' ' + (i + 1) : ''} age (${unit})</label><input id="${k}${i}" data-g="${k}" data-i="${i}" type="number" min="0" max="${most}" step="1" inputmode="numeric" value="${esc(ages[k][i] || '')}"></div>`); }).join('');
+    $('f_ages').classList.toggle('hide', !$('f_ages').firstChild);
+  }
+  function setAges(d) { Object.keys(AGES).forEach((k) => { ages[k] = String(d[k] || '').split('|').map((v) => (/^\d{1,3}$/.test(v) ? v : '')); }); drawAges(); }
+  setAges({});
+  $('f_ch').addEventListener('input', drawAges); $('f_inf').addEventListener('input', drawAges);
+  $('f_ages').addEventListener('input', (e) => { const i = e.target; ages[i.dataset.g][i.dataset.i] = i.value.trim(); });
   /* A currency typed in an older booking, or none at all, stays as it was. */
   const curOpts = (c) => { const l = [...$('g_cur').options].map((o) => o.value), up = String(c ?? '').trim().toUpperCase(), now = l.includes(up) ? up : String(c ?? ''); return [...new Set(['USD', ...l, now])].map((v) => `<option${v === now ? ' selected' : ''}>${esc(v)}</option>`).join(''); };
   function addRoom(r) {
@@ -398,7 +411,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('f_ambox').classList.toggle('hide', !d.amend);
     whys = {}; whyOf = $('f_type').value;
     $('f_pt').value = V.terms; drawPicks();
-    setNat(d.nationality); title();
+    setNat(d.nationality); setAges(d); title();
     $('rooms').textContent = ''; 
     /* Older bookings have one category for all their rooms. */
     const oldCat = String((b && b.category) || '').slice(0, 100); (b && b.rooms.length ? b.rooms : [{ n: 1, cur: 'USD' }]).forEach((r) => addRoom({ ...r, cat: r.cat ?? oldCat }));
@@ -422,6 +435,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const o = {}, was = editing;
     Object.keys(FM).forEach((k) => { const v = $(FM[k]).value.trim(); o[k] = NUM[k] && v !== '' ? Number(v) : v; });
     o.nationality = getNat();
+    const odd = [...$('f_ages').querySelectorAll('input')].find((i) => !i.validity.valid); if (odd) { say('msg', `Check the ages. Type whole numbers: children in years (up to ${AGES.childAges[3]}), infants in months (up to ${AGES.infantAges[3]}).`, true); odd.focus(); return; }
+    Object.keys(AGES).forEach((k) => { o[k] = ageText(k); });
     if (!V.hasReason(o.type)) o.reason = '';
     if (o.type !== 'Amendment') o.amendNo = '';
     else if (!(Number.isInteger(o.amendNo) && o.amendNo >= 1 && o.amendNo <= 999)) { say('msg', 'Type the amendment number: 1, 2, 3...', true); $('f_amno').focus(); return; }
@@ -1374,7 +1389,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       if (!b || typeof b !== 'object') continue;
       const id = /^[\w-]{4,60}$/.test(b.id || '') ? b.id : F.push(at('bookings')).key, n = {};
       if (bookings.some((x) => x.id === id)) continue;
-      [...Object.keys(FM), 'category'].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
+      [...Object.keys(FM), 'category', ...Object.keys(AGES)].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
       if (n.type !== 'Amendment' || !(Number.isInteger(n.amendNo) && n.amendNo >= 1 && n.amendNo <= 999)) delete n.amendNo;
       n.guest = (n.guest || '(no name)').slice(0, 200); if (!n.voucherNo && b.ref) n.voucherNo = String(b.ref).slice(0, 4000);
       n.rooms = Object.values(b.rooms || {}).filter(Boolean).slice(0, 99).map((r) => Object.fromEntries(ROOM.filter((k) => k !== 'cat' || r.cat != null).map((k) => [k, String(r[k] ?? '').slice(0, 100)])));
