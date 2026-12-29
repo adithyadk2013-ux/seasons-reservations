@@ -20,8 +20,10 @@ window.PV = (function () {
     if (n) out.push((out.length && n < 100 ? 'and ' : '') + small(n));
     return (out.join(' ') || 'Zero') + (c % 100 ? ' and Cents ' + small(c % 100) : '') + ' Only';
   }
-  /* One A5 page on its side: 210 x 148 mm with 8 mm around it leaves 733 x 498 px. --a makes the writing smaller when there is more to say. */
-  const page = '@page{size:A5 landscape;margin:8mm}', W = 733, H = 496;
+  /* One A5 page on its side: 210 x 148 mm with 8 mm around it leaves 733 x 498 px. Print windows often stay on A4 even with A5 paper
+     in the printer, so the page takes whatever size is chosen there and the whole voucher grows with it (A4 has the same shape), filling the sheet.
+     The space around it belongs to the voucher, not to the page, which also keeps the browser from printing the date and address. --a makes the writing smaller when there is more to say. */
+  const page = '@page{size:landscape;margin:0}', W = 733, H = 496;
   const css = `.v.pv{box-sizing:border-box;width:793px;min-height:559px;padding:29px;font-size:12.5px;line-height:1.35}
 .pv .pf{zoom:var(--a);min-height:calc(${H}px / var(--a));display:flex;flex-direction:column}.pv .pf>*{flex:none}
 .pv .hd .co b{font-size:19px;margin-bottom:1px}.pv .hd .logo img{width:226px;height:50px}.pv .hd .logo img.cl{width:auto;height:84px;max-width:226px;object-fit:contain}.pv .ttl{font-size:16px;margin:8px 0 7px;padding-bottom:2px}
@@ -29,7 +31,7 @@ window.PV = (function () {
 .pv .info>div{padding:3px 10px;min-width:0}.pv .kv{padding:1px 0}.pv .kv span{min-width:0;overflow-wrap:anywhere}.pv table{width:100%;margin:8px 0 5px}.pv td{overflow-wrap:anywhere}
 .pv .two>div{display:flex;flex-direction:column;min-width:0}.pv .sec{margin:5px 0 3px}.pv .rm{flex:1;min-height:58px;padding:5px 8px;overflow-wrap:anywhere}
 .pv .sg3{display:flex;gap:26px;margin-top:auto;padding-top:8px;break-inside:avoid}.pv .off{border:3px solid #b3261e;color:#b3261e;font:700 17px Arial,sans-serif;text-align:center;letter-spacing:2px;padding:3px;margin-bottom:7px}
-@media print{.v.pv{width:${W}px;min-height:0;padding:0;border:0}.pv tr{break-inside:avoid}}`;
+@media print{.v.pv,.vs .v.pv{width:793px;min-height:0;padding:30px;border:0;zoom:min(tan(atan2(100vw,794px)),tan(atan2(100vh,561px)))!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}.pv tr{break-inside:avoid}}`;
   /* The largest writing that still fits the page. A voucher too long even for the smallest goes on to a second page. */
   function fit(h) {
     const box = document.createElement('div'); box.style.cssText = `position:absolute;left:-9999px;top:0;width:${W}px;visibility:hidden`; box.innerHTML = h; document.body.append(box);
