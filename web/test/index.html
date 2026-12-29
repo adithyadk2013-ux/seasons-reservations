@@ -57,7 +57,7 @@ input[readonly],textarea[readonly]{background:transparent;border-style:dashed;cu
 .tick{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:12px}.tick input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
 summary{cursor:pointer;color:var(--ac);padding:10px 0 0}#r_pre button{padding:6px 11px;font-size:14px}#r_pre [aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.sum div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mu)}.sum b{display:block;font-size:22px;line-height:1.2;color:var(--tx)}
-.hr{margin-top:18px}.hr h3{font-size:15px;margin:0}.hr small,.rcap{color:var(--mu)}.rcap{margin:16px 0 0;font-size:14px}
+#tadd>button{margin-bottom:6px}.hr{margin-top:18px}.hr h3{font-size:15px;margin:0}.hr small,.rcap{color:var(--mu)}.rcap{margin:16px 0 0;font-size:14px}
 .rt{overflow-x:auto}.rt table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.rt th,.rt td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--bd);vertical-align:top;white-space:nowrap}.rt th{color:var(--mu);font-weight:400}.rt td:nth-child(4),.rt td:nth-child(6){white-space:normal;min-width:110px}.rt .lk{padding:0;text-align:left;font:inherit}.off td{color:var(--mu)}.rt .num{text-align:right}.rt tfoot td{font-weight:700}
 .g2>*,.g3>*{min-width:0}
 @media(max-width:520px){.sum{grid-template-columns:1fr 1fr}#rw input[type=date]{padding-inline:6px}}
@@ -159,6 +159,16 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
    <div id="kold"></div>
    <div class="row"><button type="button" id="k_own">Our bank details</button></div>
   </div>
+ </div>
+ <div class="card hide" id="xw">
+  <h2>Vouchers Export (Excel)</h2>
+  <div class="m" style="margin-top:0">The payment vouchers of one of our bank accounts, as an Excel file for the accounts books. Cancelled vouchers are left out. Making this file changes nothing on the vouchers, so it can be made as often as needed.</div>
+  <label for="x_acc">Bank account</label><select id="x_acc"></select>
+  <div class="g2"><div><label for="x_from">From date</label><input id="x_from" type="date"></div><div><label for="x_to">To date</label><input id="x_to" type="date"></div></div>
+  <div class="m">The dates are the voucher dates. Leave both empty for all of them.</div>
+  <div id="xres" aria-live="polite"></div>
+  <div class="row"><button class="p" type="button" id="x_dl">Download the Excel file</button><button type="button" id="x_back">Back</button></div>
+  <div class="m" id="xmsg" role="status"></div>
  </div>
  <div class="card hide" id="cw">
   <h2>Our bank details</h2><div id="c_note"></div>
@@ -319,7 +329,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 
  <div class="card hide" id="lw">
   <div class="tabs hide" id="tabs"><button type="button" id="t_res">Reservation vouchers</button><button type="button" id="t_pay">Payment vouchers</button></div>
-  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank Files (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button> <button type="button" id="bdnom">DMC Nominal codes</button>
+  <div id="tadd" class="hide"><button type="button" id="tnew" aria-expanded="false" aria-controls="tf">+ Tour no</button> <button type="button" id="bfile">Bank Files (Excel)</button> <button type="button" id="bvx">Vouchers Export (Excel)</button> <button type="button" id="bown">Our bank details</button> <button type="button" id="bnom">Nominal codes</button> <button type="button" id="bdnom">DMC Nominal codes</button>
    <form id="tf" class="note hide"><b>Add a tour number</b><div class="m">For tours without a hotel booking, such as transport. The guest name then fills in by itself.</div>
     <div class="g2 st"><div><label for="t_no">Tour no</label><input id="t_no" maxlength="100" placeholder="26/ATD/3117" required></div><div><label for="t_guest">Guest name</label><input id="t_guest" maxlength="200" required></div></div>
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>

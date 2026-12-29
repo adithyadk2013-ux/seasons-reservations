@@ -43,11 +43,31 @@ window.BF = (function () {
   const load = () => lib || (lib = new Promise((yes, no) => { const s = document.createElement('script'); s.src = 'vendor/xlsx.full.min.js'; s.onload = () => yes(window.XLSX); s.onerror = () => { lib = null; s.remove(); no(new Error('The Excel part could not be loaded. Check the internet connection and try again.')); }; document.head.append(s); }));
   /* An .xls file laid out like the ones the bank gets now. list, from and date are the same as for the rows. */
   async function file(bank, list, from, date) {
-    const B = BANKS[bank], data = B.rows(list, from, date), X = await load(), ws = {};
-    data.forEach((r, i) => r.forEach((v, j) => { if (v !== '') ws[X.utils.encode_cell({ r: i, c: j })] = typeof v === 'number' ? { t: 'n', v, z: B.form(v, j) } : { t: 's', v, z: B.form(v, j) }; }));
-    ws['!ref'] = 'A1:' + X.utils.encode_cell({ r: data.length - 1, c: B.cols.length - 1 });
-    ws['!cols'] = B.cols.map((wch) => ({ wch }));
-    return X.write({ SheetNames: [B.sheet], Sheets: { [B.sheet]: ws } }, { bookType: 'biff8', type: 'array' });
+    const B = BANKS[bank]; return xls(B.sheet, B.rows(list, from, date), B.form, B.cols);
   }
-  return { problems, kind, BANKS, which, file };
+  async function xls(sheet, data, form, cols) {
+    const X = await load(), ws = {};
+    data.forEach((r, i) => r.forEach((v, j) => { if (v !== '') ws[X.utils.encode_cell({ r: i, c: j })] = typeof v === 'number' ? { t: 'n', v, z: form(v, j) } : { t: 's', v, z: form(v, j) }; }));
+    ws['!ref'] = 'A1:' + X.utils.encode_cell({ r: data.length - 1, c: cols.length - 1 });
+    ws['!cols'] = cols.map((wch) => ({ wch }));
+    return X.write({ SheetNames: [sheet], Sheets: { [sheet]: ws } }, { bookType: 'biff8', type: 'array' });
+  }
+  /* The vouchers of one account for the accounts books, laid out like the "Payments Sampath Expo" file. */
+  const EXPO = ['Date', 'Voucher  No', 'Reference No', 'Payee', 'Tour No', 'Description', 'Amount', 'BANK NAME', 'Amount 1', 'TYPE', 'Account Code', 'Nominal Code', 'Text26', 'Bank', 'Bank account No'];
+  const tidy = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+  /* A nominal code is a number in that file, and 0 when there is none. One with letters or a leading 0 stays as text. */
+  const nomNo = (n) => (!n ? 0 : /^(0|[1-9]\d{0,14})$/.test(n) ? Number(n) : n);
+  /* One row for each voucher. Expenses with different nominal codes get a row each, which together make the amount; the bank charges are on the first.
+     c is the amount in LKR cents, bank our bank, code the nominal code of our account. */
+  function expoOf({ p, b, c, bank, code }) {
+    const m = new Map(); (p.lines || []).forEach((l) => { const k = String(l.n || ''); if (!m.has(k)) m.set(k, []); m.get(k).push(l); });
+    if (!m.size) m.set('', []);
+    let left = c; const all = PV.total(p), day = Date.parse(p.date + 'T00:00:00Z') / 864e5 + 25569;
+    return [...m].map(([n, l], i) => {
+      const a = i === m.size - 1 ? left : Math.round((c * PV.total({ lines: l })) / all), d = l.map((x) => tidy(x.d)).filter(Boolean).join(', '); left -= a;
+      return [Number.isFinite(day) ? day : '', p.no || '', tidy(p.refNo), tidy(p.payTo), tidy(p.tourNo), d, a / 100, bank, i || !PV.charge(p) ? '' : PV.charge(p) / 100, 'CHK', code, nomNo(n), [tidy(p.tourNo), d].filter(Boolean).join(' '), tidy(b.bank), num(b.accNo)];
+    });
+  }
+  const expo = (bank, rows) => xls(`Payments ${bank.replace(/[^\w &-]+/g, ' ').trim().slice(0, 16)} Expo`, [EXPO, ...rows], (v, j) => (j === 0 && typeof v === 'number' ? 'm/d/yy' : (j === 6 || j === 8) && typeof v === 'number' ? '#,##0.00' : j === 10 || j === 14 ? '@' : 'General'), [11, 12, 13, 31, 13, 39, 12, 12, 10, 6, 13, 13, 45, 14, 17]);
+  return { problems, kind, BANKS, which, file, expoOf, expo };
 })();

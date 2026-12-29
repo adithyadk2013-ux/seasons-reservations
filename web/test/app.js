@@ -158,7 +158,7 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'for A5, choose A5 as the paper size' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
@@ -241,7 +241,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -288,6 +288,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'hw') drawHotels();
     else if (view === 'uw') drawSup();
     else if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); }
+    else if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); }
     else if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); }
     else if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); }
     else if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); }
@@ -991,6 +992,45 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
       if (undoOk !== id) { undoOk = id; drawFile(); setTimeout(() => { if (undoOk === id) { undoOk = ''; drawFile(); } }, 5000); return; }
       undoOk = ''; await send(() => F.update(at('paySent'), Object.fromEntries(l.map((p) => [p.id, null])))); say('kmsg', 'Undone. These payments can go into a new file.');
     } catch (x) { say('kmsg', why(x), true); }
+  };
+
+  /* ---------- the vouchers of one account as an Excel report: xAcc the account ---------- */
+  let xAcc = '';
+  const bankName = (code, bank) => { const k = BF.which(code, bank); return k ? BF.BANKS[k].name : String(bank || '').trim(); };
+  const xBank = (p) => (p.ourCode || p.ourBank ? bankName(p.ourCode, p.ourBank) : 'HNB');
+  /* late: vouchers in a foreign currency without an exchange rate, so their amount in rupees is not known. */
+  function expoList() {
+    const a = $('x_from').value || '0000-00-00', z = $('x_to').value || '9999-99-99', [f, t] = a > z ? [z, a] : [a, z], own = owns().find((x) => x.accNo === xAcc);
+    const l = (payments || []).filter((p) => !p.cancelled && xAcc && payAcc(p) === xAcc && String(p.date || '') >= f && String(p.date || '') <= t).sort((x, y) => String(x.date).localeCompare(String(y.date)) || byNo(x, y));
+    const good = l.filter((p) => PV.lkr(p) !== null), code = (own && own.nom) || '';
+    return { good, late: l.filter((p) => PV.lkr(p) === null), code, own, rows: good.flatMap((p) => BF.expoOf({ p, b: payBank(p), c: PV.lkr(p), bank: xBank(p), code })) };
+  }
+  function drawExpo() {
+    /* Without the cancelled ones being known, a cancelled voucher could get into the file. */
+    if (!payments || payOff === null || payFile === null || ourBanks === null) { $('xres').innerHTML = '<p class="rcap">Loading...</p>'; $('x_dl').disabled = true; return; }
+    const m = new Map(owns().map((a) => [a.accNo, [coName(coOf(a)), a.bank, a.accNo]]));
+    (payments || []).forEach((p) => { const no = payAcc(p); if (!p.cancelled && no && !m.has(no)) m.set(no, [coName(p.co), p.ourBank, no]); });
+    if (!m.has(xAcc)) xAcc = m.size === 1 ? [...m.keys()][0] : '';
+    const co = (t) => Object.values(COMPANIES).findIndex((c) => c.name === t[0]);
+    $('x_acc').innerHTML = (m.size === 1 ? '' : '<option value="">Choose...</option>') + [...m].sort((x, y) => String(x[1][1]).localeCompare(String(y[1][1])) || co(x[1]) - co(y[1])).map(([no, t]) => `<option value="${esc(no)}">${esc([t[1], t[0], t[2]].filter(Boolean).join(' · '))}</option>`).join(''); $('x_acc').value = xAcc;
+    const { good, late, code, own, rows } = expoList(), fees = good.reduce((t, p) => t + PV.charge(p), 0), none = new Set(rows.filter((r) => r[11] === 0).map((r) => r[1])).size;
+    $('x_dl').disabled = !good.length;
+    $('xres').innerHTML = !xAcc ? `<p class="rcap">${m.size ? 'Choose the bank account first.' : 'No bank account saved yet. Add one under Our bank details.'}</p>` : `<div class="sum"><div><b>${good.length}</b>${good.length === 1 ? 'Voucher' : 'Vouchers'}</div><div style="grid-column:span 2"><b>LKR ${PV.money(good.reduce((t, p) => t + PV.lkr(p), 0))}</b>Total amount</div><div><b>${PV.money(fees)}</b>Bank charges</div></div>
+${late.length ? `<p class="rcap"><b>Left out, because there is no exchange rate: ${esc(late.map((p) => p.no).join(', '))}.</b></p>` : ''}
+${good.length && !code ? `<p class="rcap"><b>“Account Code” will be empty. ${own ? 'Add the nominal code of this account under Our bank details.' : 'This account is no longer under Our bank details.'}</b></p>` : ''}
+${none ? `<p class="rcap">${many(none, 'voucher')} without a nominal code ${none === 1 ? 'shows' : 'show'} 0 in “Nominal Code”.</p>` : ''}
+${rows.length ? `<div class="hr"><div class="rt pt"><table><thead><tr><th>Date</th><th>Voucher no</th><th>Payee</th><th>Tour no</th><th>Description</th><th>Nominal code</th><th class="num">Amount</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td data-l="Date: ">${esc(fd(good.find((p) => p.no === r[1]).date))}</td><td data-l="Voucher: ">${esc(r[1])}</td><td class="tt">${esc(r[3])}</td><td data-l="Tour no: ">${esc(r[4])}</td><td data-l="For: ">${esc(r[5])}</td><td data-l="Nominal code: ">${esc(r[11])}</td><td class="num" data-l="LKR ">${PV.money(PV.cents(r[6]))}</td></tr>`).join('')}</tbody></table></div></div>` : '<p class="rcap">No payment vouchers for this account on these dates.</p>'}`;
+  }
+  $('bvx').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = $('vbank').textContent = ''; xAcc = $('x_from').value = $('x_to').value = ''; say('xmsg', ''); show('xw'); drawExpo(); scrollTo(0, 0); };
+  $('x_back').onclick = () => show('lw');
+  $('x_acc').onchange = () => { xAcc = $('x_acc').value; say('xmsg', ''); drawExpo(); };
+  $('x_from').onchange = $('x_to').onchange = () => { say('xmsg', ''); drawExpo(); };
+  $('x_dl').onclick = async () => {
+    const { good, rows, own } = expoList(); if (!good.length) return;
+    const p = good[0], bank = own ? bankName(own.code, own.bank) : xBank(p), dot = (d) => d.split('-').reverse().join('.'), a = [$('x_from').value, $('x_to').value].filter(Boolean).sort();
+    const file = ['Payments', bank.replace(/[^\w]+/g, '-').replace(/^-|-$/g, ''), CO_FILE[own ? coOf(own) : p.co || 'sw'], xAcc.slice(-4), a.length === 2 ? (a[0] === a[1] ? dot(a[0]) : dot(a[0]) + '-to-' + dot(a[1])) : a.length ? ($('x_from').value ? 'from-' : 'to-') + dot(a[0]) : 'all'].filter(Boolean).join('-') + '.xls';
+    say('xmsg', 'Making the file...');
+    try { dl(file, await BF.expo(bank, rows), 'application/vnd.ms-excel'); say('xmsg', `${file} is downloaded.`); } catch (x) { say('xmsg', why(x), true); }
   };
 
   /* ---------- staff: saved file handlers and reservation people ---------- */
