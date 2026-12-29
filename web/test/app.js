@@ -12,7 +12,7 @@
 
   const ROLES = { owner: 'Owner', host: 'Host', full: 'Do all', editor: 'Reservations only', accounts: 'Accounts', viewer: 'View all' };
   const FM = { type: 'f_type', amendNo: 'f_amno', reason: 'f_why', hotel: 'f_hotel', tourNo: 'f_tno', voucherNo: 'f_vno', guest: 'f_guest', nationality: 'f_nat', date: 'f_date', checkin: 'f_cin', nights: 'f_nn', adults: 'f_ad', children: 'f_ch', infants: 'f_inf', remarks: 'f_rem', avbBy: 'f_avb', rateBy: 'f_rate', fileHandler: 'f_fh', reservation: 'f_rs', amend: 'f_am', payTerms: 'f_pt', otherInstr: 'f_oi' };
-  const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dinstr: 's_dinstr', foot: 's_foot' };
+  const SM = { name: 's_name', addr: 's_addr', tel: 's_tel', email: 's_email', web: 's_web', avb: 's_avb', rate: 's_rate', fh: 's_fh', res: 's_res', pay: 's_pay', dreq: 's_dreq', dinstr: 's_dinstr', foot: 's_foot' };
   const NUM = { amendNo: 1, nights: 1, adults: 1, children: 1, infants: 1 }, ROOM = ['cat', 'type', 'n', 'basis', 'cur', 'rate'];
   Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).maxLength = i === 'f_guest' ? 200 : 4000; });
   Object.values(SM).forEach((i) => { $(i).maxLength = 3000; });
@@ -405,7 +405,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('rooms').append(d);
   }
   function openForm(b) {
-    const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: current('fileHandlers', s.fh), reservation: current('reservation', s.res) };
+    const s = settings, d = b || { type: 'New Booking', date: today(), adults: 2, children: 0, infants: 0, remarks: s.dreq, otherInstr: s.dinstr, avbBy: s.avb, rateBy: s.rate, fileHandler: current('fileHandlers', s.fh), reservation: current('reservation', s.res) };
     editing = b; newTour();
     fillHotels(d.hotel); amTyped = vnTyped = false; given = null;
     Object.keys(FM).forEach((k) => { if (k !== 'hotel') $(FM[k]).value = d[k] ?? ''; });
