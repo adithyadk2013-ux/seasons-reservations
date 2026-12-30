@@ -120,7 +120,7 @@
     setNat(tourNat($('f_tno').value)); natMine = getNat(); $('nhint').textContent = natMine ? 'Filled in from the tour number.' : '';
   }, 300); });
   $('f_nat').addEventListener('input', natOwn); $('f_nato').addEventListener('input', natOwn);
-  const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); clearTimeout(paxT); paxOwn = !!editing; paxMine = false; $('xhint').textContent = ''; };
+  const newGuest = tourFill('f_tno', 'f_guest', 'ghint'), newTour = () => { newGuest(); clearTimeout(natT); natOwn(); clearTimeout(paxT); paxOwn = !!editing; paxMine = false; $('xhint').textContent = ''; clearTimeout(fhT); fhOwn = !!editing; fhMine = false; $('fhint').textContent = ''; };
   /* The people too, with the ages of the children: from the newest reservation voucher of the same tour number, only on a new voucher, and never over numbers that someone typed. */
   let paxOwn = false, paxMine = false, paxT;
   const PAX = { adults: 'f_ad', children: 'f_ch' }, PAX0 = { adults: 2, children: 0 };
@@ -133,6 +133,17 @@
     const d = b ? asKids(b) : PAX0; Object.keys(PAX).forEach((f) => { $(PAX[f]).value = d[f] ?? ''; }); setAges(d);
     paxMine = !!b; $('xhint').textContent = b ? 'Filled in from the tour number.' : '';
   }, 300); });
+  /* The file handler too, from the newest reservation voucher of the same tour number, only on a new voucher and never over one that someone chose.
+     Another tour number brings the default from Settings back. */
+  let fhOwn = false, fhMine = false, fhT;
+  $('f_tno').addEventListener('input', () => { clearTimeout(fhT); fhT = setTimeout(() => {
+    if (fhOwn) return;
+    const k = tourKey($('f_tno').value), b = (bookings || []).filter((x) => k && x.fileHandler && tourKey(x.tourNo) === k).sort((a, c) => (c.updated || 0) - (a.updated || 0))[0];
+    if (!b && !fhMine) return;
+    $('f_fh').value = current('fileHandlers', b ? b.fileHandler : settings.fh) || ''; drawPicks();
+    fhMine = !!b; $('fhint').textContent = b ? 'Filled in from the tour number.' : '';
+  }, 300); });
+  ['f_fh', 'f_fh_l'].forEach((i) => $(i).addEventListener('input', () => { fhOwn = true; $('fhint').textContent = ''; }));
   [...Object.values(PAX), 'f_ages'].forEach((i) => $(i).addEventListener('input', () => { paxOwn = true; $('xhint').textContent = ''; }));
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, bankOn = null, suppliers = [], supOn = null, supStop = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
