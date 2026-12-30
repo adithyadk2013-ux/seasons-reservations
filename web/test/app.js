@@ -241,7 +241,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
     if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
-    $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
+    $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
   function leave() { if (stopMe) stopMe(); stopMe = null; clear(); return F.signOut(auth); }
@@ -376,12 +376,33 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   addEventListener('resize', soonAz);
 
   /* ---------- list and voucher ---------- */
+  /* The filter under the search box. Both lists go by voucher date; payment vouchers also by our company, bank and account. */
+  const LF = ['lf_from', 'lf_to', 'lf_co', 'lf_bank', 'lf_acc'];
+  function clearLf(shut) { LF.forEach((i) => { $(i).value = ''; }); if (shut) { $('lf_bank').textContent = $('lf_acc').textContent = ''; $('lf').classList.add('hide'); $('lf_b').setAttribute('aria-expanded', false); } }
+  function sifted(all) {
+    const pay = tab === 'pay', from = $('lf_from').value, to = $('lf_to').value; $('lf_pay').classList.toggle('hide', !pay);
+    let fits = () => true;
+    if (pay) {
+      if (!$('lf_co').options.length) $('lf_co').innerHTML = coOpts('All companies');
+      const co = $('lf_co').value, key = (code, name) => BF.which(code, name) || same(name), keyOf = (p) => bankOf(p) || same(p.ourBank), banks = new Map();
+      owns().forEach((a) => banks.set(key(a.code, a.bank), a.bank)); all.forEach((p) => { const k = keyOf(p); if (k && !banks.has(k)) banks.set(k, p.ourBank || ''); });
+      const bank = pickOf('lf_bank', 'All banks', [...banks].map(([k, t]) => [k, BF.BANKS[k] ? BF.BANKS[k].name : t])), acc = pickOf('lf_acc', 'All accounts', accsOf(all, co, bank, key, keyOf));
+      fits = (p) => (!co || coOf(p) === co) && (!bank || keyOf(p) === bank) && (!acc || payAcc(p) === acc);
+    }
+    const on = LF.some((i) => $(i).value), rows = on ? all.filter((b) => (!from || (b.date || '') >= from) && (!to || (!!b.date && b.date <= to)) && fits(b)) : all;
+    $('lf_b').textContent = on ? 'Filter (on)' : 'Filter'; $('lf_b').setAttribute('aria-pressed', on);
+    return { rows, on, dated: !!(from || to), wrong: !!from && !!to && from > to };
+  }
+  const lfSay = (f, n) => { $('lf_n').textContent = f.wrong ? 'The From date is after the To date.' : f.on ? many(n, 'voucher') + ' found' : ''; };
+  LF.forEach((i) => { $(i).oninput = () => render(); });
+  $('lf_b').onclick = () => { const on = $('lf').classList.toggle('hide'); $('lf_b').setAttribute('aria-expanded', !on); };
+  $('lf_x').onclick = () => { clearLf(); render(); };
   function render() {
     if (!bookings) return;
     if (tab === 'pay') { renderPay(); return; }
     const q = $('q').value.toLowerCase().trim();
-    const rows = bookings.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((b) => b.hotel));
-    $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
+    const f = sifted(bookings), rows = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
+    $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : '', f.dated ? 'Voucher date ' + fd(b.date) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${bookings.length ? 'No matches.' : 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '')}</small>`;
   }
   const openRow = (e) => { const r = e.target.closest('.b'); if (r) { backTo = 'lw'; openV((tab === 'pay' ? payments : bookings).find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
@@ -1147,17 +1168,27 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   /* ---------- what is already done, for every bank: the files and the One2One payments, each in its own box, both through the same filter ---------- */
   const KF = ['kf_from', 'kf_to', 'kf_co', 'kf_bank', 'kf_acc'];
-  function clearDone(bank = '') { KF.forEach((i) => { $(i).value = ''; }); if (!$('kf_co').options.length) $('kf_co').innerHTML = coOpts('All companies'); $('kf_bank').innerHTML = '<option value="">All banks</option>' + Object.entries(BF.BANKS).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join(''); $('kf_co').value = ''; $('kf_bank').value = bank; $('kf_acc').innerHTML = '<option value="">All accounts</option>'; }
+  function clearDone(bank = '') { KF.forEach((i) => { $(i).value = ''; }); if (!$('kf_co').options.length) $('kf_co').innerHTML = coOpts('All companies'); $('kf_bank').innerHTML = '<option value="">All banks</option>' + Object.entries(BF.BANKS).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join(''); $('kf_co').value = ''; $('kf_bank').value = bank; }
+  /* Our accounts to filter by: the saved ones and those on the vouchers in list, of this company and bank. key and keyOf name the bank of an account and of a voucher. */
+  function accsOf(list, co, bank, key, keyOf) {
+    const fits = (c, b) => b && (!co || c === co) && (!bank || b === bank), m = new Map();
+    owns().forEach((a) => { if (fits(coOf(a), key(a.code, a.bank))) m.set(a.accNo, accText(a)); });
+    list.forEach((p) => { const no = payAcc(p); if (no && !m.has(no) && fits(coOf(p), keyOf(p))) m.set(no, [coName(coOf(p)), p.ourBank, no].filter(Boolean).join(' · ')); });
+    return [...m];
+  }
+  /* Fills a list to choose from and keeps the choice while it is still there. Untouched when nothing changed, so an open list does not close. */
+  function pickOf(id, first, l) {
+    const el = $(id), was = el.value, now = l.some(([k]) => k === was) ? was : '', h = `<option value="">${first}</option>` + l.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('');
+    if (el.dataset.h !== h || !el.options.length) { el.innerHTML = h; el.dataset.h = h; } el.value = now; return now;
+  }
   /* Several currencies are never added together. */
   function sums(l) { const t = new Map(); l.forEach((p) => { const c = PV.lkr(p), k = c === null ? p.cur : 'LKR'; t.set(k, (t.get(k) || 0) + (c === null ? PV.total(p) : c)); }); return [...t].map(([k, v]) => k + ' ' + PV.money(v)).join(' + '); }
   function drawDone() {
     const done = payments.filter((p) => p.sent), co = $('kf_co').value, bank = $('kf_bank').value, from = $('kf_from').value, to = $('kf_to').value;
     $('kf').classList.toggle('hide', !done.length); if (!done.length) { $('kold').textContent = ''; return; }
     /* Only the accounts of the chosen company and bank can be chosen. */
-    const fits = (c, b) => (!co || c === co) && (!bank || b === bank), accs = new Map();
-    owns().forEach((a) => { const b = BF.which(a.code, a.bank); if (b && fits(coOf(a), b)) accs.set(a.accNo, accText(a)); });
-    done.forEach((p) => { const no = payAcc(p); if (no && !accs.has(no) && fits(coOf(p), bankOf(p))) accs.set(no, [coName(coOf(p)), p.ourBank, no].filter(Boolean).join(' · ')); });
-    const was = $('kf_acc').value, acc = accs.has(was) ? was : ''; $('kf_acc').innerHTML = '<option value="">All accounts</option>' + [...accs].map(([no, t]) => `<option value="${esc(no)}">${esc(t)}</option>`).join(''); $('kf_acc').value = acc;
+    const which = (code, name) => BF.which(code, name), acc = pickOf('kf_acc', 'All accounts', accsOf(done, co, bank, which, bankOf));
+    const fits = (c, b) => (!co || c === co) && (!bank || b === bank);
     const hit = (p) => fits(coOf(p), bankOf(p)) && (!acc || payAcc(p) === acc) && (!from || p.sent.date >= from) && (!to || p.sent.date <= to);
     const m = new Map(); done.filter((p) => !is1(p)).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
     const files = [...m].filter(([, x]) => x.some(hit)).sort((a, b) => (b[1][0].sent.at || 0) - (a[1][0].sent.at || 0)), inFiles = files.flatMap(([, x]) => x).filter((p) => !p.cancelled);
@@ -1483,10 +1514,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
     side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('payCounters', (v) => { counts = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
   }
-  $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; bar(); render(); };
+  $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('q').value.toLowerCase().trim(), rows = payments.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo));
+    const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
     $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
