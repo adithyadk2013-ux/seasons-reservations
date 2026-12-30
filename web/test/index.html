@@ -178,6 +178,20 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="row"><button type="button" class="p" id="z_exp">Export to Excel</button><button type="button" id="z_back">Back</button></div>
   <div class="m" id="z_msg" role="status"></div>
  </div>
+ <div class="card hide" id="yw">
+  <h2>Hotels (Excel)</h2>
+  <h3 style="margin:14px 0 0;font-size:15px">Add hotels from an Excel file</h3>
+  <div class="m">Fill in the blank Excel file, one row for each hotel, then choose it here. You see everything before anything is saved.</div>
+  <div class="row"><button type="button" id="y_blank">Download the blank Excel file</button><button type="button" class="p" id="y_pick">Choose the filled Excel file</button><input id="y_file" type="file" accept=".xlsx,.xls" class="hide" aria-label="Excel file"></div>
+  <div class="m" id="ymsg" role="status"></div>
+  <div id="ylist"></div>
+  <div id="y_ask"></div>
+  <div class="row hide" id="y_do"><button type="button" class="p" id="y_go">Save</button><button type="button" id="y_x">Clear</button></div>
+  <h3 style="margin:28px 0 0;font-size:15px">Export hotels to an Excel file</h3>
+  <div class="m">All saved hotels with their contact details, bank accounts and people, in the same columns as the blank file.</div>
+  <div class="row"><button type="button" class="p" id="y_exp">Export to Excel</button><button type="button" id="y_back">Back</button></div>
+  <div class="m" id="y_msg" role="status"></div>
+ </div>
  <div class="card hide" id="xw">
   <h2>Vouchers Export (Excel)</h2>
   <div class="m" style="margin-top:0">The payment vouchers of one of our bank accounts, as an Excel file for the accounts books. Cancelled vouchers are left out. Making this file changes nothing on the vouchers, so it can be made as often as needed.</div>
