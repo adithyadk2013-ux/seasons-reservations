@@ -147,6 +147,9 @@
   [...Object.values(PAX), 'f_ages'].forEach((i) => $(i).addEventListener('input', () => { paxOwn = true; $('xhint').textContent = ''; }));
 
   let me = '', role = null, bookings = null, settings = {}, people = {}, hotels = [], hotelsOff = false, moreOn = null, bankOn = null, suppliers = [], supOn = null, supStop = null, staff = {}, staffOn = null, cur = null, editing = null, view = 'aw';
+  /* Every voucher as it is in the database. bookings and payments leave out the ones a host has deleted: those are only marked, in gone, until the owner deletes them for good. */
+  let allB = null, allP = null, gone = {};
+  const sift = () => { bookings = allB && allB.filter((b) => !gone[b.id]); payments = allP && allP.filter((p) => !gone[p.id]); };
   let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', payFrom = null;
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
@@ -169,7 +172,7 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'for A5, choose A5 as the paper size' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'dw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
@@ -235,6 +238,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* Also clears everything on screen, so nothing is left behind on a shared computer. */
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
+    allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
     if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
@@ -252,7 +256,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -286,8 +290,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
-    on('bookings', (v) => { bookings = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    on('bookings', (v) => { allB = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); sift(); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
   function fresh() {
@@ -299,6 +303,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'hw') drawHotels();
     else if (view === 'uw') drawSup();
     else if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); }
+    else if (view === 'dw') { if (canRun()) drawGone(); else show('lw'); }
     else if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); }
     else if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); }
     else if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); }
@@ -385,11 +390,13 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('q').oninput = render;
 
   let armed = '', armT;
+  /* The owner can always delete a payment voucher. The switch in Settings lets the hosts delete both kinds, and shows the owner Delete on reservation vouchers too. */
+  const mayDel = (b) => (role === 'owner' && !!b.payTo) || (canRun() && settings.hostDel === '1');
   const disarm = () => { armed = ''; clearTimeout(armT); $('vdel').textContent = 'Delete'; };
   function openV(b) {
     if (!cur || cur.id !== b.id) { disarm(); say('vby', ''); say('vbank', ''); cancelBox(false); }
     cur = b; $('vbox').innerHTML = b.payTo ? PV.html(b, settings, ownLogo(b)) : V.html(b, settings);
-    $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !b.payTo || role !== 'owner');
+    $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !mayDel(b));
     const noCan = b.payTo ? !!b.cancelled || !canPay() : b.type === 'Cancellation' || !canEdit();
     $('vcan').classList.toggle('hide', noCan); if (noCan) cancelBox(false);
     say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? (nomsIn(b) ? `Nominal code: ${nomsIn(b)}. ` : '') + 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? ` In the bank file ${b.sent.file}.` : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
@@ -422,8 +429,12 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   };
   $('vdel').onclick = () => {
     const id = cur.id, path = cur.payTo ? 'payments/' : 'bookings/';
-    if (armed !== id) { armed = id; $('vdel').textContent = 'Tap again to confirm delete'; armT = setTimeout(disarm, 4000); return; }
-    disarm(); send(() => (cur.cancelled || cur.sent ? F.update(F.ref(db, home), { [path + id]: null, ...(cur.cancelled ? { ['payCancels/' + id]: null } : {}), ...(cur.sent ? { ['paySent/' + id]: null } : {}) }) : F.remove(at(path + id)))).catch((e) => say('vby', why(e), true));
+    if (!mayDel(cur)) return;
+    if (armed !== id) { if (cur.sent) say('vbank', `It is already in the bank file ${cur.sent.file}. Deleting it here does not stop the payment at the bank.`, true); armed = id; $('vdel').textContent = 'Tap again to confirm delete'; armT = setTimeout(disarm, 4000); return; }
+    disarm();
+    /* A host's delete only marks the voucher, which the database allows a host, and which can be undone. */
+    if (role !== 'owner') { send(() => F.set(at('lists/deletedVouchers/' + id), { name: me, at: String(Date.now()) })).catch((e) => say('vby', why(e), true)); return; }
+    send(() => (cur.cancelled || cur.sent ? F.update(F.ref(db, home), { [path + id]: null, ...(cur.cancelled ? { ['payCancels/' + id]: null } : {}), ...(cur.sent ? { ['paySent/' + id]: null } : {}) }) : F.remove(at(path + id)))).catch((e) => say('vby', why(e), true));
   };
   function dl(name, data, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
   $('vdl').onclick = () => dl(cur.payTo ? 'payment-voucher-' + payNoOf(cur).replace(/[^\w.-]+/g, '-') + '.html' : 'voucher-' + (vno(cur) + (V.type(cur) === 'New Booking' ? '' : '-' + V.type(cur))).replace(/[^\w.-]+/g, '-') + '.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voucher ${esc(cur.payTo ? cur.no : vno(cur))}</title><meta name="viewport" content="width=${cur.payTo ? 825 : 'device-width,initial-scale=1'}"><style>body{margin:0;padding:16px;background:#fff}.wrap{max-width:794px;margin:0 auto}${V.css}${cur.payTo ? PV.css + PV.page : '@page{size:A4;margin:12mm}'}.bar{text-align:center;margin-bottom:12px}@media print{.bar{display:none}body{padding:0}.wrap{max-width:none}.v{border:0}}</style></head><body><div class="wrap"><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:16px">Print voucher</button></div>${cur.payTo ? PV.html(cur, settings, ownLogo(cur)) : V.html(cur, settings)}</div></body></html>`, 'text/html');
@@ -1423,12 +1434,12 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* Follows the role: the database refuses payment vouchers to people who only do reservations. */
   function watchPay() {
     if (seesPay() === !!payStop) return;
-    if (!seesPay()) { payStop(); payStop = payments = payOff = paySent = payFile = ourBanks = expCodes = counts = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
+    if (!seesPay()) { payStop(); payStop = allP = payments = payOff = paySent = payFile = ourBanks = expCodes = counts = null; tab = 'res'; if (view === 'gw' || (view === 'vw' && cur && cur.payTo)) { dirty = false; cur = null; show('lw'); } render(); return; }
     /* Cancelling is kept apart from the vouchers, because those never change. payOff: null not known yet, false not in the published rules. */
-    const mark = () => { if (payments) payments.forEach((p) => { p.cancelled = (payOff && payOff[p.id]) || null; p.sent = (paySent && paySent[p.id]) || null; }); };
+    const mark = () => { if (allP) allP.forEach((p) => { p.cancelled = (payOff && payOff[p.id]) || null; p.sent = (paySent && paySent[p.id]) || null; }); };
     let off = () => {}, again, ends = [];
     const side = (path, use) => { let o2 = () => {}, t2; const w2 = () => { o2 = F.onValue(at(path), (s) => { use(s.val() || {}); mark(); fresh(); }, () => { use(false); t2 = setTimeout(w2, 5000); }); }; w2(); ends.push(() => { clearTimeout(t2); o2(); }); };
-    const watch = () => { off = F.onValue(at('payments'), (s) => { payments = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, lines: Object.values(p.lines || {}).filter(Boolean) })); mark(); fresh(); }, () => { payments = null; again = setTimeout(watch, 5000); }); };
+    const watch = () => { off = F.onValue(at('payments'), (s) => { allP = Object.entries(s.val() || {}).map(([id, p]) => ({ ...p, id, lines: Object.values(p.lines || {}).filter(Boolean) })); sift(); mark(); fresh(); }, () => { allP = payments = null; again = setTimeout(watch, 5000); }); };
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
     side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('payCounters', (v) => { counts = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
   }
@@ -1748,6 +1759,23 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const q = $('o_q').value.toLowerCase().trim(), l = Object.keys(tours).filter((k) => !q || (tourText(k) + ' ' + tours[k]).toLowerCase().includes(q)).sort((a, b) => tourText(a).localeCompare(tourText(b), undefined, { numeric: true }));
     $('olist').innerHTML = l.map((k) => `<div class="ho"><div><strong>${esc(tourText(k))}</strong><br><small>${esc(tours[k])}</small></div><div class="row"><button type="button" data-e="${esc(k)}">Edit</button><button type="button" class="d" data-d="${esc(k)}">${tourSure === k ? 'Sure?' : 'Delete'}</button></div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'Nothing saved yet. Tour numbers are added when a voucher is saved.'}</small>`;
   }
+  /* ---------- vouchers deleted by a host: kept here until the owner deletes them for good ---------- */
+  let dSure = '';
+  const goneList = () => [...(allB || []), ...(allP || [])].filter((b) => gone[b.id]).sort((a, b) => (Number(gone[b.id].at) || 0) - (Number(gone[a.id].at) || 0));
+  function drawGone() {
+    $('dlist').innerHTML = goneList().map((b) => { const g = gone[b.id]; return `<div class="ho"><div><strong>${esc(b.payTo ? b.no : vno(b))}</strong><br><small>${[b.payTo ? 'Payment voucher' : 'Reservation voucher', b.payTo || b.hotel, b.guest, b.payTo ? b.cur + ' ' + PV.money(PV.full(b)) : fd(b.checkin), b.payTo && b.tourNo].filter(Boolean).map(esc).join(' · ')}<br>Deleted by ${esc(nameOf(g.name))}, ${esc(when(Number(g.at)))}${b.sent ? '<br>In the bank file ' + esc(b.sent.file) : ''}</small></div><div class="row"><button type="button" data-r="${esc(b.id)}">Put back</button>${role === 'owner' ? `<button type="button" class="d" data-d="${esc(b.id)}">${dSure === b.id ? 'Sure? This cannot be undone' : 'Delete for good'}</button>` : ''}</div></div>`; }).join('') || '<small style="color:var(--mu)">No deleted vouchers.</small>';
+  }
+  $('bgone').onclick = () => { if (!canRun() || !leaveForm()) return; say('dmsg', ''); show('dw'); drawGone(); scrollTo(0, 0); };
+  $('d_back').onclick = () => { fillS(); say('smsg', ''); show('sw'); };
+  $('dlist').onclick = async (e) => {
+    const { r, d } = e.target.dataset, b = goneList().find((x) => x.id === (r || d)); if (!b) return; const no = b.payTo ? b.no : vno(b), mark = 'lists/deletedVouchers/' + b.id;
+    if (d && dSure !== d) { dSure = d; drawGone(); setTimeout(() => { if (dSure === d) { dSure = ''; drawGone(); } }, 5000); return; }
+    dSure = '';
+    try {
+      await send(() => (r ? F.remove(at(mark)) : F.update(F.ref(db, home), { [mark]: null, [(b.payTo ? 'payments/' : 'bookings/') + b.id]: null, ...(b.cancelled ? { ['payCancels/' + b.id]: null } : {}), ...(b.sent ? { ['paySent/' + b.id]: null } : {}) })));
+      say('dmsg', no + (r ? ' is back in the list.' : ' is deleted for good.'));
+    } catch (x) { say('dmsg', why(x), true); }
+  };
   $('btour').onclick = () => {
     if (role !== 'owner' || !leaveForm()) return;
     show('ow'); $('hw').textContent = $('tw').textContent = ''; $('olist').innerHTML = '<small style="color:var(--mu)">Loading...</small>';
@@ -1781,12 +1809,12 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     $('s_pay').value = [...now, ...more].filter(Boolean).join('\n');
   }; }));
   let more = [];
-  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); more = payLines().slice(2); drawPay(); drawPicks(); $('s_tour').classList.toggle('hide', role !== 'owner'); };
+  const fillS = () => { Object.keys(SM).forEach((k) => { $(SM[k]).value = settings[k] || ''; }); more = payLines().slice(2); drawPay(); drawPicks(); $('s_tour').classList.toggle('hide', role !== 'owner'); $('s_hdel').checked = settings.hostDel === '1'; };
   $('bset').onclick = () => { if (leaveForm()) { fillS(); say('smsg', ''); show('sw'); } };
   $('sw').oninput = (e) => { if (e.target.id !== 'impf') dirty = true; };
   $('sclose').onclick = () => { if (leaveForm()) show('lw'); };
   $('ssave').onclick = async () => {
-    const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; });
+    const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; }); s.hostDel = $('s_hdel').checked ? '1' : '';
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
   $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
@@ -1803,7 +1831,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     for (const b of list) {
       if (!b || typeof b !== 'object') continue;
       const id = /^[\w-]{4,60}$/.test(b.id || '') ? b.id : F.push(at('bookings')).key, n = {};
-      if (bookings.some((x) => x.id === id)) continue;
+      if (allB.some((x) => x.id === id)) continue;
       [...Object.keys(FM), 'category', 'childAges'].forEach((k) => { const v = b[k]; if (v == null || v === '') return; if (!NUM[k]) n[k] = String(v).slice(0, 4000); else if (isFinite(v)) n[k] = Number(v); });
       if (n.type !== 'Amendment' || !(Number.isInteger(n.amendNo) && n.amendNo >= 1 && n.amendNo <= 999)) delete n.amendNo;
       n.guest = (n.guest || '(no name)').slice(0, 200); if (!n.voucherNo && b.ref) n.voucherNo = String(b.ref).slice(0, 4000);
@@ -1815,7 +1843,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     }
     let paid = 0;
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
-      if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !payments || payments.some((x) => x.id === b.id)) continue;
+      if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !allP || allP.some((x) => x.id === b.id)) continue;
       const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge', 'co', 'book', 'bookBank'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
       n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(cleanNom(l.n, 30) ? { n: cleanNom(l.n, 30), nd: cleanNom(l.nd, 200) } : {}), ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;

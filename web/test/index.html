@@ -272,9 +272,20 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <label for="s_dreq">Default remarks / special requests</label><textarea id="s_dreq" rows="3" maxlength="3000"></textarea><div class="m">Filled in on every new reservation voucher. It can still be changed on each one.</div>
   <label for="s_dinstr">Default other instructions (one per line)</label><textarea id="s_dinstr" rows="4"></textarea>
   <label for="s_foot">Footer line</label><input id="s_foot">
+  <label>Deleting vouchers</label><label class="tick" style="margin-top:0"><input type="checkbox" id="s_hdel"> Hosts can delete reservation and payment vouchers</label>
+  <div class="m">Press Save after changing this. Vouchers that a host deletes are kept under Deleted vouchers, where they can be put back.</div>
+  <div class="row"><button id="bgone" type="button">Deleted vouchers</button></div>
   <div id="s_tour" class="hide"><label>Tour numbers</label><button id="btour" type="button">Saved tour numbers and guest names</button></div>
   <label>Backup</label><div class="row" style="margin-top:0"><button id="bexp" type="button">Export backup</button><button id="bimp" type="button">Import backup</button><input id="impf" type="file" accept=".json,application/json" class="hide"></div><div id="bmsg" style="font-size:13px;color:var(--mu);margin-top:6px">Import also reads backups from the offline version. Bookings already here are never replaced; settings in the file are.</div>
   <div class="row"><button class="p" id="ssave">Save</button><button id="sclose">Close</button></div><div class="m err" id="smsg" role="alert"></div>
+ </div>
+
+ <div class="card hide" id="dw">
+  <h2>Deleted vouchers</h2>
+  <div class="m" style="margin-top:0">Vouchers that a host has deleted. They are left out of the lists, reports and Excel files. Only the owner can delete them for good.</div>
+  <div class="m" id="dmsg" role="status"></div>
+  <div id="dlist"></div>
+  <div class="row"><button type="button" id="d_back">Back</button></div>
  </div>
 
  <div class="card hide" id="ow">
