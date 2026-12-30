@@ -1080,7 +1080,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('g_own').innerHTML = `<option value="">${!coPick ? 'Choose the company first' : l.length || !wait ? 'Choose...' : 'Loading...'}</option>` + l.map((a) => `<option value="${esc(a.accNo)}">${esc(a.bank + ' · ' + a.accNo)}</option>`).join(''); $('g_own').value = o.ourAcc;
     /* Nothing else can be filled in until our bank is chosen. What was already typed stays. */
     const logo = ownLogo(o); $('g_ologo').classList.toggle('hide', !logo); if (logo) $('g_ologo').src = logo; else $('g_ologo').removeAttribute('src');
-    $('g_rest').disabled = !o.ourAcc; if (!saving) $('gsave').disabled = !o.ourAcc;
+    $('g_rest').disabled = !o.ourAcc || !payKind; if (!saving) $('gsave').disabled = !o.ourAcc || !payKind;
     const none = coPick ? `No bank account is saved for ${esc(coName(coPick))} yet. ` : 'Our bank account is not saved yet. ';
     const pick = all && !coPick ? 'Choose the company first, then our bank account. ' : l.length && !o.ourAcc ? 'Choose our bank account first. Then the rest of the voucher can be filled in. ' : '';
     $('g_onote').innerHTML = canRun() ? `${(coPick ? l.length : all) || wait ? pick : none + 'Add it first. '}<button type="button" class="lk" id="g_oset">${all ? 'Change our bank details' : 'Add our bank details'}</button>` : (coPick ? l.length : all) || wait ? pick : none + 'Ask a host or the owner to add it.';
@@ -1503,6 +1503,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
 
   /* ---------- accounts: payment vouchers ---------- */
   const GM = { no: 'g_no', date: 'g_date', tourNo: 'g_tno', guest: 'g_guest', resNo: 'g_res', payTo: 'g_to', cur: 'g_cur', rate: 'g_rate', method: 'g_how', refNo: 'g_ref', bank: 'g_bank', remarks: 'g_rem', prepBy: 'g_prep', appBy: 'g_app' };
+  /* tour, other, or nothing until it is chosen. A payment that is not for a tour has no tour number, guest name or reservation voucher. Vouchers from before this question count as tour payments. */
+  let payKind = '';
+  function setKind(k) {
+    payKind = k; $('g_kind').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
+    ['g_tbox', 'g_tour'].forEach((i) => $(i).classList.toggle('hide', k === 'other')); say('g_kn', k ? '' : 'Choose one first. Then the rest of the voucher can be filled in.');
+  }
+  $('g_kind').onclick = (e) => { const k = e.target.dataset.k; if (!k || saving) return; $('gclash').textContent = ''; say('gmsg', ''); setKind(k); drawOurs(); };
   const newPayTour = tourFill('g_tno', 'g_guest', 'gghint');
   /* Follows the role: the database refuses payment vouchers to people who only do reservations. */
   function watchPay() {
@@ -1526,8 +1533,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; $('q').value = ''; clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
-    $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
+    const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.kind === 'other' ? 'other payment' : '', p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
+    $('list').innerHTML = rows.length ? rows.map((p) => `<div class="b" role="button" tabindex="0" data-id="${esc(p.id)}"><strong><span class="l1">${esc(p.payTo)}</span><span class="dt"> · </span><span class="l2">${esc(p.cur)} ${PV.money(PV.full(p))}</span>${p.cancelled ? '<span class="cx">Cancelled</span>' : p.sent ? '<span class="cx ok">In bank file</span>' : ''}</strong><div><small><span class="vn">${esc(payNoOf(p))}</span><span class="dt"> · </span>${[p.kind === 'other' && 'Other payment', p.guest, p.tourNo, fd(p.date)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
       : `<small style="color:var(--mu)">${payments.length ? 'No matches.' : 'No payment vouchers yet.' + (canPay() ? ' Tap + New.' : '')}</small>`;
   }
   const lineList = () => [...$('lines').children].map((d) => { const [a, b] = d.querySelectorAll('input'), c = d.querySelector('.ec').value, m = lineNoms().find((x) => x.id === d.querySelector('.nm').value); return { ...(m ? { n: m.code, nd: m.name } : {}), ...(c ? { c } : {}), d: a.value.trim(), a: b.value.trim() }; });
@@ -1715,9 +1722,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); shutTo(); say('g_tom', ''); $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
+  function clearPay() { setKind(''); codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); shutTo(); say('g_tom', ''); $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
   function openPay(from, start) {
-    clearPay(); payFrom = from;
+    clearPay(); payFrom = from; if (from || (start && start.tourNo)) setKind('tour');
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
@@ -1728,7 +1735,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
   function askSave(o) {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${o.lines.filter((l) => l.n).map((l) => row('Nominal code for ' + esc(l.d), nomLine(l))).join('')}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Type', payKind === 'other' ? 'Other payment' : 'Tour payment')}${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${o.lines.filter((l) => l.n).map((l) => row('Nominal code for ' + esc(l.d), nomLine(l))).join('')}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
     $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
@@ -1738,6 +1745,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (saving) return;
     const o = {}; Object.keys(GM).forEach((k) => { o[k] = $(GM[k]).value.trim(); });
     /* Kept on the voucher, so a later change never alters one already made. Cash does not come from the account. */
+    if (!payKind) { say('gmsg', 'Choose Tour payment or Other payment first.', true); return; }
+    o.kind = payKind; if (payKind === 'other') o.tourNo = o.guest = o.resNo = '';
     if (!coPick) { say('gmsg', 'Choose the company first.', true); return; }
     if (!ours()) { say('gmsg', 'Choose our bank account first.', true); return; }
     o.co = coPick; o.book = ours().ourAcc;
@@ -1924,7 +1933,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     let paid = 0;
     for (const b of Array.isArray(o.payments) ? o.payments : []) {
       if (!b || typeof b !== 'object' || !b.payTo || !b.no || !/^[\w-]{4,60}$/.test(b.id || '') || !allP || allP.some((x) => x.id === b.id)) continue;
-      const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge', 'co', 'book', 'bookBank'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
+      const n = {}; [...Object.keys(GM), 'ourBank', 'ourAcc', 'ourCode', 'charge', 'co', 'book', 'bookBank', 'kind'].forEach((k) => { if (b[k] != null) n[k] = String(b[k]).slice(0, k === 'payTo' || k === 'guest' ? 200 : 2000); });
       n.lines = Object.values(b.lines || {}).filter(Boolean).slice(0, 99).map((l) => ({ ...(cleanNom(l.n, 30) ? { n: cleanNom(l.n, 30), nd: cleanNom(l.nd, 200) } : {}), ...(/^[A-Z0-9-]{1,10}$/.test(l.c || '') ? { c: l.c } : {}), d: String(l.d ?? '').slice(0, 300), a: String(PV.cents(l.a) / 100) }));
       await send(() => F.set(at('payments/' + b.id), { ...n, rev: 1, created: Number(b.created) > 0 && b.created < Date.now() - 6e4 ? Number(b.created) : F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me })); saveTour(n.tourNo, n.guest); paid++;
       if (b.cancelled) await send(() => F.set(at('payCancels/' + b.id), { by: me, at: F.serverTimestamp(), why: String(b.cancelled.why || '').slice(0, 500) }));

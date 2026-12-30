@@ -330,7 +330,9 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  </div>
 
  <div class="card hide" id="gw">
-  <h2 id="gt">PAYMENT VOUCHER</h2><div id="g_rules"></div>
+  <h2 id="gt">PAYMENT VOUCHER</h2>
+  <label id="g_kl">Is this a tour payment or another payment?</label><div class="tabs" id="g_kind" role="group" aria-labelledby="g_kl" style="margin-bottom:0"><button type="button" data-k="tour">Tour payment</button><button type="button" data-k="other">Other payment</button></div>
+  <div class="m" id="g_kn" role="status"></div><div id="g_rules"></div>
   <label for="g_co">Company</label><select id="g_co"></select>
   <img id="g_clogo" class="hide" alt="Company logo">
   <label for="g_own">Pay from which account</label><select id="g_own"></select>
@@ -338,10 +340,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="g3"><div><label for="g_ob">Our bank</label><input id="g_ob" readonly tabindex="-1"></div><div><label for="g_oa">Our account number</label><input id="g_oa" readonly tabindex="-1"></div><div><label for="g_oc">Our bank code</label><input id="g_oc" readonly tabindex="-1"></div></div>
   <div class="m" id="g_onote" role="status"></div>
   <fieldset id="g_rest" disabled>
-  <div class="g2 st"><div><label for="g_tno">Tour no</label><input id="g_tno" placeholder="26/ATD/3117"></div><div><label for="g_no">Payment voucher no (automatic)</label><input id="g_no" readonly placeholder="Next number"></div></div>
-  <label for="g_guest">Guest name</label><input id="g_guest" maxlength="200"><div class="m" id="gghint" role="status"></div>
+  <div class="g2 st"><div id="g_tbox"><label for="g_tno">Tour no</label><input id="g_tno" placeholder="26/ATD/3117"></div><div><label for="g_no">Payment voucher no (automatic)</label><input id="g_no" readonly placeholder="Next number"></div></div>
+  <div id="g_tour"><label for="g_guest">Guest name</label><input id="g_guest" maxlength="200"><div class="m" id="gghint" role="status"></div>
   <div id="g_prev" role="status"></div>
-  <label for="g_res">Reservation voucher</label><select id="g_res"></select>
+  <label for="g_res">Reservation voucher</label><select id="g_res"></select></div>
   <label for="g_to">Pay to</label><div class="cb"><input id="g_to" maxlength="200" placeholder="Type the name, or choose from the list" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="g_tol"><div id="g_tol" class="hide" role="listbox" aria-label="Saved names"></div></div><div class="m" id="g_tom" role="status"></div>
   <div class="g2"><div><label for="g_date">Date</label><input id="g_date" type="date"></div><div><label for="g_how">Payment by</label><select id="g_how"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Online payment</option></select></div></div>
   <div class="g2"><div><label for="g_cur">Currency</label><select id="g_cur"><option>LKR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AUD</option><option>INR</option></select></div><div><label for="g_amt">Amount</label><input id="g_amt" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
