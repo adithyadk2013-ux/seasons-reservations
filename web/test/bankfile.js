@@ -69,5 +69,5 @@ window.BF = (function () {
     });
   }
   const expo = (bank, rows) => xls(`Payments ${bank.replace(/[^\w &-]+/g, ' ').trim().slice(0, 16)} Expo`, [EXPO, ...rows], (v, j) => (j === 0 && typeof v === 'number' ? 'm/d/yy' : (j === 6 || j === 8) && typeof v === 'number' ? '#,##0.00' : j === 10 || j === 14 ? '@' : 'General'), [11, 12, 13, 31, 13, 39, 12, 12, 10, 6, 13, 13, 45, 14, 17]);
-  return { problems, kind, BANKS, which, file, expoOf, expo };
+  return { load, problems, kind, BANKS, which, file, expoOf, expo };
 })();

@@ -158,7 +158,7 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'for A5, choose A5 as the paper size' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'cw', 'nw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
@@ -168,7 +168,7 @@
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : APP;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
-    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit() && staffOn === true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
+    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit())); Object.values(PICKS).forEach((P) => $(P.btn).classList.toggle('hide', staffOn !== true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (view === 'ow' && role !== 'owner') show('lw');
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
@@ -241,7 +241,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && view === 'sw') { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -288,6 +288,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'hw') drawHotels();
     else if (view === 'uw') drawSup();
     else if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); }
+    else if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); }
     else if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); }
     else if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); }
     else if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); }
@@ -383,7 +384,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     show('vw');
   }
   /* Back returns to the report when the voucher was opened from there. */
-  function goBack() { if (backTo === 'rw') { show('rw'); drawReport(); } else show('lw'); }
+  function goBack() { if (backTo === 'zw' && canEdit()) { show('zw'); drawImp(); } else if (backTo === 'rw') { show('rw'); drawReport(); } else show('lw'); }
   $('vback').onclick = goBack;
   /* On a phone the whole voucher is shrunk to fit; a tap shows it full size. The styles use this on small screens only. */
   function fitV() { const w = $('vfit').clientWidth; if (w) $('vfit').style.setProperty('--z', Math.min(1, w / (cur && cur.payTo ? 793 : 660)).toFixed(4)); }
@@ -542,12 +543,14 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('addcat').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; $('rooms').lastElementChild.querySelector('[data-k=cat]').focus(); };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
   /* One shared counter, so two people saving at once never get the same number. */
-  async function nextV(tno) {
+  const nextV = async (tno) => joinV(tno, await nextN(1));
+  /* Takes n numbers in a row and gives the last one. */
+  async function nextN(count) {
     const testing = window.SETUP.lastNumber; let top = testing || 1000;
     /* 9001 to 9999 belong to the testing copy; its bookings must not push the real numbers up after a merge. */
     bookings.forEach((b) => { const m = /(\d+)$/.exec(bareV(b)); if (m && m[1].length < 10 && (testing || !(+m[1] > 9000 && +m[1] < 10000))) top = Math.max(top, +m[1]); });
-    const r = await F.runTransaction(at('counter'), (n) => Math.max(n || 0, top) + 1, { applyLocally: false });
-    return joinV(tno, r.snapshot.val());
+    const r = await F.runTransaction(at('counter'), (n) => Math.max(n || 0, top) + count, { applyLocally: false });
+    return r.snapshot.val();
   }
   async function save() {
     if (saving || clash()) return;
@@ -593,6 +596,100 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('cmine').onclick = () => { if (!live) given = { type: 'New Booking', tourNo: editing.tourNo, voucherNo: bareV(editing) }; editing = live || null; box.textContent = ''; save(); };
     return true;
   }
+
+  /* ---------- reservation vouchers from and to Excel: zList what the file holds, zOn the rows that are ticked, zMade the vouchers just made ---------- */
+  let zList = null, zOn = new Set(), zMade = [], zBusy = false, zKept = null, zRun = 0;
+  function closeImp() { if (zBusy) return; zRun++; zList = null; zOn.clear(); zMade = []; ['zlist', 'z_ask', 'z_hotel'].forEach((i) => { $(i).textContent = ''; }); $('z_do').classList.add('hide'); say('zmsg', ''); say('z_msg', ''); }
+  const hotelNames = () => (hotels.length ? hotels.map((h) => h.name) : usedNames());
+  /* One row of the file as a booking: { b, bad: what must be put right, have: already in the app, twin: looks the same as this one }. */
+  function fromRow(x) {
+    const bad = [], s = settings, line = (v, n) => cut(String(v ?? '').replace(/\s+/g, ' '), n), whole = (k, most) => { const v = String(x[k] ?? '').trim(); if (!v) return ''; if (!/^\d+$/.test(v) || Number(v) > most) { bad.push(`${RF.title(k)} must be a number`); return ''; } return Number(v); };
+    const had = x.voucherNo && bookings.find((b) => same(vno(b)) === same(x.voucherNo)); if (had) return { x, have: had, bad, b: had };
+    if (x.voucherNo) bad.push('empty the Voucher No, the app gives the number');
+    if (x.kind && !/^new( booking)?$/.test(same(x.kind))) bad.push('only a New Booking can be made from a file');
+    const hotel = hotelNames().find((n) => same(n) === same(x.hotel)), long = (k, n) => { if (String(x[k] || '').length > n) bad.push(`${RF.title(k)} is too long`); };
+    const b = { type: 'New Booking', amendNo: '', reason: '', hotel: hotel || line(x.hotel, 200), tourNo: line(x.tourNo, 100), voucherNo: '', guest: line(x.guest, 200), nationality: line(x.nationality, 100), date: x.date || today(), checkin: x.checkin || '', nights: whole('nights', 3650), adults: whole('adults', 999), children: whole('children', 999), infants: '', remarks: x.remarks || s.dreq || '', avbBy: line(x.avbBy || s.avb, 200), rateBy: line(x.rateBy || s.rate, 200), fileHandler: line(current('fileHandlers', x.fileHandler || s.fh), 300), reservation: line(current('reservation', x.reservation || s.res), 300), amend: '', payTerms: V.terms, otherInstr: x.otherInstr || s.dinstr || '' };
+    if (!b.tourNo) bad.push('Tour No is missing'); if (!b.guest) bad.push('Guest Name is missing'); if (!b.hotel) bad.push('Hotel Name is missing'); else if (!hotel) bad.push(`the hotel "${b.hotel}" is not in the Hotels list`);
+    x.badDates.forEach((k) => bad.push(`${RF.title(k)} is not a date`)); if (!b.checkin && !x.badDates.includes('checkin')) bad.push('Check-in Date is missing');
+    long('guest', 200); long('tourNo', 100); long('remarks', 3000); long('otherInstr', 3000);
+    const ag = x.ages ? RF.agesOf(x.ages) : ''; if (ag === null) bad.push('Child Ages cannot be read, write them like 5 yrs, 7 months'); else if (ag && ag.split('|').length > (b.children || 0)) bad.push('more Child Ages than Children'); b.childAges = ag ? [...ag.split('|'), ...Array(30).fill('')].slice(0, Math.min(b.children || 0, 30)).join('|') : '';
+    const known = [...$('g_cur').options].map((o) => o.value), nat = [...NATIONALITIES.COMMON, ...NATIONALITIES.ALL].find((n) => same(n) === same(b.nationality)); if (nat) b.nationality = nat;
+    b.rooms = x.rooms.slice(0, 99).map((r, i) => { const w = x.rooms.length > 1 ? ` (room ${i + 1})` : '', cur = String(r.cur || 'USD').trim().toUpperCase(); if (!known.includes(cur)) bad.push(`the currency "${line(r.cur, 20)}" is not known${w}`); if (!/^[1-9]\d{0,3}$/.test(r.n || '')) bad.push('No of Rooms must be a number' + w); return { cat: line(r.cat, 100), type: line(r.type, 100), n: line(r.n, 100), basis: line(r.basis, 100), cur, rate: line(r.rate, 100) }; });
+    if (!b.rooms.length) bad.push('the room is missing'); if (x.rooms.length > 99) bad.push('more than 99 rooms');
+    b.category = [...new Set(b.rooms.map((r) => r.cat).filter(Boolean))].join(', ').slice(0, 4000);
+    return { x, b, bad };
+  }
+  const sameStay = (a, b) => tourKey(a.tourNo) === tourKey(b.tourNo) && ['guest', 'hotel', 'checkin'].every((k) => same(a[k]) === same(b[k]));
+  function impRows() {
+    const l = (zList || []).map(fromRow), seen = [];
+    l.forEach((r) => { if (r.have || r.bad.length) return; r.twin = bookings.find((b) => b.type !== 'Cancellation' && sameStay(b, r.b)); const up = !r.twin && seen.find((o) => sameStay(o.b, r.b)); if (up) r.up = up.x.row; seen.push(r); });
+    return l;
+  }
+  function expList() {
+    const h = $('z_hotel').value, [a, z] = [$('z_from').value, $('z_to').value], [f, t] = a && z && a > z ? [z, a] : [a, z];
+    return bookings.filter((b) => (!h || same(b.hotel) === h) && (!f || String(b.checkin || '') >= f) && (!t || (b.checkin && b.checkin <= t)) && ($('z_can').checked || b.type !== 'Cancellation')).sort((x, y) => String(x.checkin || '').localeCompare(String(y.checkin || '')) || vno(x).localeCompare(vno(y), undefined, { numeric: true }));
+  }
+  function drawImp() {
+    const now = $('z_hotel').value, names = [...hotels.map((h) => h.name), ...notListed()].sort((a, b) => a.localeCompare(b));
+    $('z_hotel').innerHTML = '<option value="">All hotels</option>' + names.map((n) => `<option value="${esc(same(n))}">${esc(n)}</option>`).join(''); $('z_hotel').value = now; if ($('z_hotel').selectedIndex < 0) $('z_hotel').value = '';
+    const n = expList().length; $('z_exp').disabled = !n; $('z_exp').textContent = n ? `Export ${many(n, 'voucher')} to Excel` : 'No vouchers to export';
+    if (zBusy) return;
+    if (!zList) { $('z_do').classList.add('hide'); $('zlist').innerHTML = zMade.map((m) => bookings.find((b) => b.id === m)).filter(Boolean).map((b) => `<div class="pk"><span><button type="button" class="lk" data-id="${esc(b.id)}">${esc(vno(b))}</button><br><small>${[b.guest, b.hotel, fd(b.checkin)].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join(''); return; }
+    const l = impRows(), ok = l.filter((r) => !r.have && !r.bad.length), bad = l.filter((r) => r.bad.length), have = l.filter((r) => r.have);
+    const good = new Set(ok.map((r) => r.x.row)); [...zOn].forEach((i) => { if (!good.has(i)) { zOn.delete(i); $('z_ask').textContent = ''; } });
+    const row = (r) => { const b = r.b, i = r.x.row, info = [b.tourNo, b.checkin && fd(b.checkin), b.nights !== '' && many(b.nights, 'night'), paxText(b), b.childAges && 'ages ' + RF.ageWords(b.childAges), b.nationality].filter(Boolean).map(esc).join(' · '), rooms = b.rooms.map((q) => [q.n, q.cat, q.type, q.basis, q.rate && q.cur + ' ' + q.rate].filter(Boolean).join(' ')).filter(Boolean).map(esc).join('<br>');
+      return `<div class="pk"><input type="checkbox" id="z_${i}" data-i="${i}"${zOn.has(i) ? ' checked' : ''}${r.bad.length ? ' disabled' : ''}><label for="z_${i}"><b>${esc(b.guest || '(no name)')}</b> · ${esc(b.hotel || '(no hotel)')}<br><small>${info}${rooms ? '<br>' + rooms : ''}<br>Excel row ${i}</small>${r.bad.length ? `<br><small class="bad">Put right in Excel: ${esc(r.bad.join('; '))}.</small>` : r.twin || r.up ? `<br><small class="bad">${r.twin ? `Looks the same as voucher ${esc(vno(r.twin))}, already made.` : `Looks the same as Excel row ${r.up}.`} Tick it only if you want another one.</small>` : ''}</label></div>`; };
+    $('zlist').innerHTML = `<p class="rcap"><b>${many(ok.length, 'voucher')} ready</b>${bad.length ? ` · ${bad.length} to put right` : ''}${have.length ? ` · ${have.length} already in the app, left alone` : ''}</p>${bad.map(row).join('')}${ok.map(row).join('')}`;
+    $('z_do').classList.remove('hide'); $('z_go').disabled = !zOn.size; $('z_go').textContent = zOn.size ? `Make ${many(zOn.size, 'voucher')}` : 'Make the vouchers';
+  }
+  $('bres').onclick = () => { if (!canEdit() || !leaveForm()) return; closeImp(); $('z_from').value = $('z_to').value = ''; $('z_can').checked = true; show('zw'); drawImp(); scrollTo(0, 0); };
+  $('z_back').onclick = () => { if (!zBusy) show('lw'); };
+  $('z_x').onclick = () => { if (zBusy) return; zList = null; zOn.clear(); $('z_ask').textContent = ''; say('zmsg', ''); drawImp(); };
+  $('z_blank').onclick = async () => { try { const f = await RF.blank({ Hotels: hotelNames(), ...Object.fromEntries(Object.entries(PICKS).map(([l, P]) => [P.title, picksOf(l).map((c) => c.name)])) }); dl('Reservations-blank.xlsx', f, XLSXT); say('zmsg', 'Reservations-blank.xlsx is downloaded. Fill it in, save it, then choose it here.'); } catch (x) { say('zmsg', why(x), true); } };
+  const XLSXT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  $('z_pick').onclick = () => { if (!zBusy) $('z_file').click(); };
+  $('z_file').onchange = async function () {
+    const f = this.files[0], buf = f && f.arrayBuffer(); this.value = ''; if (!f || zBusy) return;
+    const run = ++zRun; zList = null; zMade = []; zOn.clear(); $('z_ask').textContent = ''; drawImp(); say('zmsg', 'Reading the file...');
+    try {
+      if (f.size > 1e7) throw new Error('That file is too big.');
+      const { list, extra } = await RF.read(await buf); if (run !== zRun || view !== 'zw') return;
+      if (!list.length) throw new Error('There are no rows to import in that file.');
+      if (list.length > 300) throw new Error(`That file has ${list.length} vouchers. Import at most 300 at a time.`);
+      zList = list; impRows().forEach((r) => { if (!r.have && !r.bad.length && !r.twin && !r.up) zOn.add(r.x.row); });
+      say('zmsg', f.name + (extra.length ? ' · Columns not used: ' + extra.slice(0, 10).join(', ') : '')); drawImp();
+    } catch (x) { if (run === zRun) say('zmsg', why(x), true); }
+  };
+  $('zlist').onchange = (e) => { const i = Number(e.target.dataset.i); if (!i || zBusy) return; if (e.target.checked) zOn.add(i); else zOn.delete(i); $('z_ask').textContent = ''; drawImp(); $('z_' + i).focus(); };
+  $('zlist').onclick = (e) => { const b = e.target.closest('[data-id]'), v = b && bookings.find((x) => x.id === b.dataset.id); if (v) { backTo = 'zw'; openV(v); scrollTo(0, 0); } };
+  $('z_go').onclick = () => {
+    if (!zOn.size || zBusy) return;
+    $('z_ask').innerHTML = `<div class="note"><b>Make ${many(zOn.size, 'reservation voucher')}?</b><div>Each one gets its own voucher number.</div><div class="row"><button type="button" class="p" id="z_yes">Yes, make ${zOn.size === 1 ? 'it' : 'them'}</button><button type="button" id="z_no">Go back</button></div></div>`;
+    $('z_no').onclick = () => { $('z_ask').textContent = ''; };
+    $('z_yes').onclick = async () => {
+      const l = impRows().filter((r) => zOn.has(r.x.row) && !r.bad.length && !r.have).map((r) => r.b); if (!l.length || zBusy || !canEdit()) return;
+      zBusy = true; $('z_ask').textContent = ''; $('z_go').disabled = true; say('zmsg', 'Making the vouchers...'); let bad = null; const ids = l.map(() => F.push(at('bookings')).key);
+      try {
+        await send(async () => {
+          /* The numbers are remembered, so trying again after a failed save does not use up others. */
+          if (!zKept || zKept.n < l.length) zKept = { n: l.length, last: await nextN(l.length) };
+          const first = zKept.last - zKept.n + 1;
+          /* All of them together, or none. */
+          await F.update(F.ref(db, home), Object.fromEntries(l.map((b, i) => ['bookings/' + ids[i], { ...b, voucherNo: joinV(b.tourNo, first + i), rev: 1, created: F.serverTimestamp(), createdBy: me, updated: F.serverTimestamp(), updatedBy: me }])));
+        });
+      } catch (x) { bad = x; }
+      zBusy = false; if (bad) { if (view === 'zw') { say('zmsg', 'No voucher was made. ' + why(bad), true); drawImp(); } return; }
+      zKept = null; new Map(l.map((b) => [tourKey(b.tourNo), b])).forEach((b) => saveTour(b.tourNo, b.guest));
+      if (view !== 'zw') { closeImp(); return; }
+      zList = null; zOn.clear(); zMade = ids; say('zmsg', many(l.length, 'voucher') + (l.length === 1 ? ' is' : ' are') + ' made. Press a voucher number to open it.'); drawImp();
+    };
+  };
+  ['z_hotel', 'z_from', 'z_to', 'z_can'].forEach((i) => { $(i).onchange = () => { say('z_msg', ''); drawImp(); }; });
+  $('z_exp').onclick = async () => {
+    const l = expList(); if (!l.length) return; const dot = (d) => d.split('-').reverse().join('.'), d = [$('z_from').value, $('z_to').value].filter(Boolean).sort();
+    const file = ['Reservations', $('z_hotel').value && $('z_hotel').selectedOptions[0].text.replace(/[^\w]+/g, '-').replace(/^-|-$/g, ''), d.length === 2 ? (d[0] === d[1] ? dot(d[0]) : dot(d[0]) + '-to-' + dot(d[1])) : d.length ? ($('z_from').value ? 'from-' : 'to-') + dot(d[0]) : 'all'].filter(Boolean).join('-') + '.xlsx';
+    say('z_msg', 'Making the file...'); try { dl(file, await RF.write(l), XLSXT); say('z_msg', file + ' is downloaded.'); } catch (x) { say('z_msg', why(x), true); }
+  };
 
   /* ---------- hotels ---------- */
   const usedNames = () => byHotel(bookings.filter((b) => same(b.hotel))).map((h) => h.name);
