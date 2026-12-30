@@ -240,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
     if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
-    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
+    stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = '';
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
   }
@@ -763,7 +763,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (Object.keys(up).length) await send(() => F.update(F.ref(db, home), up));
     return Object.keys(up).length;
   }
-  let hEdit = null;
+  let hEdit = null, hNew = false; /* the form is only there while a hotel is being added (hNew) or edited (hEdit) */
   const openH = new Set();
   const val = (i) => ($(i) ? $(i).value : '');
   const readHotel = () => ({ name: val('h_name'), phone: val('h_phone'), email: val('h_email'), address: val('h_addr'), ...Object.fromEntries(regKeys.map((k) => [k, val('h_' + k)])), banks: $('h_accts') ? readBanks('h') : [], ...perGroup((g) => [...document.querySelectorAll('.sp.' + g)].map((_, i) => Object.fromEntries(PF.map((f) => [f, val(g + i + f)])))) });
@@ -790,8 +790,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     [['h_name', h.name], ['h_phone', h.phone], ['h_email', h.email], ['h_addr', h.address], ...regKeys.map((k) => ['h_' + k, h[k]])].forEach(([i, v]) => { if ($(i)) $(i).value = v || ''; });
     Object.keys(GROUPS).forEach((g) => drawPersons(g, persons(h, g)));
   }
-  $('home').onclick = () => { if (role && bookings && leaveForm()) { hEdit = editing = null; sEdit = {}; backTo = 'lw'; show('lw'); scrollTo(0, 0); } };
-  $('bhot').onclick = () => { if (leaveForm()) { hEdit = null; openH.clear(); $('hw').textContent = $('tw').textContent = ''; show('hw'); drawHotels(); } };
+  $('home').onclick = () => { if (role && bookings && leaveForm()) { hEdit = editing = null; hNew = false; sEdit = {}; backTo = 'lw'; show('lw'); scrollTo(0, 0); } };
+  $('bhot').onclick = () => { if (leaveForm()) { hEdit = null; hNew = false; openH.clear(); $('hw').textContent = $('tw').textContent = ''; show('hw'); drawHotels(); } };
   /* Completed from the day after check-out. A guest who is staying now still counts as future. */
   function tally(name) {
     const l = bookings.filter((b) => same(b.hotel) === same(name)), off = l.filter((b) => b.type === 'Cancellation').length, now = today();
@@ -803,11 +803,11 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     /* The details were off when this hotel was opened, and have just been switched on. */
     if ($('h_name') && !$('h_addr') && hEdit) Object.assign(keep, { address: hEdit.address }, perGroup((g) => hEdit[g]));
     if ($('h_name') && !$('h_bank') && hEdit) { keep.banks = accountsOf(hEdit); regKeys.forEach((k) => { keep[k] = hEdit[k]; }); }
-    if (hEdit && !hotels.some((h) => h.id === hEdit.id)) hEdit = null;
+    if (hEdit && !hotels.some((h) => h.id === hEdit.id)) { hEdit = null; hNew = true; } /* deleted by someone else: what was typed stays */
     const count = (n) => bookings.filter((b) => same(b.hotel) === same(n)).length, more = hotelsOff ? [] : notListed(), used = hEdit ? count(hEdit.name) : 0;
-    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? '' : '<div class="row" style="margin:0 0 10px"><button type="button" id="h_xl">Import / Export (Excel)</button></div>'}${hotelsOff ? `<div class="note">${fixRules('The hotel list is not switched on yet.')}</div>` : `${moreOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel address, sales people and accounts people are not switched on yet.')}</div>` : bankOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel bank details are not switched on yet.')}</div>` : ''}<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Hotel phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Hotel email</label><input id="h_email" maxlength="200"></div></div>
+    $('hw').innerHTML = `<h2>Hotels</h2>${hotelsOff ? '' : '<div class="row" style="margin:0 0 10px"><button type="button" id="h_xl">Import / Export (Excel)</button>' + (hNew || hEdit ? '' : '<button type="button" class="p" id="h_new">+ Add hotel</button>') + '</div>'}${hotelsOff ? `<div class="note">${fixRules('The hotel list is not switched on yet.')}</div>` : `${moreOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel address, sales people and accounts people are not switched on yet.')}</div>` : bankOn === false ? `<div class="note" style="margin-bottom:12px">${fixRules('Hotel bank details are not switched on yet.')}</div>` : ''}${hNew || hEdit ? `<form id="hf"><label for="h_name">${hEdit ? 'Edit hotel name' : 'Hotel name'}</label><input id="h_name" maxlength="200" required><div class="g2"><div><label for="h_phone">Hotel phone</label><input id="h_phone" maxlength="100"></div><div><label for="h_email">Hotel email</label><input id="h_email" maxlength="200"></div></div>
 ${moreOn ? '<label for="h_addr">Hotel address</label><textarea id="h_addr" rows="2" maxlength="500"></textarea>' + (bankOn ? `<div class="g2">${regKeys.map((k) => `<div><label for="h_${k}">${REGNO[k]}</label><input id="h_${k}" maxlength="100" autocomplete="off"></div>`).join('')}</div>` + '<div id="h_accts"></div><div class="row"><button type="button" id="h_add_acct">+ Add bank account</button></div>' : '') + Object.keys(GROUPS).map((g) => `<div id="h_${g}"></div><div class="row"><button type="button" id="h_add_${g}">+ Add ${GROUPS[g].toLowerCase()}</button></div>`).join('') : ''}
-${used ? `<div class="m">${canEdit() ? `A new name is also changed on ${many(used, 'booking')} for this hotel.` : 'The name is used in bookings, so only the reservation people can change it. You can change everything else.'}</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button>${hEdit ? '<button type="button" id="h_no">Cancel</button>' : ''}</div></form>`}<div class="m" id="hmsg" role="alert"></div>
+${used ? `<div class="m">${canEdit() ? `A new name is also changed on ${many(used, 'booking')} for this hotel.` : 'The name is used in bookings, so only the reservation people can change it. You can change everything else.'}</div>` : ''}<div class="row"><button class="p" id="h_go">${hEdit ? 'Save changes' : 'Add hotel'}</button><button type="button" id="h_no">Cancel</button></div></form>` : ''}`}<div class="m" id="hmsg" role="alert"></div>
 ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in bookings ${more.length === 1 ? 'is' : 'are'} not in this list: ${more.slice(0, 5).map(esc).join(', ')}${more.length > 5 ? '...' : ''}<div class="row"><button type="button" id="h_all">Add ${more.length === 1 ? 'it' : 'them all'}</button></div></div>` : ''}
 <div style="margin-top:14px">${hotels.map((h) => `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" id="hn_${esc(h.id)}" data-o="${esc(h.id)}" aria-expanded="${openH.has(h.id)}">${esc(h.name)}</button><span class="cts">${tally(h.name).map(([t, n]) => `<span>${t}: <b>${n}</b></span>`).join('')}</span></div><div class="hinfo${openH.has(h.id) ? '' : ' hide'}"><small>${[h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...regKeys.map((k) => h[k] && REGNO[k] + ': ' + h[k]), ...Object.keys(GROUPS).flatMap((g) => persons(h, g).map((p) => (g === 'sales' ? 'Sales: ' : 'Accounts: ') + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ` + bankLine(a))].filter(Boolean).map(esc).join('<br>') || 'No details saved yet.'}</small></div></div><div class="row"><button data-b="${esc(h.id)}">Bookings</button><button data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button class="d" data-d="${esc(h.id)}">Delete</button>` : ''}</div></div>`).join('') || (hotelsOff ? '' : '<small style="color:var(--mu)">No hotels saved yet.</small>')}</div><div class="row"><button id="hclose">Back</button></div>`;
     if ($('hf')) { fillHotel(keep); $('h_name').readOnly = used > 0 && !canEdit(); }
@@ -815,9 +815,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     Object.keys(GROUPS).forEach((g) => { if ($('h_add_' + g)) $('h_add_' + g).onclick = () => { const l = readHotel()[g]; drawPersons(g, [...l, {}]); $(g + l.length + 'name').focus(); }; });
     wireRules();
     const tell = (t, bad) => { if ($('hmsg')) say('hmsg', t, bad); }, find = (id) => hotels.find((h) => h.id === id);
-    const load = (h) => { hEdit = h; $('hw').textContent = ''; drawHotels(); if (h) { fillHotel(h); scrollTo(0, 0); $('h_name').focus(); } };
-    if ($('h_xl')) $('h_xl').onclick = () => { hEdit = null; show('yw'); drawHx(); scrollTo(0, 0); };
-    $('hclose').onclick = () => { hEdit = null; show('lw'); };
+    const load = (h, add = false) => { hEdit = h; hNew = add; $('hw').textContent = ''; drawHotels(); if (h) { fillHotel(h); scrollTo(0, 0); } if ($('h_name')) $('h_name').focus(); };
+    if ($('h_new')) $('h_new').onclick = () => load(null, true);
+    if ($('h_xl')) $('h_xl').onclick = () => { hEdit = null; hNew = false; show('yw'); drawHx(); scrollTo(0, 0); };
+    $('hclose').onclick = () => { hEdit = null; hNew = false; show('lw'); };
     if ($('h_no')) $('h_no').onclick = () => load(null);
     if ($('h_all')) $('h_all').onclick = () => addHotels(more.map((name) => ({ name }))).then((n) => tell(many(n, 'hotel') + ' added.'), (e) => tell(hotelWhy(e), true));
     if ($('hf')) $('hf').onsubmit = async (e) => {
@@ -830,7 +831,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
         if (i >= 0) { tell(`Type the name of ${GROUPS[g].toLowerCase()} ${i + 1}.`, true); $(g + i + 'name').focus(); return; }
       }
       if (was && JSON.stringify(record(find(was.id))) !== JSON.stringify(record(was))) { tell('Someone else changed this hotel while you were editing. Press Cancel, then Edit again.', true); return; }
-      /* Empty the form at once, so a name typed while this one is saving is never taken for the same hotel. */
+      /* Close the form at once, so the same hotel is never added twice while it is saving. */
       const before = hotels; load(null);
       try {
         if (was) {
@@ -841,13 +842,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
         } else await addHotels([...(before.length ? [] : usedNames().filter((n) => same(n) !== same(o.name)).map((name) => ({ name }))), o]); /* The first hotel must not hide the ones that so far exist only in bookings. */
         tell(o.name + (was ? ' saved.' : ' added.'));
       } catch (x) {
-        if (view === 'hw' && $('h_name') && !$('h_name').value) { if (was) load(was); fillHotel(typed); }
+        if (view === 'hw' && (!$('h_name') || !$('h_name').value)) { load(was, !was); fillHotel(typed); }
         tell(hotelWhy(x), true);
       }
     };
     $('hw').querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => { const on = !openH.has(b.dataset.o); if (on) openH.add(b.dataset.o); else openH.delete(b.dataset.o); b.setAttribute('aria-expanded', on); b.parentElement.nextElementSibling.classList.toggle('hide', !on); }; });
     $('hw').querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => load(find(b.dataset.e)); });
-    $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; blank(); rep = 'hot'; show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
+    $('hw').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const h = find(b.dataset.b); hEdit = null; hNew = false; blank(); rep = 'hot'; show('rw'); drawReport(); $('r_hotel').value = same(h.name); drawReport(); scrollTo(0, 0); }; });
     $('hw').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => {
       const h = find(b.dataset.d);
       if (b.textContent === 'Delete') { b.textContent = 'Sure?'; setTimeout(() => { b.textContent = 'Delete'; }, 4000); return; }
