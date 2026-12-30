@@ -1012,7 +1012,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   let undoOk = '';
   /* Payments made one by one at the bank. They are kept in the same place as the ones in a bank file, under this name, so a voucher can never be in both. */
   const ONE = 'One2One Payments', is1 = (p) => !!p.sent && p.sent.file === ONE, sentAs = (p) => (is1(p) ? `marked as a One2One Payment` : 'in the bank file ' + p.sent.file);
-  function closeFile() { picks.clear(); undoOk = kAcc = ''; ['klist', 'kold', 'k_ask', 'k_tot', 'k_note'].forEach((i) => { $(i).textContent = ''; }); $('k_date').value = ''; say('kmsg', ''); }
+  function closeFile() { picks.clear(); undoOk = kAcc = ''; ['klist', 'kold', 'k_ask', 'k_tot', 'k_note'].forEach((i) => { $(i).textContent = ''; }); $('k_date').value = ''; $('kf').classList.add('hide'); say('kmsg', ''); }
   /* The bank details on the voucher. A code that is missing there comes from the saved account with the same number. */
   function payBank(p) {
     const { o } = parseBank(p.bank), kept = o.accNo && [named(hotels, p.payTo), named(suppliers, p.payTo)].flatMap((h) => (h ? accountsOf(h) : [])).find((a) => digits(a.accNo) === digits(o.accNo));
@@ -1035,7 +1035,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* The logo is looked up by account number, so adding one also shows it on vouchers already made. */
   const ownLogo = (p) => (p.ourAcc && (owns().find((a) => a.accNo === p.ourAcc) || {}).logo) || '';
   const hnbAcc = () => (inFile('hnb').find((a) => coOf(a) === 'sw') || inFile('hnb')[0] || {}).accNo || '';
-  const isSet = () => (kBank === 'hnb' ? !!hnbAcc() : inFile(kBank).length > 0 || waitAll(kBank).length > 0);
+  const isSet = (k = kBank) => (k === 'hnb' ? !!hnbAcc() : inFile(k).length > 0 || waitAll(k).length > 0);
   let ownPick = '', coPick = '', counts = null;
   /* Accounts saved before there were companies belong to Seasons Worldwide. Each company is offered only its own. */
   const coOf = (a) => a.co || 'sw';
@@ -1143,17 +1143,34 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     $('klist').innerHTML = [...l].sort((a, b) => !!a.bad.length - !!b.bad.length).map(({ p, b, c, bad }) => `<div class="pk"><input type="checkbox" id="k_${esc(p.id)}" data-id="${esc(p.id)}"${picks.has(p.id) ? ' checked' : ''}><label for="k_${esc(p.id)}"><b>${esc(p.payTo)}</b> · ${c === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(c)}<br><small>${[bad.length ? '' : BF.kind({ ourCode: B.code }, b), p.no, coName(p.co), p.tourNo, b.accNo && 'Account ' + b.accNo, b.bank].filter(Boolean).map(esc).join(' · ')}</small>${bad.length ? `<br><small class="bad">Not ready for the Excel file. Missing or wrong: ${bad.join(', ')}. ${b.accNo && bad.every((t) => /code|account name/.test(t)) ? 'Add it to this account on the Hotels or Suppliers page.' : 'Cancel this voucher and make a new one.'}</small>` : ''}</label></div>`).join('') || `<small style="color:var(--mu)">${!kAcc && isSet() ? 'Choose the account first.' : 'No payment vouchers are waiting for a bank file.'}</small>`;
     const on = l.filter((x) => picks.has(x.p.id)); $('k_tot').textContent = on.length ? `${many(on.length, 'payment')} · LKR ${PV.money(on.reduce((t, x) => t + (x.c || 0), 0))}` : '';
     $('k_go').disabled = !on.length || !isSet(); $('k_one').disabled = !on.length;
-    const m = new Map(); payments.filter((p) => p.sent && !is1(p) && bankOf(p) === kBank).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
-    $('kold').innerHTML = (m.size ? `<h3 style="margin:22px 0 4px">Files already made</h3>` + [...m].sort((a, b) => (b[1][0].sent.at || 0) - (a[1][0].sent.at || 0)).map(([id, x]) => { const s = x[0].sent, live = x.filter((p) => !p.cancelled); return `<div class="ho"><div><strong>${esc(s.file)}</strong><br><small>${many(live.length, 'payment')} · LKR ${PV.money(live.reduce((t, p) => t + (PV.lkr(p) || 0), 0))} ${[...new Set(x.filter((p) => p.ourAcc).map((p) => [coName(p.co), p.ourAcc].filter(Boolean).join(', ')))].map((t) => `· from ${esc(t)} `).join('')}· made by ${esc(nameOf(s.by))}, ${esc(when(s.at))}${live.length < x.length ? ` · ${x.length - live.length} cancelled since` : ''}</small></div><div class="row">${live.length ? `<button type="button" data-g="${esc(id)}">Download again</button>` : ''}${canRun() ? `<button type="button" class="d" data-u="${esc(id)}">${undoOk === id ? 'Sure? Not paid by the bank?' : 'Undo'}</button>` : ''}</div></div>`; }).join('') : '') + drawOnes();
+    drawDone();
   }
-  /* The One2One payments of this bank, newest first. */
-  function drawOnes() {
-    const l = payments.filter((p) => is1(p) && bankOf(p) === kBank).sort((a, b) => (b.sent.at || 0) - (a.sent.at || 0) || byNo(b, a));
-    return l.length ? `<h3 style="margin:22px 0 4px">${ONE}</h3>` + l.map((p) => `<div class="ho"><div><strong>${esc(p.payTo)}</strong> · ${PV.lkr(p) === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(PV.lkr(p))}${p.cancelled ? ' (cancelled)' : ''}<br><small>${[p.no, p.tourNo, fd(p.sent.date), coName(p.co), p.ourAcc].filter(Boolean).map(esc).join(' · ')}<br>Marked by ${esc(nameOf(p.sent.by))}, ${esc(when(p.sent.at))}</small></div>${canRun() ? `<div class="row"><button type="button" class="d" data-u="${esc(p.sent.batch)}">${undoOk === p.sent.batch ? 'Sure? Not paid?' : 'Undo'}</button></div>` : ''}</div>`).join('') : '';
+  /* ---------- what is already done, for every bank: the files and the One2One payments, each in its own box, both through the same filter ---------- */
+  const KF = ['kf_from', 'kf_to', 'kf_co', 'kf_bank', 'kf_acc'];
+  function clearDone(bank = '') { KF.forEach((i) => { $(i).value = ''; }); if (!$('kf_co').options.length) $('kf_co').innerHTML = coOpts('All companies'); $('kf_bank').innerHTML = '<option value="">All banks</option>' + Object.entries(BF.BANKS).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join(''); $('kf_co').value = ''; $('kf_bank').value = bank; $('kf_acc').innerHTML = '<option value="">All accounts</option>'; }
+  /* Several currencies are never added together. */
+  function sums(l) { const t = new Map(); l.forEach((p) => { const c = PV.lkr(p), k = c === null ? p.cur : 'LKR'; t.set(k, (t.get(k) || 0) + (c === null ? PV.total(p) : c)); }); return [...t].map(([k, v]) => k + ' ' + PV.money(v)).join(' + '); }
+  function drawDone() {
+    const done = payments.filter((p) => p.sent), co = $('kf_co').value, bank = $('kf_bank').value, from = $('kf_from').value, to = $('kf_to').value;
+    $('kf').classList.toggle('hide', !done.length); if (!done.length) { $('kold').textContent = ''; return; }
+    /* Only the accounts of the chosen company and bank can be chosen. */
+    const fits = (c, b) => (!co || c === co) && (!bank || b === bank), accs = new Map();
+    owns().forEach((a) => { const b = BF.which(a.code, a.bank); if (b && fits(coOf(a), b)) accs.set(a.accNo, accText(a)); });
+    done.forEach((p) => { const no = payAcc(p); if (no && !accs.has(no) && fits(coOf(p), bankOf(p))) accs.set(no, [coName(coOf(p)), p.ourBank, no].filter(Boolean).join(' · ')); });
+    const was = $('kf_acc').value, acc = accs.has(was) ? was : ''; $('kf_acc').innerHTML = '<option value="">All accounts</option>' + [...accs].map(([no, t]) => `<option value="${esc(no)}">${esc(t)}</option>`).join(''); $('kf_acc').value = acc;
+    const hit = (p) => fits(coOf(p), bankOf(p)) && (!acc || payAcc(p) === acc) && (!from || p.sent.date >= from) && (!to || p.sent.date <= to);
+    const m = new Map(); done.filter((p) => !is1(p)).forEach((p) => { if (!m.has(p.sent.batch)) m.set(p.sent.batch, []); m.get(p.sent.batch).push(p); });
+    const files = [...m].filter(([, x]) => x.some(hit)).sort((a, b) => (b[1][0].sent.at || 0) - (a[1][0].sent.at || 0)), inFiles = files.flatMap(([, x]) => x).filter((p) => !p.cancelled);
+    const ones = done.filter((p) => is1(p) && hit(p)).sort((a, b) => (b.sent.at || 0) - (a.sent.at || 0) || byNo(b, a)), paid = ones.filter((p) => !p.cancelled);
+    const box = (id, title, head, rows, none) => `<section class="cbox" id="${id}"><h3 class="ch">${title}</h3>${rows ? `<p class="rcap"><b>${head}</b></p>${rows}` : `<small style="color:var(--mu)">${from && to && from > to ? 'The From date is after the To date.' : none}</small>`}</section>`;
+    $('kold').innerHTML = box('kd_f', 'Batch files already made', [many(files.length, 'file'), many(inFiles.length, 'payment'), sums(inFiles)].filter(Boolean).map(esc).join(' · '), files.map(([id, x]) => { const s = x[0].sent, live = x.filter((p) => !p.cancelled); return `<div class="ho"><div><strong>${esc(s.file)}</strong><br><small>${many(live.length, 'payment')} · LKR ${PV.money(live.reduce((t, p) => t + (PV.lkr(p) || 0), 0))} ${[...new Set(x.filter((p) => p.ourAcc).map((p) => [coName(p.co), p.ourAcc].filter(Boolean).join(', ')))].map((t) => `· from ${esc(t)} `).join('')}· payment date ${esc(fd(s.date))} · made by ${esc(nameOf(s.by))}, ${esc(when(s.at))}${live.length < x.length ? ` · ${x.length - live.length} cancelled since` : ''}</small></div><div class="row">${live.length ? `<button type="button" data-g="${esc(id)}">Download again</button>` : ''}${canRun() ? `<button type="button" class="d" data-u="${esc(id)}">${undoOk === id ? 'Sure? Not paid by the bank?' : 'Undo'}</button>` : ''}</div></div>`; }).join(''), 'No files match.')
+      + box('kd_o', ONE, [many(paid.length, 'payment'), sums(paid)].filter(Boolean).map(esc).join(' · '), ones.map((p) => `<div class="ho"><div><strong>${esc(p.payTo)}</strong> · ${PV.lkr(p) === null ? esc(p.cur + ' ' + PV.money(PV.total(p))) : 'LKR ' + PV.money(PV.lkr(p))}${p.cancelled ? ' (cancelled)' : ''}<br><small>${[p.no, p.tourNo, 'payment date ' + fd(p.sent.date), coName(p.co), p.ourBank, p.ourAcc].filter(Boolean).map(esc).join(' · ')}<br>Marked by ${esc(nameOf(p.sent.by))}, ${esc(when(p.sent.at))}</small></div>${canRun() ? `<div class="row"><button type="button" class="d" data-u="${esc(p.sent.batch)}">${undoOk === p.sent.batch ? 'Sure? Not paid?' : 'Undo'}</button></div>` : ''}</div>`).join(''), 'No One2One Payments match.');
   }
+  KF.forEach((i) => { $(i).oninput = () => drawDone(); });
+  $('kf_x').onclick = () => { clearDone(); drawDone(); };
   const saveXls = async (bank, l, date, file) => dl(file, await BF.file(bank, l, hnbAcc(), date), 'application/vnd.ms-excel');
   $('bfile').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = $('vbank').textContent = ''; show('kw'); drawBanks(); scrollTo(0, 0); };
-  $('kwl').onclick = (e) => { const b = e.target.closest('[data-bank]'); if (!b || !canPay()) return; closeFile(); kBank = b.dataset.bank; $('k_date').value = today(); show('bw'); drawFile(); scrollTo(0, 0); };
+  $('kwl').onclick = (e) => { const b = e.target.closest('[data-bank]'); if (!b || !canPay()) return; closeFile(); kBank = b.dataset.bank; clearDone(kBank); $('k_date').value = today(); show('bw'); drawFile(); scrollTo(0, 0); };
   $('kw_back').onclick = () => show('lw'); $('k_back').onclick = () => { show('kw'); drawBanks(); };
   $('k_acc').onchange = () => { kAcc = $('k_acc').value; picks.clear(); $('k_ask').textContent = ''; say('kmsg', ''); drawFile(); };
   $('k_date').oninput = () => { $('k_ask').textContent = ''; };
@@ -1195,8 +1212,8 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const b = e.target.closest('[data-g],[data-u]'); if (!b) return; const id = b.dataset.g || b.dataset.u, l = payments.filter((p) => p.sent && p.sent.batch === id).sort(byNo);
     try {
       if (b.dataset.g) {
-        const live = l.filter((p) => !p.cancelled).map(forFile); if (live.some((x) => x.bad.length) || !isSet()) { say('kmsg', 'The bank details or our own have changed, so this file cannot be made again.', true); return; }
-        await saveXls(kBank, live, l[0].sent.date, l[0].sent.file); say('kmsg', l[0].sent.file + ' is downloaded again. Do not upload it twice.'); return;
+        const live = l.filter((p) => !p.cancelled).map(forFile); if (live.some((x) => x.bad.length) || !isSet(bankOf(l[0]))) { say('kmsg', 'The bank details or our own have changed, so this file cannot be made again.', true); return; }
+        await saveXls(bankOf(l[0]), live, l[0].sent.date, l[0].sent.file); say('kmsg', l[0].sent.file + ' is downloaded again. Do not upload it twice.'); return;
       }
       if (undoOk !== id) { undoOk = id; drawFile(); setTimeout(() => { if (undoOk === id) { undoOk = ''; drawFile(); } }, 5000); return; }
       undoOk = ''; const one = l.every(is1); await send(() => F.update(at('paySent'), Object.fromEntries(l.map((p) => [p.id, null])))); say('kmsg', one ? 'Undone. The voucher is waiting in the list again.' : 'Undone. These payments can go into a new file.');

@@ -103,7 +103,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
 #lw{background:none;border:0;padding:0}#q{background:var(--card);padding:15px 14px}#list{margin-top:18px!important}
 .b,.b:first-of-type{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px;overflow-wrap:anywhere}
 .b .dt{display:none}.b .l1{display:block;font-size:18px;line-height:1.3}.b .l2{display:block;font-weight:500;margin-top:4px}.b small{display:block;font-size:14px;line-height:1.6;margin-top:10px}.b .vn{display:block}
-.g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3,#cw .g3{grid-template-columns:minmax(0,1fr);gap:0}#f_ages{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.g2,.g3{gap:14px}.st,.lng{display:inline}.sh{display:none}#hw .g2,#uw .g2,#tw .g2,#sw .g2,#kf .g2{grid-template-columns:minmax(0,1fr);gap:0}#pw .g3,#gw .g3,#cw .g3{grid-template-columns:minmax(0,1fr);gap:0}#f_ages{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #f_pt{font-size:14px}
 .lr{grid-template-columns:104px minmax(0,1fr) auto;gap:8px;margin-bottom:18px}.lr>.nm{grid-column:1/-1}.lr>:nth-child(3){grid-column:2/-1}.lr>:nth-child(4){grid-column:1/3}.lr input{padding:13px 10px}.rr{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bd)}.b .cx{margin-left:0}#order{margin-top:14px;gap:10px}#order button{min-height:40px;font-size:14px;padding:6px 14px}#az{right:0;top:84px;bottom:calc(92px + env(safe-area-inset-bottom,0px));height:auto;transform:none;width:20px;border-width:1px 0 1px 1px;border-radius:10px 0 0 10px;font-size:11px}#azb{right:38px}.wrap:has(~#az:not(.hide)){padding-right:28px}#bown,#bdnom{margin-top:8px}.rr input,.rr select{padding:13px 10px}.rr>.cb:first-child{grid-column:1/-1}.rr>.cb:nth-child(4)>[role=listbox]{left:auto}
 .sp{padding:16px;margin-top:18px}.note{padding:16px;margin-top:18px}
@@ -156,6 +156,12 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
    <div id="k_ask"></div>
    <div class="row"><button class="p" type="button" id="k_go">Make the Excel file</button><button type="button" id="k_one">Mark as One2One Payment</button><button type="button" id="k_back">Back</button></div>
    <div class="m" id="kmsg" role="status"></div>
+   <section class="cbox hide" id="kf"><h3 class="ch">Filter files and One2One Payments</h3>
+    <div class="g2"><div><label for="kf_from">From date</label><input id="kf_from" type="date"></div><div><label for="kf_to">To date</label><input id="kf_to" type="date"></div></div>
+    <div class="g2"><div><label for="kf_co">Company</label><select id="kf_co"></select></div><div><label for="kf_bank">Bank</label><select id="kf_bank"></select></div></div>
+    <label for="kf_acc">Account</label><select id="kf_acc"></select>
+    <div class="m">The dates are payment dates.</div>
+    <div class="row"><button type="button" id="kf_x">Show all</button></div></section>
    <div id="kold"></div>
    <div class="row"><button type="button" id="k_own">Our bank details</button></div>
   </div>
