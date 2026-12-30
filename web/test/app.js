@@ -836,40 +836,29 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* ---------- hotels from and to Excel: hxList what the file holds, hxOn the rows that are ticked ---------- */
   let hxList = null, hxOn = new Set(), hxBusy = false, hxRun = 0;
   function closeHx() { if (hxBusy) return; hxRun++; hxList = null; hxOn.clear(); $('ylist').textContent = $('y_ask').textContent = ''; $('y_do').classList.add('hide'); say('ymsg', ''); say('y_msg', ''); }
-  /* A row of the file beside the saved hotel with that name. Empty cells change nothing, and accounts or people that are not in the file stay.
-     o: what would be saved, was: the saved hotel, news: what changes on it. */
+  /* A row of the file as a hotel: { h, bad: what must be put right, dup: ignored, because that hotel is already saved or stands higher up in the file }. */
   function hxRow(x) {
-    const bad = [...x.bad], news = [], was = hotels.find((h) => same(h.name) === same(x.name)), one = (v) => cut(String(v || '').replace(/\s+/g, ' '), 200), h = was ? { ...was } : { name: one(x.name) };
-    const set = (o, k, v, what) => { if (!v || String(o[k] || '').trim() === v) return; news.push(`${what}: ${o[k] ? o[k] + ' → ' : ''}${v}`); o[k] = v; };
+    const bad = [...x.bad], one = (v) => cut(String(v || '').replace(/\s+/g, ' '), 200), h = { name: one(x.name) };
     if (!x.name) bad.push('Hotel Name is missing'); if (String(x.name).length > 200) bad.push('Hotel Name is too long');
-    [['phone', 'Hotel phone', 100], ['email', 'Hotel email', 200], ['address', 'Hotel address', 500], ...regKeys.map((k) => [k, REGNO[k], 100])].forEach(([k, t, n]) => { if (String(x[k] || '').length > n) bad.push(t + ' is too long'); set(h, k, k === 'address' ? cut(x[k], n) : one(x[k]).slice(0, n), t); });
-    h.banks = accountsOf(was || {}).map((a) => slotOf(a, 1));
-    x.banks.forEach((r) => {
-      const a = Object.fromEntries(bankKeys.map((k) => [k, one(r[k])])), no = digits(a.accNo), old = no ? h.banks.find((b) => digits(b.accNo) === no) : h.banks.find((b) => bankKeys.every((k) => !a[k] || same(a[k]) === same(b[k])));
-      if (old) bankKeys.forEach((k) => { if (k !== 'accNo') set(old, k, a[k], `Account ${old.accNo}, ${BANK[k].toLowerCase()}`); }); else { h.banks.push(a); news.push('New bank account: ' + bankLine(a)); }
-    });
-    if (h.banks.length > MOST) bad.push(`more than ${MOST} bank accounts`);
-    Object.keys(GROUPS).forEach((g) => {
-      h[g] = persons(was, g).map(person);
-      x[g].forEach((r) => { const p = person(r), old = h[g].find((q) => same(q.name) === same(p.name)); if (old) ['phone', 'email'].forEach((k) => set(old, k, p[k], `${GROUPS[g]} ${old.name}, ${k}`)); else { h[g].push(p); news.push(`New ${GROUPS[g].toLowerCase()}: ${PF.map((f) => p[f]).filter(Boolean).join(' · ')}`); } });
-      if (h[g].length > 50) bad.push('more than 50 people');
-    });
-    return { x, h, was, bad, news };
+    [['phone', 'Hotel phone', 100], ['email', 'Hotel email', 200], ['address', 'Hotel address', 500], ...regKeys.map((k) => [k, REGNO[k], 100])].forEach(([k, t, n]) => { if (String(x[k] || '').length > n) bad.push(t + ' is too long'); h[k] = k === 'address' ? cut(x[k], n) : one(x[k]).slice(0, n); });
+    h.banks = x.banks.map((r) => Object.fromEntries(bankKeys.map((k) => [k, one(r[k])]))); if (h.banks.length > MOST) bad.push(`more than ${MOST} bank accounts`);
+    Object.keys(GROUPS).forEach((g) => { h[g] = x[g].map(person); if (h[g].length > 50) bad.push('more than 50 people'); });
+    return { x, h, bad };
   }
   function hxRows() {
-    const seen = new Map();
-    return (hxList || []).map((x) => { const r = hxRow(x), k = same(x.name); if (k && seen.has(k)) r.bad.push(`this hotel is also in Excel row ${seen.get(k)}, put its rows together`); else seen.set(k, x.row); r.same = !!r.was && !r.bad.length && !r.news.length; return r; });
+    const seen = new Set(hotels.map((h) => same(h.name)));
+    return (hxList || []).map((x) => { const r = hxRow(x), k = same(x.name); r.dup = !!k && seen.has(k); if (k) seen.add(k); return r; });
   }
   function drawHx() {
     $('y_exp').disabled = !hotels.length; $('y_exp').textContent = hotels.length ? `Export ${many(hotels.length, 'hotel')} to Excel` : 'No hotels to export';
     if (hxBusy) return;
     if (!hxList) { $('y_do').classList.add('hide'); $('ylist').textContent = ''; return; }
-    const l = hxRows(), bad = l.filter((r) => r.bad.length), add = l.filter((r) => !r.bad.length && !r.was), chg = l.filter((r) => !r.bad.length && r.was && !r.same), eq = l.filter((r) => r.same), good = new Set([...add, ...chg].map((r) => r.x.row));
+    const l = hxRows(), dup = l.filter((r) => r.dup), bad = l.filter((r) => !r.dup && r.bad.length), add = l.filter((r) => !r.dup && !r.bad.length), good = new Set(add.map((r) => r.x.row));
     [...hxOn].forEach((i) => { if (!good.has(i)) { hxOn.delete(i); $('y_ask').textContent = ''; } });
-    const row = (r) => { const i = r.x.row, h = r.h, info = r.was ? r.news : [h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...regKeys.map((k) => h[k] && REGNO[k] + ': ' + h[k]), ...Object.keys(GROUPS).flatMap((g) => h[g].map((p) => `${GROUPS[g]}: ` + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...h.banks.map((a) => 'Bank account: ' + bankLine(a))].filter(Boolean);
-      return `<div class="pk"><input type="checkbox" id="y_${i}" data-i="${i}"${hxOn.has(i) ? ' checked' : ''}${r.bad.length ? ' disabled' : ''}><label for="y_${i}"><b>${esc(h.name || '(no name)')}</b>${r.was && !r.bad.length ? ' · already saved, tick it to make these changes' : ''}<br><small>${[...info, 'Excel row ' + i].map(esc).join('<br>')}</small>${r.bad.length ? `<br><small class="bad">Put right in Excel: ${esc([...new Set(r.bad)].join('; '))}.</small>` : ''}</label></div>`; };
-    $('ylist').innerHTML = `<p class="rcap"><b>${many(add.length, 'new hotel')}</b>${chg.length ? ` · ${chg.length} with changes` : ''}${bad.length ? ` · ${bad.length} to put right` : ''}${eq.length ? ` · ${eq.length} already the same` : ''}</p>${[...bad, ...add, ...chg].map(row).join('')}`;
-    $('y_do').classList.remove('hide'); $('y_go').disabled = !hxOn.size; $('y_go').textContent = hxOn.size ? `Save ${many(hxOn.size, 'hotel')}` : 'Save';
+    const row = (r) => { const i = r.x.row, h = r.h, info = [h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...regKeys.map((k) => h[k] && REGNO[k] + ': ' + h[k]), ...Object.keys(GROUPS).flatMap((g) => h[g].map((p) => `${GROUPS[g]}: ` + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...h.banks.map((a) => 'Bank account: ' + bankLine(a))].filter(Boolean);
+      return `<div class="pk"><input type="checkbox" id="y_${i}" data-i="${i}"${hxOn.has(i) ? ' checked' : ''}${r.bad.length ? ' disabled' : ''}><label for="y_${i}"><b>${esc(h.name || '(no name)')}</b><br><small>${[...info, 'Excel row ' + i].map(esc).join('<br>')}</small>${r.bad.length ? `<br><small class="bad">Put right in Excel: ${esc([...new Set(r.bad)].join('; '))}.</small>` : ''}</label></div>`; };
+    $('ylist').innerHTML = `<p class="rcap"><b>${many(add.length, 'new hotel')}</b>${bad.length ? ` · ${bad.length} to put right` : ''}</p>${dup.length ? `<p class="rcap">${many(dup.length, 'duplicate')} ignored: ${dup.slice(0, 20).map((r) => esc(r.h.name)).join(', ')}${dup.length > 20 ? ` and ${dup.length - 20} more` : ''}</p>` : ''}${[...bad, ...add].map(row).join('')}`;
+    $('y_do').classList.remove('hide'); $('y_go').disabled = !hxOn.size; $('y_go').textContent = hxOn.size ? `Add ${many(hxOn.size, 'hotel')}` : 'No hotels to add';
   }
   $('y_back').onclick = () => { if (!hxBusy) { show('hw'); drawHotels(); } };
   $('y_x').onclick = () => { if (hxBusy) return; hxList = null; hxOn.clear(); $('y_ask').textContent = ''; say('ymsg', ''); drawHx(); };
@@ -883,27 +872,24 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
       const { list, extra } = await RF.readHotels(await buf); if (run !== hxRun || view !== 'yw') return;
       if (!list.length) throw new Error('There are no rows to import in that file.');
       if (list.length > 500) throw new Error(`That file has ${list.length} hotels. Import at most 500 at a time.`);
-      hxList = list; hxRows().forEach((r) => { if (!r.bad.length && !r.was) hxOn.add(r.x.row); });
+      hxList = list; hxRows().forEach((r) => { if (!r.bad.length && !r.dup) hxOn.add(r.x.row); });
       say('ymsg', f.name + (extra.length ? ' · Columns not used: ' + extra.slice(0, 10).join(', ') : '')); drawHx();
     } catch (x) { if (run === hxRun) say('ymsg', why(x), true); }
   };
   $('ylist').onchange = (e) => { const i = Number(e.target.dataset.i); if (!i || hxBusy) return; if (e.target.checked) hxOn.add(i); else hxOn.delete(i); $('y_ask').textContent = ''; drawHx(); $('y_' + i).focus(); };
   $('y_go').onclick = () => {
-    const pick = () => hxRows().filter((r) => hxOn.has(r.x.row) && !r.bad.length && !r.same), l = pick(); if (!l.length || hxBusy) return;
-    const n = l.filter((r) => !r.was).length, c = l.length - n;
-    $('y_ask').innerHTML = `<div class="note"><b>${[n && `Add ${many(n, 'hotel')}`, c && `${n ? 'change' : 'Change'} ${many(c, 'saved hotel')}`].filter(Boolean).join(' and ')}?</b><div class="row"><button type="button" class="p" id="y_yes">Yes, save</button><button type="button" id="y_no">Go back</button></div></div>`;
+    const pick = () => hxRows().filter((r) => hxOn.has(r.x.row) && !r.bad.length && !r.dup), n = pick().length; if (!n || hxBusy) return;
+    $('y_ask').innerHTML = `<div class="note"><b>Add ${many(n, 'hotel')}?</b><div class="row"><button type="button" class="p" id="y_yes">Yes, add ${n === 1 ? 'it' : 'them'}</button><button type="button" id="y_no">Go back</button></div></div>`;
     $('y_no').onclick = () => { $('y_ask').textContent = ''; };
     $('y_yes').onclick = async () => {
       const now = pick(); if (!now.length || hxBusy || !canHotel()) return;
-      /* Someone else may have changed a hotel since the question was shown. */
-      if (JSON.stringify(now.map((r) => [r.x.row, r.news])) !== JSON.stringify(l.map((r) => [r.x.row, r.news]))) { $('y_ask').textContent = ''; say('ymsg', 'A hotel was changed by someone else just now. Check the list and save again.', true); drawHx(); return; }
       hxBusy = true; $('y_ask').textContent = ''; $('y_go').disabled = true; say('ymsg', 'Saving...'); let bad = null; const up = {};
-      now.forEach((r) => { up['hotels/' + (r.was ? r.was.id : F.push(at('hotels')).key)] = record(r.h); });
+      now.forEach((r) => { up['hotels/' + F.push(at('hotels')).key] = record(r.h); });
       /* The first saved hotel must not hide the ones that so far exist only in bookings. */
       if (!hotels.length) usedNames().filter((u) => !now.some((r) => same(r.h.name) === same(u))).forEach((name) => { up['hotels/' + F.push(at('hotels')).key] = record({ name }); });
       try { await send(() => F.update(F.ref(db, home), up)); } catch (x) { bad = x; }
       hxBusy = false; if (view !== 'yw') { closeHx(); return; }
-      if (bad) say('ymsg', 'Nothing was saved. ' + hotelWhy(bad), true); else { hxList = null; hxOn.clear(); say('ymsg', [n && many(n, 'hotel') + ' added', c && many(c, 'hotel') + ' changed'].filter(Boolean).join(', ') + '.'); }
+      if (bad) say('ymsg', 'Nothing was saved. ' + hotelWhy(bad), true); else { hxList = null; hxOn.clear(); say('ymsg', many(now.length, 'hotel') + ' added.'); }
       drawHx();
     };
   };

@@ -126,7 +126,7 @@ window.RF = (function () {
     return out(X, { Hotels: hotelSheet(X, rows, 0) });
   }
   async function blankHotels() {
-    const X = await BF.load(), T = ['Fill in the page "Hotels". One row makes one hotel.', 'Only Hotel Name is always needed.', 'More than one bank account, sales person or accounts person: put each on its own row below, and leave Hotel Name empty there.', 'Phone, account number and code cells are set as text, so a 0 at the start stays.', 'A hotel that is already in the app is changed only if you tick it. Empty cells never remove anything.'];
+    const X = await BF.load(), T = ['Fill in the page "Hotels". One row makes one hotel.', 'Only Hotel Name is always needed.', 'More than one bank account, sales person or accounts person: put each on its own row below, and leave Hotel Name empty there.', 'Phone, account number and code cells are set as text, so a 0 at the start stays.', 'Hotels that are already in the app are ignored, so nothing is added twice.'];
     return out(X, { Hotels: hotelSheet(X, [], 300), 'How to fill': sheet(X, [T[0]], T.slice(1).map((t) => [t]), [110], []) });
   }
   return { readHotels, writeHotels, blankHotels, read, write, blank, agesOf, ageWords, title: (k) => COLS.find((c) => c[0] === k)[1] };
