@@ -150,11 +150,12 @@
   /* Every voucher as it is in the database. bookings and payments leave out the ones a host has deleted: those are only marked, in gone, until the owner deletes them for good. */
   let allB = null, allP = null, gone = {};
   const sift = () => { bookings = allB && allB.filter((b) => !gone[b.id]); payments = allP && allP.filter((p) => !gone[p.id]); };
-  let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', payFrom = null;
+  let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', opTab = 'log', payFrom = null; /* tab: res, ops or pay */
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
   const keyOf = (mail) => mail.trim().toLowerCase().replaceAll('.', ','), mailOf = (key) => String(key || '').replaceAll(',', '.');
   const nameOf = (key) => (people[key] && people[key].name) || mailOf(key) || 'someone';
+  const seesOps = () => ['owner', 'host', 'full', 'viewer'].includes(role); /* not the reservation and accounts people */
   const canEdit = () => ['owner', 'host', 'full', 'editor'].includes(role), canPay = () => ['owner', 'host', 'full', 'accounts'].includes(role), seesPay = () => canPay() || role === 'viewer', canHotel = () => canEdit() || canPay(), canRun = () => ['owner', 'host'].includes(role);
   const say = (id, t, bad) => { $(id).textContent = t; $(id).classList.toggle('err', !!bad); };
   const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString([], { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -178,11 +179,11 @@
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
     /* The heading says which part is open. Accounts people always see theirs, and the sign-in page shows the name of the app. */
     const pays = role === 'accounts' || (view === 'gw' ? true : view === 'fw' ? false : view === 'vw' && cur ? !!cur.payTo : view === 'rw' ? rep === 'pay' && seesPay() : tab === 'pay');
-    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : 'Hotel Reservation System';
+    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : view === 'lw' && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : APP;
-    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : canEdit()));
-    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit())); Object.values(PICKS).forEach((P) => $(P.btn).classList.toggle('hide', staffOn !== true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
+    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : tab === 'res' && canEdit()));
+    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'pay' && canPay())); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit())); Object.values(PICKS).forEach((P) => $(P.btn).classList.toggle('hide', staffOn !== true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_ops').setAttribute('aria-pressed', tab === 'ops'); $('t_ops').classList.toggle('hide', !seesOps()); $('ops').classList.toggle('hide', tab !== 'ops'); $('lsec').classList.toggle('hide', tab === 'ops'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (view === 'ow' && role !== 'owner') show('lw');
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
@@ -239,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'log'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -254,7 +255,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
       const r = s.val();
       if (r) {
         if (!role && r.role === 'accounts') tab = 'pay';
-        role = r.role; watchPay(); watchSup();
+        role = r.role; if (tab === 'ops' && !seesOps()) { tab = role === 'accounts' ? 'pay' : 'res'; render(); } watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
         if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
@@ -399,6 +400,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   $('lf_x').onclick = () => { clearLf(); render(); };
   function render() {
     if (!bookings) return;
+    if (tab === 'ops') { drawOps(); return; }
     if (tab === 'pay') { renderPay(); return; }
     const q = $('q').value.toLowerCase().trim();
     const f = sifted(bookings), rows = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
@@ -1514,7 +1516,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     payStop = () => { clearTimeout(again); off(); ends.forEach((f) => f()); }; watch();
     side('payCancels', (v) => { payOff = v; }); side('paySent', (v) => { paySent = v; }); side('payFile', (v) => { payFile = v; if (view === 'gw') drawOurs(); }); side('ourBanks', (v) => { ourBanks = v; if (view === 'gw') drawOurs(); }); side('payCounters', (v) => { counts = v; if (view === 'gw') drawOurs(); }); side('expenseCodes', (v) => { expCodes = v; drawCodes(); });
   }
-  $('t_res').onclick = $('t_pay').onclick = (e) => { tab = e.target.id === 't_pay' ? 'pay' : 'res'; $('q').value = ''; clearLf(); bar(); render(); };
+  /* ---------- operation vouchers: two sections, nothing to fill in yet ---------- */
+  const OPS = { log: 'Log sheet', exp: 'Tour expense sheet' };
+  function drawOps() {
+    $('list').textContent = ''; Object.keys(OPS).forEach((k) => $('o_' + k).setAttribute('aria-pressed', opTab === k));
+    $('opw').innerHTML = `<h3 class="ch">${OPS[opTab]}</h3><small style="color:var(--mu)">Nothing here yet.</small>`;
+  }
+  Object.keys(OPS).forEach((k) => { $('o_' + k).onclick = () => { opTab = k; drawOps(); }; });
+  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; $('q').value = ''; clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
     const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
