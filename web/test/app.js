@@ -399,7 +399,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('vpay').classList.toggle('hide', !canPay() || !!(b.payTo && !b.tourNo)); $('vpay').textContent = b.payTo ? 'Add another payment' : 'Create payment voucher'; $('vedit').classList.toggle('hide', !!b.payTo || !canEdit()); $('vdel').classList.toggle('hide', !mayDel(b));
     const noCan = b.payTo ? !!b.cancelled || !canPay() : b.type === 'Cancellation' || !canEdit();
     $('vcan').classList.toggle('hide', noCan); if (noCan) cancelBox(false);
-    say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? (nomsIn(b) ? `Nominal code: ${nomsIn(b)}. ` : '') + 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? (is1(b) ? ` Marked as a ${ONE} payment by ${nameOf(b.sent.by)}, ${when(b.sent.at)}.` : ` In the bank file ${b.sent.file}.`) : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
+    say('vby', `Added by ${nameOf(b.createdBy)}, ${when(b.created)}. ${b.cancelled ? `Cancelled by ${nameOf(b.cancelled.by)}, ${when(b.cancelled.at)}.` : b.payTo ? (nomsIn(b) ? `Nominal code: ${nomsIn(b)}. ` : '') + 'A saved payment voucher cannot be changed. If something is wrong, cancel it and make a new one.' + (b.sent ? (is1(b) ? ` Marked as a One2One Payment by ${nameOf(b.sent.by)}, ${when(b.sent.at)}.` : ` In the bank file ${b.sent.file}.`) : '') : `Last changed by ${nameOf(b.updatedBy)}, ${when(b.updated)}.`}`);
     show('vw');
   }
   /* Back returns to the report when the voucher was opened from there. */
@@ -1010,7 +1010,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   let kBank = 'hnb', kAcc = '';
   let undoOk = '';
   /* Payments made one by one at the bank. They are kept in the same place as the ones in a bank file, under this name, so a voucher can never be in both. */
-  const ONE = 'One2One Payments', is1 = (p) => !!p.sent && p.sent.file === ONE, sentAs = (p) => (is1(p) ? `marked as a ${ONE} payment` : 'in the bank file ' + p.sent.file);
+  const ONE = 'One2One Payments', is1 = (p) => !!p.sent && p.sent.file === ONE, sentAs = (p) => (is1(p) ? `marked as a One2One Payment` : 'in the bank file ' + p.sent.file);
   function closeFile() { picks.clear(); undoOk = kAcc = ''; ['klist', 'kold', 'k_ask', 'k_tot', 'k_note'].forEach((i) => { $(i).textContent = ''; }); $('k_date').value = ''; say('kmsg', ''); }
   /* The bank details on the voucher. A code that is missing there comes from the saved account with the same number. */
   function payBank(p) {
@@ -1162,13 +1162,13 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const pick = () => waiting2().filter((x) => picks.has(x.p.id)), l = pick(), date = $('k_date').value;
     if (!isDate(date)) { say('kmsg', 'Choose the payment date.', true); return; }
     if (!l.length) return; say('kmsg', '');
-    $('k_ask').innerHTML = `<div class="note"><b>Are you sure you want to mark ${l.length === 1 ? 'this voucher as a' : `these ${l.length} vouchers as`} ${ONE}${l.length === 1 ? ' payment' : ''}, for ${esc(fd(date))}?</b><div>${l.map((x) => `${esc(x.p.no)} · ${esc(x.p.payTo)} · ${x.c === null ? esc(x.p.cur + ' ' + PV.money(PV.total(x.p))) : 'LKR ' + PV.money(x.c)}`).join('<br>')}</div><div style="margin-top:8px">They will not go into an Excel file. Pay them at the bank yourself.</div><div class="row"><button type="button" class="p" id="k_yes1">Yes, mark ${l.length === 1 ? 'it' : 'them'}</button><button type="button" id="k_no">Go back</button></div></div>`;
+    $('k_ask').innerHTML = `<div class="note"><b>Are you sure you want to mark ${l.length === 1 ? 'this voucher as a' : `these ${l.length} vouchers as`} One2One Payment${l.length === 1 ? '' : 's'}, for ${esc(fd(date))}?</b><div>${l.map((x) => `${esc(x.p.no)} · ${esc(x.p.payTo)} · ${x.c === null ? esc(x.p.cur + ' ' + PV.money(PV.total(x.p))) : 'LKR ' + PV.money(x.c)}`).join('<br>')}</div><div style="margin-top:8px">They will not go into an Excel file. Pay them at the bank yourself.</div><div class="row"><button type="button" class="p" id="k_yes1">Yes, mark ${l.length === 1 ? 'it' : 'them'}</button><button type="button" id="k_no">Go back</button></div></div>`;
     $('k_no').onclick = () => { $('k_ask').textContent = ''; }; $('k_ask').scrollIntoView({ block: 'nearest' });
     $('k_yes1').onclick = async () => {
       const now = pick(); if (!now.length) return; $('k_yes1').disabled = true;
       try {
         await send(() => F.update(at('paySent'), Object.fromEntries(now.map((x) => [x.p.id, { by: me, at: F.serverTimestamp(), file: ONE, batch: F.push(at('paySent')).key, date }]))));
-        picks.clear(); $('k_ask').textContent = ''; say('kmsg', `${many(now.length, 'voucher')} marked as ${ONE}.`); if (view === 'bw') drawFile();
+        picks.clear(); $('k_ask').textContent = ''; say('kmsg', `${many(now.length, 'voucher')} marked as One2One Payment${now.length === 1 ? '' : 's'}.`); if (view === 'bw') drawFile();
       } catch (x) { $('k_ask').textContent = ''; say('kmsg', why(x), true); }
     };
   };
