@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Copy the data</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>:root{--card:#fff;--tx:#1c1c1a}body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;color:var(--tx)}h1{font-size:22px;color:#143a7b}h2{font-size:17px}.box{border:1px solid #dedcd4;border-radius:12px;padding:14px;margin:14px 0}button{font:inherit;padding:9px 16px;border-radius:9px;border:1px solid #143a7b;background:#143a7b;color:#fff}button:disabled{opacity:.45}label{display:block;margin-top:10px}input{font:inherit;padding:8px;width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #eee}.err{color:#b3261e}.ok{color:#17703a;font-weight:600}.hide{display:none}</style></head>
+<body><h1>Copy the data from Firebase</h1><p>Only the owner can use this page. It only reads the file you choose. Firebase is not changed.</p>
+<form id="in" class="box hide"><h2>Sign in as the owner</h2><label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button>Sign in</button></p><p>No account here yet? First create it in <a href="/test/">the app</a>.</p></form>
+<div id="main" class="hide"><div class="box"><h2>1. Choose the file</h2><p>The file that Firebase gives you with <b>Export JSON</b>.</p><input id="file" type="file" accept=".json,application/json"></div><div id="secs"></div></div>
+<p id="msg" role="alert"></p>
+<script src="setup.js"></script><script src="client.js"></script>
+<script>
+(function () {
+  const $ = (i) => document.getElementById(i), F = window.FB, auth = F.getAuth(), NAMES = { reservationsTest: 'Testing copy', reservations: 'Real app' };
+  const LABEL = { bookings: 'Reservation vouchers', payments: 'Payment vouchers', payCancels: 'Cancelled payments', paySent: 'Sent to bank / One2One', hotels: 'Hotels', suppliers: 'Suppliers', members: 'People', ourBanks: 'Our bank accounts', tours: 'Tour numbers', lists: 'Lists', expenseCodes: 'Expense codes', settings: 'Settings' };
+  const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'err' : ''; };
+  const size = (v) => (v && typeof v === 'object' ? Object.keys(v).filter((k) => v[k] !== null).length : v == null ? 0 : 1);
+  async function call(o) {
+    const body = await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    if (body.byteLength > 4.4e6) throw new Error('The file is too big to send in one go. Tell Claude, nothing was changed.');
+    const r = await fetch('/api/load', { method: 'POST', headers: { 'x-auth': await auth.currentUser.getIdToken(), 'content-type': 'application/octet-stream' }, body }), x = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(x.message || 'It did not work. Try again.'), { code: x.code }); return x;
+  }
+  function table(box, file, here) {
+    const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>In the file</th><th>Here on AWS</th></tr>';
+    [...new Set([...Object.keys(LABEL), ...Object.keys(file)])].forEach((k) => { const a = size(file[k]), b = here[k] || 0; if (!a && !b) return; const tr = t.insertRow(); [LABEL[k] || k, a, b].forEach((x) => { tr.insertCell().textContent = x; }); if (a !== b) tr.className = 'err'; });
+    box.replaceChildren(t);
+  }
+  $('file').onchange = async function () {
+    say(''); $('secs').textContent = ''; let o; try { o = JSON.parse(await this.files[0].text()); } catch { say('That file could not be read. Choose the file from Export JSON.', true); return; }
+    const found = Object.keys(NAMES).filter((s) => o && o[s] && o[s].members); if (!found.length) { say('This is not the right file. In Firebase, open the very top of the data and choose Export JSON.', true); return; }
+    for (const s of found) {
+      const d = document.createElement('div'); d.className = 'box'; d.dataset.s = s; d.innerHTML = '<h2></h2><div class="t"></div><p><button></button></p><p class="r"></p>'; $('secs').append(d);
+      d.querySelector('h2').textContent = '2. ' + NAMES[s]; const go = d.querySelector('button'), r = d.querySelector('.r'); go.textContent = 'Copy: ' + NAMES[s];
+      try { table(d.querySelector('.t'), o[s], (await call({ section: s })).counts); } catch (e) { say(e.message, true); return; }
+      go.onclick = async () => {
+        go.disabled = true; r.className = 'r'; r.textContent = 'Copying...';
+        try {
+          let x; try { x = await call({ section: s, data: o[s] }); } catch (e) {
+            if (e.code !== 'FULL') throw e;
+            if (!confirm(NAMES[s] + ': there is already data here. Replace ALL of it with the file? Anything added here on AWS since then is lost.')) { r.textContent = 'Nothing was changed.'; go.disabled = false; return; }
+            x = await call({ section: s, data: o[s], replace: true });
+          }
+          table(d.querySelector('.t'), o[s], x.counts); const same = Object.keys(o[s]).every((k) => size(o[s][k]) === (x.counts[k] || 0));
+          r.className = 'r ' + (same ? 'ok' : 'err'); r.textContent = same ? 'Copied. Every number is the same.' : 'Copied, but some numbers differ. Tell Claude.';
+        } catch (e) { r.className = 'r err'; r.textContent = e.message; }
+        go.disabled = false;
+      };
+    }
+  };
+  $('in').onsubmit = async (e) => { e.preventDefault(); say(''); try { await F.signInWithEmailAndPassword(auth, $('em').value, $('pw').value); } catch (x) { say('Could not sign in. Check the email and password.', true); } };
+  F.onAuthStateChanged(auth, (u) => { const ok = u && u.emailVerified; $('in').classList.toggle('hide', !!ok); $('main').classList.toggle('hide', !ok); });
+})();
+</script></body></html>

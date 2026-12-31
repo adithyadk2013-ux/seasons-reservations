@@ -223,10 +223,10 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     };
   }
   function verify(user) {
-    gate(`<h2>Confirm your email</h2>We sent a link to <b>${esc(user.email)}</b>. Open it, then come back here. If you can't see it, look in spam.
-<div class="row"><button class="p" id="a_ok">I've confirmed it</button><button class="lk" id="a_again">Send again</button><button class="lk" id="a_out">Use another email</button></div><div class="m" id="amsg" role="alert"></div>`);
+    gate(`<h2>Confirm your email</h2>We sent a ${F.byCode ? 'code' : 'link'} to <b>${esc(user.email)}</b>. ${F.byCode ? 'Press Type the code to enter it.' : 'Open it, then come back here.'} If you can't see it, look in spam.
+<div class="row"><button class="p" id="a_ok">${F.byCode ? 'Type the code' : 'I\'ve confirmed it'}</button><button class="lk" id="a_again">Send again</button><button class="lk" id="a_out">Use another email</button></div><div class="m" id="amsg" role="alert"></div>`);
     $('a_ok').onclick = async () => {
-      try { await F.reload(user); if (!user.emailVerified) { say('amsg', 'Not confirmed yet. Open the link in the email first.', true); return; } await user.getIdToken(true); } catch (x) { say('amsg', authWhy(x), true); return; }
+      try { await F.reload(user); if (!user.emailVerified) { say('amsg', F.byCode ? 'Not confirmed yet. Type the code from the email first.' : 'Not confirmed yet. Open the link in the email first.', true); return; } await user.getIdToken(true); } catch (x) { say('amsg', authWhy(x), true); return; }
       enter(user);
     };
     $('a_again').onclick = () => F.sendEmailVerification(user).then(() => say('amsg', 'Sent.'), (x) => say('amsg', authWhy(x), true));

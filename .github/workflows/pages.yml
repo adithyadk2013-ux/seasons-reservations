@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: for f in web/*.js web/test/*.js; do node --check "$f"; done
+      - run: for f in web/*.js web/test/*.js aws/*.js aws/server/*.mjs; do node --check "$f"; done
       # The version on each address stops a browser from mixing a new page with old code.
       - run: |
           for d in web web/test; do
