@@ -5,6 +5,7 @@ The same app files as on GitHub Pages, without Firebase. `template.yaml` creates
 | Part | What it does |
 | --- | --- |
 | `template.yaml` | Uploaded once in CloudFormation, region Mumbai (ap-south-1) |
+| `pages-only.yaml` | The smaller choice: only the pages on AWS, sign-in and data stay in Firebase. Uses `server/pages.mjs` and nothing else of the server |
 | `server/` | The program: serves the pages, checks every change against `database.rules.json`, saves it in DynamoDB |
 | `client.js` | Takes the place of `vendor/firebase.min.js`, with the same functions |
 | `copy.html` | The owner's page to bring in the data from Firebase (Export JSON) |

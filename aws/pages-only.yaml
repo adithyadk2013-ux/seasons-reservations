@@ -1,0 +1,196 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Reservation and Payment system, only the pages; sign-in and data stay in Firebase. Upload this file in CloudFormation, region Mumbai (ap-south-1). See aws/README.md.
+
+Parameters:
+  WarningEmail:
+    Type: String
+    Description: Your email address. AWS sends a warning there when it costs more than expected.
+    AllowedPattern: '^[^@\s"\\]+@[^@\s"\\]+\.[^@\s"\\]+$'
+    ConstraintDescription: Type one email address.
+  WebAddress:
+    Type: String
+    Default: ''
+    Description: Leave EMPTY the first time. Later, type the web address of the app, for example ops.example.lk
+    AllowedPattern: '^$|^[a-z0-9-]+(\.[a-z0-9-]+)+$'
+    ConstraintDescription: Only the address in small letters, without https:// and without a slash.
+  MonthlyWarning:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    Description: Send an email when a month costs more than this many US dollars.
+  Repository:
+    Type: String
+    Default: adithyadk2013-ux/seasons-reservations
+    AllowedPattern: '^[\w.-]+/[\w.-]+$'
+    Description: Where the app comes from on GitHub. Leave as it is.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Fill this in }
+        Parameters: [WarningEmail]
+      - Label: { default: Leave these as they are the first time }
+        Parameters: [WebAddress, MonthlyWarning, Repository]
+
+Conditions:
+  HasAddress: !Not [!Equals [!Ref WebAddress, '']]
+
+Resources:
+  # ---------- the program ----------
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: 'sts:AssumeRole' }] }
+      Policies:
+        - PolicyName: logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Resource: !GetAtt ServerLog.Arn }
+  ServerLog:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 30 }
+  Server:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Serves the pages
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: pages.handler
+      MemorySize: 512
+      Timeout: 15
+      Role: !GetAtt ServerRole.Arn
+      LoggingConfig: { LogGroup: !Ref ServerLog }
+      Code:
+        ZipFile: "exports.handler = async () => ({ statusCode: 503, body: 'The app is being installed. Try again in a minute.' });"
+
+  # ---------- the address ----------
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties: { Name: !Ref 'AWS::StackName', ProtocolType: HTTP }
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings: { ThrottlingBurstLimit: 200, ThrottlingRateLimit: 100 }
+  ToServer:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties: { ApiId: !Ref Api, IntegrationType: AWS_PROXY, IntegrationUri: !GetAtt Server.Arn, PayloadFormatVersion: '2.0' }
+  PageRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: $default, AuthorizationType: NONE, Target: !Sub 'integrations/${ToServer}' }
+  ApiMayCall:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Server, Action: 'lambda:InvokeFunction', Principal: apigateway.amazonaws.com, SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*' }
+
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasAddress
+    Properties: { DomainName: !Ref WebAddress, ValidationMethod: DNS }
+  Domain:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: HasAddress
+    Properties:
+      DomainName: !Ref WebAddress
+      DomainNameConfigurations: [{ CertificateArn: !Ref Certificate, EndpointType: REGIONAL, SecurityPolicy: TLS_1_2 }]
+  DomainMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: HasAddress
+    DependsOn: Domain
+    Properties: { ApiId: !Ref Api, DomainName: !Ref WebAddress, Stage: !Ref Stage }
+
+  # ---------- brings new versions of the app from GitHub ----------
+  UpdaterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: 'sts:AssumeRole' }] }
+      Policies:
+        - PolicyName: update
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: ['lambda:UpdateFunctionCode', 'lambda:GetFunctionConfiguration', 'lambda:ListTags', 'lambda:TagResource'], Resource: !GetAtt Server.Arn }
+              - { Effect: Allow, Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Resource: !GetAtt UpdaterLog.Arn }
+  UpdaterLog:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 30 }
+  Updater:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Looks for a new version on GitHub and installs it
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 512
+      Timeout: 120
+      Role: !GetAtt UpdaterRole.Arn
+      LoggingConfig: { LogGroup: !Ref UpdaterLog }
+      Environment:
+        Variables: { REPO: !Ref Repository, SERVER: !GetAtt Server.Arn }
+      Code:
+        ZipFile: |
+          import boto3, importlib.util, io, json, os, re, tarfile, tempfile, urllib.request
+          E = os.environ
+          fn = boto3.client('lambda')
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'git/2.0'}), timeout=30) as r: return r.read()
+          def newest():
+              t = get(f"https://github.com/{E['REPO']}.git/info/refs?service=git-upload-pack").decode()
+              return re.search(r'([0-9a-f]{40}) refs/heads/main\b', t).group(1)
+          def install(force):
+              v = newest()
+              if not force and v == fn.list_tags(Resource=E['SERVER'])['Tags'].get('installed'): return 'nothing new'
+              with tempfile.TemporaryDirectory() as d:
+                  with tarfile.open(fileobj=io.BytesIO(get(f"https://codeload.github.com/{E['REPO']}/tar.gz/{v}"))) as t: t.extractall(d, filter='data')
+                  root = os.path.join(d, os.listdir(d)[0])
+                  spec = importlib.util.spec_from_file_location('build', root + '/aws/build.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+                  z = m.build(root, v, True)
+              fn.get_waiter('function_updated').wait(FunctionName=E['SERVER'], WaiterConfig={'Delay': 2, 'MaxAttempts': 30})
+              fn.update_function_code(FunctionName=E['SERVER'], ZipFile=z)
+              fn.get_waiter('function_updated').wait(FunctionName=E['SERVER'], WaiterConfig={'Delay': 2, 'MaxAttempts': 20})
+              fn.tag_resource(Resource=E['SERVER'], Tags={'installed': v})
+              return 'installed ' + v
+          def handler(e, c):
+              if 'ResponseURL' not in e: r = install(False); print(r); return r
+              ok, why = 'SUCCESS', 'done'
+              try:
+                  if e['RequestType'] != 'Delete': why = install(True)
+              except Exception as x: ok, why = 'FAILED', 'The app could not be installed: ' + repr(x)[:300]
+              print(ok, why)
+              b = json.dumps({'Status': ok, 'Reason': why, 'PhysicalResourceId': 'app', 'StackId': e['StackId'], 'RequestId': e['RequestId'], 'LogicalResourceId': e['LogicalResourceId']}).encode()
+              urllib.request.urlopen(urllib.request.Request(e['ResponseURL'], data=b, method='PUT', headers={'Content-Type': ''}), timeout=30)
+  Install:
+    Type: Custom::Install
+    Properties:
+      ServiceToken: !GetAtt Updater.Arn
+      ServiceTimeout: 300
+      # Any change of these installs again.
+      For: !Sub '${Repository} ${WebAddress}'
+  Every5Minutes:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(5 minutes)
+      Targets: [{ Id: updater, Arn: !GetAtt Updater.Arn }]
+  TimerMayCall:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Updater, Action: 'lambda:InvokeFunction', Principal: events.amazonaws.com, SourceArn: !GetAtt Every5Minutes.Arn }
+
+  # ---------- an email when it costs more than expected ----------
+  CostWarning:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget: { BudgetName: !Sub '${AWS::StackName}-monthly', BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: { Amount: !Ref MonthlyWarning, Unit: USD } }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref WarningEmail }]
+
+Outputs:
+  A1OpenTheApp:
+    Description: The app on AWS. This address always works.
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/test/'
+  A2PointTheAddressTo:
+    Condition: HasAddress
+    Description: For the last DNS line (CNAME), what the web address points to
+    Value: !GetAtt Domain.RegionalDomainName
