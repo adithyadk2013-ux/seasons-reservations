@@ -54,8 +54,8 @@ window.BF = (function () {
     ws['!cols'] = cols.map((wch) => ({ wch }));
     return X.write({ SheetNames: [sheet], Sheets: { [sheet]: ws } }, { bookType: 'biff8', type: 'array' });
   }
-  /* The vouchers of one account for the accounts books, laid out like the "Payments Sampath Expo" file. */
-  const EXPO = ['Date', 'Voucher  No', 'Reference No', 'Payee', 'Tour No', 'Description', 'Amount', 'BANK NAME', 'Amount 1', 'TYPE', 'Account Code', 'Nominal Code', 'Text26', 'Bank', 'Bank account No'];
+  /* The vouchers of one account for the accounts books, laid out like the "Payments Sampath Expo" file, but with Amount 1 (the bank charges) next to Amount. */
+  const EXPO = ['Date', 'Voucher  No', 'Reference No', 'Payee', 'Tour No', 'Description', 'Amount', 'Amount 1', 'BANK NAME', 'TYPE', 'Account Code', 'Nominal Code', 'Text26', 'Bank', 'Bank account No'];
   const tidy = (s) => String(s || '').trim().replace(/\s+/g, ' ');
   /* A nominal code is a number in that file, and 0 when there is none. One with letters or a leading 0 stays as text. */
   const nomNo = (n) => (!n ? 0 : /^(0|[1-9]\d{0,14})$/.test(n) ? Number(n) : n);
@@ -67,9 +67,9 @@ window.BF = (function () {
     let left = c; const all = PV.total(p), day = Date.parse(p.date + 'T00:00:00Z') / 864e5 + 25569;
     return [...m].map(([n, l], i) => {
       const a = i === m.size - 1 ? left : Math.round((c * PV.total({ lines: l })) / all), d = l.map((x) => tidy(x.d)).filter(Boolean).join(', '); left -= a;
-      return [Number.isFinite(day) ? day : '', p.no || '', tidy(p.refNo), tidy(p.payTo), tidy(p.tourNo), d, a / 100, bank, i || !PV.charge(p) ? '' : PV.charge(p) / 100, 'CHK', code, nomNo(n), [tidy(p.tourNo), d].filter(Boolean).join(' '), tidy(b.bank), num(b.accNo)];
+      return [Number.isFinite(day) ? day : '', p.no || '', tidy(p.refNo), tidy(p.payTo), tidy(p.tourNo), d, a / 100, i || !PV.charge(p) ? '' : PV.charge(p) / 100, bank, 'CHK', code, nomNo(n), [tidy(p.tourNo), d].filter(Boolean).join(' '), tidy(b.bank), num(b.accNo)];
     });
   }
-  const expo = (bank, rows) => xls(`Payments ${bank.replace(/[^\w &-]+/g, ' ').trim().slice(0, 16)} Expo`, [EXPO, ...rows], (v, j) => (j === 0 && typeof v === 'number' ? 'm/d/yy' : (j === 6 || j === 8) && typeof v === 'number' ? '#,##0.00' : j === 10 || j === 14 ? '@' : 'General'), [11, 12, 13, 31, 13, 39, 12, 12, 10, 6, 13, 13, 45, 14, 17]);
+  const expo = (bank, rows) => xls(`Payments ${bank.replace(/[^\w &-]+/g, ' ').trim().slice(0, 16)} Expo`, [EXPO, ...rows], (v, j) => (j === 0 && typeof v === 'number' ? 'm/d/yy' : (j === 6 || j === 7) && typeof v === 'number' ? '#,##0.00' : j === 10 || j === 14 ? '@' : 'General'), [11, 12, 13, 31, 13, 39, 12, 10, 12, 6, 13, 13, 45, 14, 17]);
   return { load, problems, kind, BANKS, which, file, expoOf, expo };
 })();
