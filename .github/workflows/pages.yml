@@ -20,8 +20,8 @@ jobs:
       - run: |
           for d in web web/test; do
             cp database.rules.json $d/
-            sed -i -E "s/(src=\"[a-z\/.]+\.js)\"/\1?v=${GITHUB_SHA::10}\"/" $d/index.html
-            test "$(grep -c "?v=${GITHUB_SHA::10}" $d/index.html)" = "$(grep -c "<script src=" $d/index.html)"
+            sed -i -E "s/(src=\"[a-z\/.]+\.js)\"/\1?v=${GITHUB_SHA::10}\"/g" $d/index.html
+            test "$(grep -o "?v=${GITHUB_SHA::10}" $d/index.html | wc -l)" = "$(grep -o "<script src=" $d/index.html | wc -l)"
           done
       - uses: actions/upload-pages-artifact@v5
         with: { path: web }
