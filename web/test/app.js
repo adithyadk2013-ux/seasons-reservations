@@ -240,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'log'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; closeNom(); $('nlist').textContent = ''; pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'log'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -291,7 +291,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { allB = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); sift(); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -882,7 +882,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* ---------- hotels and suppliers from and to Excel: hxK which of the two, hxList what the file holds, hxOn the rows that are ticked ---------- */
   const HX = {
     hotels: { one: 'hotel', Many: 'Hotels', all: () => hotels, may: () => canHotel(), why: (x) => hotelWhy(x), back: () => { show('hw'); drawHotels(); }, out: 'All saved hotels with their contact details, bank accounts and people, in the same columns as the blank file.', rows: () => hotels.map((h) => ({ ...h, banks: accountsOf(h), ...perGroup((g) => persons(h, g)) })) },
-    suppliers: { one: 'supplier', Many: 'Suppliers', all: () => suppliers, may: () => canPay(), why: (x) => why(x), back: () => { show('uw'); drawSup(); }, out: 'All saved suppliers with their category and bank accounts, in the same columns as the blank file.', rows: () => suppliers.map((h) => ({ ...h, cat: CATS.includes(h.cat) ? h.cat : '', banks: accountsOf(h) })) },
+    suppliers: { one: 'supplier', Many: 'Suppliers', all: () => suppliers, may: () => canPay(), why: (x) => why(x), back: () => { show('uw'); drawSup(); }, out: 'All saved suppliers with their category and bank accounts, in the same columns as the blank file.', rows: () => suppliers.map((h) => ({ ...h, cat: catOf(h) === NOCAT ? '' : h.cat, banks: accountsOf(h) })) },
   };
   let hxK = 'hotels';
   function openHx(k) {
@@ -895,11 +895,11 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   /* A row of the file as a hotel: { h, bad: what must be put right, dup: ignored, because that hotel is already saved or stands higher up in the file }. */
   function hxRow(x) { return hxK === 'hotels' ? hxHotel(x) : hxSup(x); }
   /* A category may be written a little differently: Guide, chauffeurs. An empty one is allowed and can be chosen later. */
-  const catIs = (t) => { const f = (v) => same(v).replace(/ies$/, 'y').replace(/s$/, ''); return CATS.find((c) => f(c) === f(t)) || ''; };
+  const catIs = (t) => { const f = (v) => same(v).replace(/ies$/, 'y').replace(/s$/, ''); return cats().find((c) => f(c) === f(t)) || ''; };
   function hxSup(x) {
     const bad = [...x.bad], one = (v, n = 200) => cut(String(v || '').replace(/\s+/g, ' '), n), h = { name: one(x.name), short: one(x.short, 60), cat: catIs(x.cat) };
     if (!x.name) bad.push('Supplier Name is missing'); if (String(x.name).length > 200) bad.push('Supplier Name is too long'); if (String(x.short || '').length > 60) bad.push('Short Name is too long');
-    if (x.cat && same(x.cat) !== same(NOCAT) && !h.cat) bad.push(`Category "${one(x.cat, 40)}" is not one of ${CATS.join(', ')}`);
+    if (x.cat && same(x.cat) !== same(NOCAT) && !h.cat) bad.push(`Category "${one(x.cat, 40)}" is not one of ${cats().join(', ')}`);
     h.banks = x.banks.map((r) => Object.fromEntries(bankKeys.map((k) => [k, one(r[k])]))); if (h.banks.length > MOST) bad.push(`more than ${MOST} bank accounts`);
     return { x, h, bad };
   }
@@ -934,7 +934,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('y_back').onclick = () => { if (!hxBusy) HX[hxK].back(); };
   $('y_x').onclick = () => { if (hxBusy) return; hxList = null; hxOn.clear(); $('y_ask').textContent = ''; say('ymsg', ''); drawHx(); };
-  $('y_blank').onclick = async () => { const f = HX[hxK].Many + '-blank.xlsx'; try { dl(f, await RF.blankList(hxK, hxK === 'suppliers' ? ['Category is one of: ' + CATS.join(', ') + '. Left empty, it can be chosen later in the app.'] : []), XLSXT); say('ymsg', f + ' is downloaded. Fill it in, save it, then choose it here.'); } catch (x) { say('ymsg', why(x), true); } };
+  $('y_blank').onclick = async () => { const f = HX[hxK].Many + '-blank.xlsx'; try { dl(f, await RF.blankList(hxK, hxK === 'suppliers' ? ['Category is one of: ' + cats().join(', ') + '. Left empty, it can be chosen later in the app.'] : []), XLSXT); say('ymsg', f + ' is downloaded. Fill it in, save it, then choose it here.'); } catch (x) { say('ymsg', why(x), true); } };
   $('y_pick').onclick = () => { if (!hxBusy) $('y_file').click(); };
   $('y_file').onchange = async function () {
     const f = this.files[0], buf = f && f.arrayBuffer(); this.value = ''; if (!f || hxBusy) return;
@@ -981,15 +981,41 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   let uEdit = null, uNew = false, uSure = ''; /* like the hotels: the form is only there while a supplier is being added (uNew) or edited (uEdit) */
   /* The kinds of suppliers. uCat is the open one: '' shows all, NOCAT those saved before there were kinds. */
-  const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Other'], NOCAT = 'No category yet', catOf = (h) => (CATS.includes(h.cat) ? h.cat : NOCAT);
+  const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Other'], NOCAT = 'No category yet';
+  /* newCats: the ones hosts added, shown before Other. */
+  let newCats = [], ncSure = '';
+  const cats = () => [...CATS.slice(0, -1), ...newCats.map((c) => c.name).filter((n) => !CATS.includes(n)), 'Other'], catOf = (h) => (cats().includes(h.cat) ? h.cat : NOCAT);
   let uCat = '';
-  $('u_cat').innerHTML = '<option value="">Choose...</option>' + CATS.map((c) => `<option>${c}</option>`).join('');
-  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...(CATS.includes(o.cat) ? { cat: o.cat } : {}), ...bankFields(o.banks || accountsOf(o)) });
+  /* Keeps what is chosen, unless that category was deleted meanwhile. */
+  function drawCats(now = $('u_cat').value) {
+    const t = '<option value="">Choose...</option>' + cats().map((c) => `<option>${esc(c)}</option>`).join(''); if ($('u_cat').dataset.was !== t) $('u_cat').innerHTML = $('u_cat').dataset.was = t;
+    $('u_cat').value = cats().includes(now) ? now : '';
+    const may = canRun() && staffOn === true; $('u_cnew').classList.toggle('hide', !may); if (!may) catForm(false);
+    $('u_cl').innerHTML = newCats.map((c) => { const n = suppliers.filter((h) => h.cat === c.name).length; return `<div class="xr"><span>${esc(c.name)}</span>${n ? `<small style="color:var(--mu)">${many(n, 'supplier')}</small>` : `<button type="button" data-d="${esc(c.id)}">${ncSure === c.id ? 'Sure?' : 'Delete'}</button>`}</div>`; }).join('') + (newCats.length ? '<div class="m">A category with suppliers in it cannot be deleted.</div>' : '');
+  }
+  function catForm(on) { $('u_cf').classList.toggle('hide', !on); $('u_cnew').setAttribute('aria-expanded', on); $('u_cn').value = ncSure = ''; say('u_cm', ''); }
+  $('u_cnew').onclick = () => { const on = $('u_cf').classList.contains('hide'); catForm(on); drawCats(); if (on) $('u_cn').focus(); };
+  $('u_cx').onclick = () => catForm(false);
+  $('u_cf').onsubmit = async (e) => {
+    e.preventDefault(); if ($('u_cgo').disabled || !canRun()) return;
+    const name = cut($('u_cn').value.replace(/\s+/g, ' '), 60), had = catIs(name) || [INNS, NOCAT, 'All'].find((c) => same(c).replace(/s$/, '') === same(name).replace(/s$/, ''));
+    if (!name) { say('u_cm', 'Type the category name.', true); return; }
+    if (had) { say('u_cm', had === 'All' || had === NOCAT ? `"${had}" is already used by the app. Choose another name.` : `There is already a category ${had}.`, true); return; }
+    $('u_cgo').disabled = true;
+    try { await send(() => F.set(at('lists/supplierCategories/' + F.push(at('lists/supplierCategories')).key), { name })); $('u_cn').value = ''; say('u_cm', name + ' added. It is now in the payment vouchers too.'); } catch (x) { say('u_cm', why(x), true); } finally { $('u_cgo').disabled = false; }
+  };
+  $('u_cl').onclick = (e) => {
+    const { d } = e.target.dataset, c = newCats.find((x) => x.id === d); if (!c || !canRun()) return;
+    if (ncSure !== d) { ncSure = d; drawCats(); setTimeout(() => { if (ncSure === d) { ncSure = ''; drawCats(); } }, 4000); return; }
+    ncSure = ''; if (suppliers.some((h) => h.cat === c.name)) { drawCats(); return; }
+    send(() => F.remove(at('lists/supplierCategories/' + d))).then(() => say('u_cm', c.name + ' deleted.'), (x) => say('u_cm', why(x), true));
+  };
+  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...(cut(o.cat, 60) ? { cat: cut(o.cat, 60) } : {}), ...bankFields(o.banks || accountsOf(o)) });
   /* nom: a nominal code given to a supplier when that was still possible. It is no longer shown, only kept. */
   const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', cat: $('u_cat').value, banks: readBanks('u') });
   const formSup = () => { $('uf').classList.toggle('hide', supOn !== true || !(uNew || uEdit)); $('u_top').classList.toggle('hide', supOn !== true); $('u_new').classList.toggle('hide', uNew || !!uEdit); };
   function editSup(h, add = false) {
-    uEdit = h; uNew = add; formSup(); $('u_cat').value = CATS.find((c) => c === (h ? h.cat : uCat)) || ''; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
+    uEdit = h; uNew = add; formSup(); drawCats(h ? h.cat : uCat); $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier';
   }
   /* ---------- nominal codes: each with its description, chosen for the expenses of a payment ---------- */
@@ -1028,23 +1054,24 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
       await send(() => F.update(F.ref(db, home), up)); tell(nomTextOf(o) + (was ? ' saved.' : ' added.'));
     } catch (x) { if (view === 'nw' && nList === list && !nEdit && !$('n_code').value && !$('n_name').value) { editNom(was); $('n_code').value = o.code; $('n_name').value = o.name; } tell(nomTextOf(o) + ' was not saved. ' + why(x), true); }
   };
-  function closeSup() { uCat = ''; $('u_cats').textContent = ''; editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
+  function closeSup() { uCat = ''; catForm(false); $('u_cats').textContent = ''; editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
   function drawSup() {
     formSup(); $('u_q').classList.toggle('hide', supOn !== true); $('u_cats').classList.toggle('hide', supOn !== true);
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const left = suppliers.filter((h) => catOf(h) === NOCAT).length; if (uCat === NOCAT && !left) uCat = '';
-    const tabs = [['', 'All', suppliers.length], ...CATS.map((c) => [c, c, suppliers.filter((h) => h.cat === c).length]), ...(left ? [[NOCAT, NOCAT, left]] : [])].map(([c, t, n]) => `<button type="button" data-c="${c}" aria-pressed="${uCat === c}">${t} (${n})</button>`).join('');
+    drawCats();
+    const left = suppliers.filter((h) => catOf(h) === NOCAT).length; if (uCat && !(uCat === NOCAT ? left : cats().includes(uCat))) uCat = '';
+    const tabs = [['', 'All', suppliers.length], ...cats().map((c) => [c, c, suppliers.filter((h) => h.cat === c).length]), ...(left ? [[NOCAT, NOCAT, left]] : [])].map(([c, t, n]) => `<button type="button" data-c="${esc(c)}" aria-pressed="${uCat === c}">${esc(t)} (${n})</button>`).join('');
     if ($('u_cats').dataset.was !== tabs || !$('u_cats').firstChild) { const on = $('u_cats').contains(document.activeElement); $('u_cats').innerHTML = $('u_cats').dataset.was = tabs; if (on) $('u_cats').querySelector('[aria-pressed=true]').focus(); }
     const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !uCat || catOf(h) === uCat).filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${uCat ? '' : `<span class="${catOf(h) === NOCAT ? 'bad' : 'uc'}">${catOf(h)}</span><br>`}${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? (uCat ? `No matches in ${uCat}. Press All to search everywhere.` : 'No matches.') : uCat ? `No suppliers in ${uCat} yet.` : 'No suppliers saved yet.'}</small>`;
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${uCat ? '' : `<span class="${catOf(h) === NOCAT ? 'bad' : 'uc'}">${esc(catOf(h))}</span><br>`}${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? (uCat ? `No matches in ${esc(uCat)}. Press All to search everywhere.` : 'No matches.') : uCat ? `No suppliers in ${esc(uCat)} yet.` : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
   $('u_xl').onclick = () => openHx('suppliers');
   $('u_new').onclick = () => { editSup(null, true); say('umsg', ''); $($('u_cat').value ? 'u_name' : 'u_cat').focus(); };
-  $('u_cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; uCat = b.dataset.c; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = CATS.includes(uCat) ? uCat : ''; drawSup(); };
+  $('u_cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; uCat = b.dataset.c; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = cats().includes(uCat) ? uCat : ''; drawSup(); };
   $('ulist').onclick = (e) => {
     const b = e.target.closest('[data-e],[data-d]'); if (!b) return;
     if (b.dataset.e) { editSup(suppliers.find((h) => h.id === b.dataset.e)); say('umsg', ''); scrollTo(0, 0); $('u_name').focus(); return; }
@@ -1636,22 +1663,20 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
     d.lastChild.onclick = () => { if (xLine === d) codeBox(null); d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
   }
-  /* Pay to: any name can be typed. Names used or saved before are suggested, and one of them always keeps its saved spelling. */
-  const payNames = () => [...new Map([...hotels.map((h) => h.name), ...suppliers.map((h) => h.name), ...(bookings || []).map((b) => b.hotel), ...(payments || []).map((p) => p.payTo)].filter(Boolean).map((n) => [same(n), n])).values()].sort((a, b) => a.localeCompare(b));
-  /* Suggested: suppliers and others paid before. A hotel only when its reservation voucher is chosen above, because the payment is then for that booking. */
-  const resOf = () => (bookings || []).find((b) => $('g_res').value && vno(b) === $('g_res').value);
-  function payPicks() {
-    const inns = new Set([...hotels.map((h) => h.name), ...(bookings || []).map((b) => b.hotel)].map(same)), own = new Set(suppliers.map((h) => same(h.name))), b = resOf();
-    return payNames().filter((n) => own.has(same(n)) || !inns.has(same(n)) || (b && same(b.hotel) === same(n)));
-  }
-  /* The short name of a supplier stands for the full one, which is what is saved and printed. */
+  /* Pay to: first the category, which is Hotels or one of the suppliers' categories, then a saved name from it. Nothing is chosen at the start. */
+  const INNS = 'Hotels', resOf = () => (bookings || []).find((b) => $('g_res').value && vno(b) === $('g_res').value);
   const shortOf = (n) => (named(suppliers, n) || {}).short || '';
-  const byShort = (v) => { const l = v && !named(hotels, v) && !named(suppliers, v) ? suppliers.filter((h) => h.short && same(h.short) === same(v)) : []; return l.length === 1 ? l[0].name : ''; };
-  const payee = () => { const v = $('g_to').value.trim(); return byShort(v) || payNames().find((n) => same(n) === same(v)) || v; };
-  const toBox = combo($('g_to'), $('g_tol'), 'g_to', payPicks, (n) => { setPayee(n ?? payee()); if (n) { dirty = true; hotelTo = ''; } fillBank(); drawBank(); }, '', shortOf), shutTo = toBox.shut;
-  function newTo() { const v = payee(); say('g_tom', v && !payNames().includes(v) ? 'New name. Check the spelling. It is suggested next time.' : ''); }
-  function setPayee(v) { $('g_to').value = v || ''; $('g_to').value = payee(); shutTo(); newTo(); }
-  $('g_to').addEventListener('input', () => say('g_tom', ''));
+  const payee = () => $('g_to').value, toCat = () => $('g_tcat').value;
+  const inCat = (c) => (c === INNS ? hotels : suppliers.filter((h) => catOf(h) === c)).slice().sort((a, b) => a.name.localeCompare(b.name));
+  /* What is chosen stays, also when the lists change meanwhile or a booking's hotel is not in the hotel list. */
+  function drawTo(c = toCat(), n = payee()) {
+    const opt = (v, t = v) => `<option value="${esc(v)}">${esc(t)}</option>`, l = c ? inCat(c) : [];
+    $('g_tcat').innerHTML = opt('', 'Choose the category...') + [INNS, ...cats(), ...(c === NOCAT || inCat(NOCAT).length ? [NOCAT] : [])].map((x) => opt(x)).join(''); $('g_tcat').value = c;
+    $('g_to').innerHTML = opt('', !c ? 'Choose the category first' : l.length || n ? 'Choose the name...' : 'No names in this category') + (n && !l.some((h) => h.name === n) ? opt(n) : '') + l.map((h) => opt(h.name, h.name + (c !== INNS && h.short ? ` (${h.short})` : ''))).join(''); $('g_to').value = n; $('g_to').disabled = !c;
+    say('g_tom', c && !l.length && !n ? `Nothing is saved here yet. Add it on the ${c === INNS ? 'Hotels' : 'Suppliers'} page first.` : '');
+  }
+  /* A hotel, for a reservation voucher; or nobody. */
+  const setHotel = (v) => drawTo(v ? INNS : '', v ? (named(hotels, v) || { name: v }).name : '');
   /* The reservation vouchers of the tour number that is typed. */
   function setRes(v) {
     const k = tourKey($('g_tno').value), l = (bookings || []).filter((b) => k && tourKey(b.tourNo) === k && vno(b));
@@ -1663,7 +1688,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !p.cancelled).sort((a, b) => (a.created || 0) - (b.created || 0));
     $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[payNoOf(p), p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
   }
-  const drawPayPicks = () => { drawPrev(); toBox.redraw(); setRes($('g_res').value); drawBank(); };
+  const drawPayPicks = () => { drawPrev(); drawTo(); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
   const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', bankCode: 'g_bankCode', branch: 'g_branch', branchCode: 'g_branchCode' };
   let bankFor = '', bankAuto = '';
@@ -1681,11 +1706,11 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     bankFor = same(payee()); bankAuto = bankNow();
   }
   const named = (l, name) => l.find((h) => name && same(h.name) === same(name));
-  /* A name in both lists is the hotel only when the chosen reservation voucher is for it; otherwise it is the supplier. */
-  const forHotel = (name) => { const b = resOf(); return !!b && same(b.hotel) === same(name); };
-  const lists = (name) => { const l = [named(hotels, name), named(suppliers, name)]; return forHotel(name) ? l : l.reverse(); };
+  /* For a name in both lists, the chosen category says which one is paid. */
+  const forHotel = () => toCat() === INNS;
+  const lists = (name) => { const l = [named(hotels, name), named(suppliers, name)]; return forHotel() ? l : l.reverse(); };
   /* Where the bank details of this name are kept: the hotel list, or else the suppliers. */
-  const keeper = (name) => { const s = named(suppliers, name), h = s && !forHotel(name) ? null : named(hotels, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
+  const keeper = (name) => { const s = named(suppliers, name), h = s && !forHotel() ? null : named(hotels, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
   /* From the hotel or supplier list, or else from the last payment to the same name, such as a transport company. */
   function savedBank(name) {
     const h = lists(name).find(hasBank); if (h) return bankText(accountsOf(h)[0]);
@@ -1728,12 +1753,11 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const payAccounts = () => { const h = lists(payee()).find(hasBank); return h ? accountsOf(h) : []; };
   /* On input, not change: the form redraws this list on every input, after this. */
   $('g_acct').oninput = () => { const a = payAccounts().find((x) => String(x.slot) === $('g_acct').value); setBank(a ? bankText(a) : ''); drawBank(); if (!a) $('g_accName').focus(); };
-  /* On leaving the box, not on change: browsers skip change when the text ends up as it was before a name was picked, and then the wrong bank details would stay. */
-  $('g_to').onblur = () => { setPayee(payee()); fillBank(); drawBank(); };
-  /* The hotel is filled in only for a reservation voucher that someone chose, and goes again with that voucher. A name that someone typed or picked stays. */
+  $('g_tcat').oninput = () => { hotelTo = ''; drawTo(toCat(), ''); fillBank(); drawBank(); };
+  $('g_to').oninput = () => { hotelTo = ''; fillBank(); drawBank(); };
+  /* The hotel is filled in only for a reservation voucher that someone chose, and goes again with that voucher. A name that someone picked stays. */
   let hotelTo = '';
-  function hotelIn(b) { if (b) { setPayee(b.hotel); hotelTo = payee(); } else if (hotelTo && payee() === hotelTo) { setPayee(''); hotelTo = ''; } refill(); }
-  $('g_to').addEventListener('input', () => { hotelTo = ''; });
+  function hotelIn(b) { if (b) { setHotel(b.hotel); hotelTo = payee(); } else if (hotelTo && payee() === hotelTo) { setHotel(''); hotelTo = ''; } refill(); }
   $('g_res').onchange = () => hotelIn(resOf());
   $('g_tno').addEventListener('input', () => { drawPrev(); const l = setRes(''); hotelIn(null); if (l.length === 1) { setRes(vno(l[0])); refill(); } });
   $('gw').oninput = () => { dirty = true; drawTotal(); drawBank(); };
@@ -1760,13 +1784,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('t_mk').onclick = () => { say('tmsg', ''); openPay(null, { tourNo: no, guest }); };
     } catch (x) { say('tmsg', why(x), true); } finally { $('t_go').disabled = false; }
   };
-  function clearPay() { setKind(''); codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); shutTo(); say('g_tom', ''); $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
+  function clearPay() { setKind(''); codeBox(null); $('x_list').textContent = ''; ['g_ob', 'g_oa', 'g_oc'].forEach((i) => { $(i).value = ''; }); $('g_onote').textContent = $('g_own').textContent = ''; Object.values(GM).forEach((i) => { if ($(i).tagName === 'SELECT') { if (i === 'g_res') $(i).textContent = ''; } else $(i).value = ''; }); setHotel(''); $('lines').textContent = $('g_tot').textContent = $('gclash').textContent = $('g_prev').textContent = ''; Object.values(BOX).forEach((i) => { $(i).value = ''; }); $('g_bup').checked = false; $('g_btick').classList.add('hide'); say('g_bmsg', ''); bankFor = bankAuto = ''; newPayTour(); }
   function openPay(from, start) {
     clearPay(); payFrom = from; if (from || (start && start.tourNo)) setKind('tour');
     const money = from && (from.rooms.find((r) => r.cur) || {}).cur, d = { date: today(), cur: 'LKR', method: 'Bank transfer', prepBy: nameOf(me), ...(from ? { tourNo: from.tourNo, guest: from.guest, resNo: vno(from), payTo: from.hotel } : start || {}) };
     Object.keys(GM).forEach((k) => { if (k !== 'payTo' && k !== 'resNo') $(GM[k]).value = d[k] ?? ''; });
     if (money && [...$('g_cur').options].some((o) => o.value === money.toUpperCase())) $('g_cur').value = money.toUpperCase();
-    setPayee(d.payTo || ''); hotelTo = payee(); setRes(d.resNo || ''); setBank(savedBank(d.payTo)); drawBank();
+    setHotel(d.payTo); hotelTo = payee(); setRes(d.resNo || ''); setBank(savedBank(payee())); drawBank();
     addLine({}); drawTotal(); drawPrev(); ownPick = coPick = ''; drawNomSel(); drawOurs();
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
@@ -1789,9 +1813,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!ours()) { say('gmsg', 'Choose our bank account first.', true); return; }
     o.co = coPick; o.book = ours().ourAcc;
     if (o.method !== 'Cash') Object.assign(o, ours()); else o.bookBank = ours().ourBank;
-    setPayee(payee()); fillBank(); o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
+    fillBank(); o.bank = bankNow(); o.payTo = payee(); o.lines = lineList().filter((l) => l.d || l.a);
     const fee = chargeNow(); if (fee) o.charge = String(fee);
-    if (!o.payTo) { say('gmsg', 'Type or choose who is being paid.', true); return; }
+    if (!o.payTo) { say('gmsg', toCat() ? 'Choose the name of who is being paid.' : 'Choose who is being paid: first the category, then the name.', true); return; }
     if (!o.date) { say('gmsg', 'Choose the date.', true); return; }
     if (!o.lines.length || o.lines.some((l) => !l.d || !(PV.cents(l.a) > 0))) { say('gmsg', 'Each line needs a description and an amount.', true); return; }
     if (o.cur === 'LKR') o.rate = '';
@@ -1944,7 +1968,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; }); s.hostDel = $('s_hdel').checked ? '1' : '';
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
@@ -1998,6 +2022,11 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       const up = {};
       [['nominalCodes', noms], ['dmcNominalCodes', dmcNoms]].forEach(([l, have]) => { const seen = new Set(have.map((x) => same(x.code))); (Array.isArray(o[l]) ? o[l] : []).forEach((x) => { const n = { name: cleanNom(x && x.name, 200), code: cleanNom(x && x.code, 30) }; if (!n.name || !n.code || seen.has(same(n.code))) return; seen.add(same(n.code)); up[`lists/${l}/` + F.push(at('lists/' + l)).key] = n; }); });
       nc = Object.keys(up).length; if (nc) await send(() => F.update(F.ref(db, home), up));
+    }
+    if (staffOn === true && canRun()) {
+      const up = {}, seen = new Set([...cats(), INNS, NOCAT].map(same));
+      (Array.isArray(o.supplierCategories) ? o.supplierCategories : []).forEach((v) => { const name = cut(v, 60); if (!name || seen.has(same(name))) return; seen.add(same(name)); up['lists/supplierCategories/' + F.push(at('lists/supplierCategories')).key] = { name }; });
+      if (Object.keys(up).length) await send(() => F.update(F.ref(db, home), up));
     }
     if (supOn) for (const x of Array.isArray(o.suppliers) ? o.suppliers : []) {
       if (!x || typeof x !== 'object') continue;
