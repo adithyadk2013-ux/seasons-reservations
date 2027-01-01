@@ -173,13 +173,13 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { if (view === 'iw') { $('pgs').textContent = OS.page + '@media print{.wrap{padding:0;max-width:none}}'; return; } const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'for A5, choose A5 as the paper size' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ew') closeSheet(); if (w !== 'iw') { $('ivbox').textContent = ''; iSure = false; } if (w !== 'ow') closeTours(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'dw', 'cw', 'nw', 'jw', 'ew', 'iw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ew') closeSheet(); if (w !== 'iw') { $('ivbox').textContent = ''; iSure = false; } if (w !== 'ow') closeTours(); if (w !== 'qw') closeVo(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'dw', 'cw', 'nw', 'jw', 'qw', 'ew', 'iw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
     /* The heading says which part is open. Accounts people always see theirs, and the sign-in page shows the name of the app. */
     const pays = role === 'accounts' || (view === 'gw' ? true : view === 'fw' ? false : view === 'vw' && cur ? !!cur.payTo : view === 'rw' ? rep === 'pay' && seesPay() : tab === 'pay');
-    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : ['lw', 'jw', 'ew', 'iw'].includes(view) && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
+    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : ['lw', 'jw', 'qw', 'ew', 'iw'].includes(view) && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'iw' && shOn ? `${OPS[shDoc] || OPV.she} ${shOn.tourNo || shOn.name}` : view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : APP;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : tab === 'ops' ? canOps() && staffOn === true : canEdit()));
@@ -240,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'she'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; shOn = null; closeSheet(); $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'she'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; vOwners = []; shOn = null; closeSheet(); closeVo(); $('vo_l').textContent = ''; $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -257,7 +257,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; if (tab === 'ops' && !seesOps()) { tab = role === 'accounts' ? 'pay' : 'res'; render(); } watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if ((view === 'jw' || view === 'iw') && !seesOps()) show('lw'); if (view === 'iw') openSheet(shOn); if (view === 'ew' && !canOps()) { dirty = false; show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (['jw', 'qw', 'iw'].includes(view) && !seesOps()) { dirty = false; show('lw'); } if (view === 'qw') { if (!canOps()) closeVo(); drawVo(); } if (view === 'iw') openSheet(shOn); if (view === 'ew' && !canOps()) { dirty = false; show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -291,7 +291,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); vOwners = Object.entries(v.vehicleOwners || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { allB = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); sift(); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -312,6 +312,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); }
     else if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); }
     else if (view === 'tw') drawStaff();
+    else if (view === 'qw') drawVo();
     else if (view === 'iw') { const o = sheets.find((x) => x.id === shOn.id); if (o) openSheet(o); else show('lw'); }
     else if (view === 'ew') { shBanks(); shTotal(); }
     else if (view === 'sw') drawPicks();
@@ -346,7 +347,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const letterOf = (t) => { const c = String(t || '').trim().normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
   const AZ = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   function azRows() {
-    const [rows, name] = view === 'lw' ? ['#list .b', '.l1'] : view === 'rw' && !$('rres').querySelector('.pt') ? ['#rres .hr', 'h3'] : view === 'hw' ? ['#hw .ho', '.hopen'] : view === 'uw' ? ['#ulist .ho', 'strong'] : [];
+    const [rows, name] = view === 'lw' ? ['#list .b', '.l1'] : view === 'rw' && !$('rres').querySelector('.pt') ? ['#rres .hr', 'h3'] : view === 'hw' ? ['#hw .ho', '.hopen'] : view === 'uw' ? ['#ulist .ho', 'strong'] : view === 'qw' ? ['#vo_l .ho', '.hopen'] : [];
     return rows ? [...document.querySelectorAll(rows)].map((el) => ({ el, l: letterOf((el.querySelector(name) || el).textContent) })) : [];
   }
   /* Shown only when the list is longer than the screen and holds more than one letter. */
@@ -1790,9 +1791,85 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     saveTour(o.tourNo, rec.name); if (view !== 'ew') return; dirty = false; openSheet({ ...rec, id, kind }); say('i_msg', was ? 'The changes are saved.' : 'Saved. Both sheets are ready to print.'); scrollTo(0, 0);
   };
   Object.keys(OPV).forEach((k) => { $('o_' + k).onclick = () => { opTab = k; drawOps(); }; });
-  /* The registrations, each on its own page. Nothing to fill in yet. */
+  /* The registrations, each on its own page. Only the vehicles have theirs so far. */
   const REGS = { veh: 'Vehicle Registration', gui: 'Guide Registration', res: 'Restaurant Registration', act: 'Activity Registration' };
-  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (seesOps()) plainPage(REGS[k], 'Nothing here yet.'); }; });
+  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (!seesOps()) return; if (k === 'veh') { tourForm(false); say('tmsg', ''); show('qw'); drawVo(); scrollTo(0, 0); } else plainPage(REGS[k], 'Nothing here yet.'); }; });
+
+  /* ---------- vehicle registration: an owner has vehicles, and each vehicle has its drivers ----------
+     One owner is one flat record of short texts: name, short, phone and the bank details; v0t, v0n the type and number of the first vehicle;
+     v0d0n, v0d0s and v0d0accNo... its first driver. */
+  let vOwners = [], voEd = null, voSure = '', voN = 0;
+  const voOpen = new Set(), VTYPES = ['Car', 'Van', 'Mini coach', 'Coach', 'SUV'], plate = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const bankIn = (o, p) => Object.fromEntries(bankKeys.map((k) => [k, o[p + k] || '']));
+  /* The record as owner > vehicles > drivers, and back. */
+  function voTree(o) {
+    const t = { name: o.name || '', short: o.short || '', phone: o.phone || '', bank: bankIn(o, ''), cars: [] }, idx = (re) => [...new Set(Object.keys(o).map((k) => (re.exec(k) || [])[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
+    idx(/^v(\d+)/).forEach((i) => t.cars.push({ type: o[`v${i}t`] || '', no: o[`v${i}n`] || '', drivers: idx(new RegExp(`^v${i}d(\\d+)`)).map((j) => { const p = `v${i}d${j}`; return { name: o[p + 'n'] || '', short: o[p + 's'] || '', bank: bankIn(o, p) }; }) }));
+    return t;
+  }
+  function voFlat(t) {
+    const o = { name: t.name, short: t.short, phone: t.phone, ...t.bank };
+    t.cars.forEach((c, i) => { o[`v${i}t`] = c.type; o[`v${i}n`] = c.no; c.drivers.forEach((d, j) => { const p = `v${i}d${j}`; o[p + 'n'] = d.name; o[p + 's'] = d.short; bankKeys.forEach((k) => { o[p + k] = d.bank[k]; }); }); });
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+  }
+  const voBox = (k, l, v, max = 200, more = '') => { voN += 1; return `<div><label for="vo_${voN}">${l}</label><input id="vo_${voN}" data-k="${k}" value="${esc(v || '')}" maxlength="${max}" autocomplete="off" ${more}></div>`; };
+  const voBank = (b) => `<h3>Bank details</h3><div class="g2">${bankKeys.map((k) => voBox(k, BANK[k], b && b[k], 200, /No|Code/.test(k) ? 'inputmode="numeric"' : '')).join('')}</div>`;
+  const voEl = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h; return d; };
+  function voDriver(car, d = {}) {
+    const el = voEl('vd', `<div class="hd"><b></b><button type="button" class="d">Remove driver</button></div><div class="g2">${voBox('name', 'Driver name', d.name)}${voBox('short', 'Short name', d.short, 60)}</div>${voBank(d.bank)}`);
+    el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; car.querySelector('.vds').append(el); voNames(); return el;
+  }
+  function voCar(c = { drivers: [{}] }) {
+    const el = voEl('cbox vc', `<div class="hd"><b></b><button type="button" class="d">Remove vehicle</button></div><div class="g2">${voBox('type', 'Vehicle type', c.type, 100, 'list="vo_types" placeholder="Choose or type"')}${voBox('no', 'Vehicle number', c.no, 40)}</div><div class="vds"></div><div class="row"><button type="button" class="vda">+ Add driver</button></div>`);
+    el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; el.querySelector('.vda').onclick = () => { dirty = true; voDriver(el).querySelector('input').focus(); };
+    $('vo_cars').append(el); c.drivers.forEach((d) => voDriver(el, d)); voNames(); return el;
+  }
+  const voNames = () => document.querySelectorAll('#vo_cars .vc').forEach((c, i) => { c.querySelector('.hd b').textContent = 'Vehicle ' + (i + 1); c.querySelectorAll('.vd').forEach((d, j) => { d.querySelector('b').textContent = 'Driver ' + (j + 1); }); });
+  function openVo(was = null) {
+    if (!canOps() || staffOn !== true) return; const t = was ? voTree(was) : { cars: [{ drivers: [{}] }] }; voEd = { was }; say('vo_msg', '');
+    $('vo_f').innerHTML = `<h3>${was ? 'Change owner' : 'New owner'}</h3><div id="vo_own"><div class="g3">${voBox('name', 'Owner name', t.name)}${voBox('short', 'Short name', t.short, 60)}${voBox('phone', 'Phone number', t.phone, 100, 'type="tel"')}</div>${voBank(t.bank)}</div><div id="vo_cars"></div><datalist id="vo_types">${[...new Set([...VTYPES, ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type)).filter(Boolean)])].map((x) => `<option>${esc(x)}</option>`).join('')}</datalist><div class="row"><button type="button" id="vo_addv">+ Add vehicle</button></div><div class="row"><button class="p" id="vo_go">${was ? 'Save changes' : 'Save owner'}</button><button type="button" id="vo_x">Cancel</button></div><div class="m" id="vo_err" role="alert"></div>`;
+    t.cars.forEach((c) => voCar(c)); dirty = false; $('vo_addv').onclick = () => { dirty = true; voCar().querySelector('input').focus(); }; $('vo_x').onclick = () => { if (leaveForm()) { closeVo(); drawVo(); } };
+    $('vo_f').classList.remove('hide'); drawVo(); scrollTo(0, 0); $('vo_own').querySelector('input').focus();
+  }
+  function closeVo() { voEd = null; $('vo_f').textContent = ''; $('vo_f').classList.add('hide'); if (view !== 'qw') { $('vo_q').value = ''; voOpen.clear(); voSure = ''; } say('vo_msg', ''); }
+  function readVo() {
+    const get = (el, skip) => { const o = {}; el.querySelectorAll('[data-k]').forEach((x) => { if (!skip || !x.closest(skip)) o[x.dataset.k] = cut(x.value, Number(x.maxLength)).replace(/\s+/g, ' '); }); return { ...o, bank: Object.fromEntries(bankKeys.map((k) => [k, o[k] || ''])) }; };
+    return { ...get($('vo_own')), cars: [...document.querySelectorAll('#vo_cars .vc')].map((c) => ({ el: c, ...get(c, '.vds'), drivers: [...c.querySelectorAll('.vd')].map((d) => ({ el: d, ...get(d) })).filter((d) => d.name || d.short || anyBank(d.bank)) })).filter((c) => c.type || c.no || c.drivers.length) };
+  }
+  function drawVo() {
+    if (view !== 'qw') return; $('vo_top').classList.toggle('hide', !canOps() || staffOn !== true || !!voEd); $('vo_q').classList.toggle('hide', !vOwners.length);
+    const q = same($('vo_q').value), p = plate($('vo_q').value), bank = (b) => (anyBank(b) ? 'Bank: ' + esc(bankLine(b)) : ''), nm = (x) => esc(x.name) + (x.short ? ` (${esc(x.short)})` : '');
+    const l = vOwners.map((o) => ({ o, t: voTree(o) })).filter(({ o, t }) => !q || same(Object.entries(o).filter(([k]) => !['id', 'at', 'by', 'made', 'madeBy'].includes(k)).map(([, v]) => v).join(' ')).includes(q) || (p && t.cars.some((c) => plate(c.no).includes(p))));
+    $('vo_l').innerHTML = l.map(({ o, t }) => { const on = voOpen.has(o.id), n = t.cars.reduce((s, c) => s + c.drivers.length, 0);
+      return `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" data-o="${esc(o.id)}" aria-expanded="${on}">${nm(t)}</button><span class="cts"><span>Vehicles: <b>${t.cars.length}</b></span><span>Drivers: <b>${n}</b></span></span></div><div class="hinfo${on ? '' : ' hide'}"><small>${[esc(t.phone), bank(t.bank)].filter(Boolean).join('<br>')}${t.cars.map((c) => `<div style="margin-top:8px"><b>${[c.no, c.type].filter(Boolean).map(esc).join(' · ')}</b>${c.drivers.length ? `<ul>${c.drivers.map((d) => `<li>Driver: ${nm(d)}${anyBank(d.bank) ? '<br>' + bank(d.bank) : ''}</li>`).join('')}</ul>` : '<br>No drivers added yet.'}</div>`).join('') || '<div>No vehicles added yet.</div>'}</small></div></div>${canOps() ? `<div class="row"><button type="button" data-e="${esc(o.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(o.id)}">${voSure === o.id ? 'Sure?' : 'Delete'}</button>` : ''}</div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : vOwners.length ? 'No matches.' : 'No owners saved yet.'}</small>`;
+  }
+  $('vo_new').onclick = () => openVo(); $('vo_q').oninput = drawVo; $('vo_back').onclick = () => { if (leaveForm()) show('lw'); };
+  $('vo_f').oninput = () => { dirty = true; say('vo_err', ''); };
+  $('vo_l').onclick = async (e) => {
+    const b = e.target.closest('[data-o],[data-e],[data-d]'); if (!b) return; const { o: op, e: ed, d: id } = b.dataset;
+    if (op) { if (voOpen.has(op)) voOpen.delete(op); else voOpen.add(op); drawVo(); const x = [...$('vo_l').querySelectorAll('[data-o]')].find((y) => y.dataset.o === op); if (x) x.focus(); return; }
+    if (ed) { if (leaveForm()) openVo(vOwners.find((x) => x.id === ed)); return; }
+    if (voSure !== id) { voSure = id; drawVo(); setTimeout(() => { if (voSure === id) { voSure = ''; drawVo(); } }, 4000); return; }
+    voSure = ''; const o = vOwners.find((x) => x.id === id); if (!canRun() || !o) return;
+    try { await send(() => F.remove(at('lists/vehicleOwners/' + id))); say('vo_msg', `${o.name} is deleted, with the vehicles and drivers.`); } catch (x) { say('vo_msg', why(x), true); } drawVo();
+  };
+  $('vo_f').onsubmit = async (e) => {
+    e.preventDefault(); if (!voEd || !canOps() || $('vo_go').disabled) return; const { was } = voEd, t = readVo(), bad = (m, el, k = 'name') => { say('vo_err', m, true); if (el) el.querySelector(`[data-k=${k}]`).focus(); };
+    if (!t.name) { bad('Type the name of the owner.', $('vo_own')); return; }
+    if (vOwners.some((x) => same(x.name) === same(t.name) && (!was || x.id !== was.id))) { bad(`${t.name} is already in the list. Press Cancel, then Edit beside that name.`); return; }
+    const mine = new Set();
+    for (const c of t.cars) {
+      if (!plate(c.no)) { bad('Type the vehicle number, or remove the vehicle.', c.el, 'no'); return; }
+      const other = vOwners.find((x) => (!was || x.id !== was.id) && voTree(x).cars.some((y) => plate(y.no) === plate(c.no)));
+      if (other || mine.has(plate(c.no))) { bad(other ? `Vehicle ${c.no} is already saved under ${other.name}.` : `Vehicle ${c.no} is in this form twice.`, c.el, 'no'); return; } mine.add(plate(c.no));
+      const d = c.drivers.find((x) => !x.name); if (d) { bad(`Type the name of the driver of ${c.no}, or remove the driver.`, d.el); return; }
+    }
+    const now = was && vOwners.find((x) => x.id === was.id); if (was && (!now || now.at !== was.at)) { bad(`Someone else ${now ? 'changed' : 'deleted'} this owner while you were typing. Press Cancel${now ? ', then Edit again' : ''}.`); return; }
+    const ms = String(Date.now()), rec = { ...voFlat(t), at: ms, by: me, made: (was && was.made) || ms, madeBy: (was && was.madeBy) || me }, id = was ? was.id : F.push(at('lists/vehicleOwners')).key;
+    $('vo_go').disabled = true; say('vo_err', 'Saving...');
+    try { await send(() => F.set(at('lists/vehicleOwners/' + id), rec)); } catch (x) { if ($('vo_err')) { say('vo_err', why(x), true); $('vo_go').disabled = false; } return; }
+    if (view !== 'qw') return; dirty = false; closeVo(); voOpen.add(id); drawVo(); say('vo_msg', `${rec.name} is saved.`); scrollTo(0, 0);
+  };
   $('j_back').onclick = () => show('lw');
   $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; clearLf(); bar(); render(); };
   function renderPay() {
@@ -2190,7 +2267,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; }); s.hostDel = $('s_hdel').checked ? '1' : '';
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  const backup = () => JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), opSheets: sheets, nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} });
+  const backup = () => JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), opSheets: sheets, vehicleOwners: vOwners, nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} });
   /* Chrome and Edge on a computer ask where to save it. Other browsers put it with their downloads. */
   $('bexp').onclick = async () => {
     if (!canRun() || $('bexp').disabled) return;
@@ -2276,9 +2353,11 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     }
     let m = 0, rc = '';
     if (staffOn === true && canOps()) {
-      const up = {}, have = new Set(sheets.map((x) => x.id));
-      (Array.isArray(o.opSheets) ? o.opSheets : []).forEach((x) => { if (!x || !OPL[x.kind] || !/^[\w-]{4,60}$/.test(x.id || '') || have.has(x.id) || !String(x.name || '').trim()) return; up[`lists/${OPL[x.kind]}/${x.id}`] = Object.fromEntries(Object.entries(x).filter(([k, v]) => /^\w{1,20}$/.test(k) && !['id', 'kind'].includes(k) && typeof v === 'string' && v).map(([k, v]) => [k, v.slice(0, k === 'name' ? 200 : 500)])); });
-      const n = Object.keys(up).length; if (n) { rc += ', ' + many(n, 'operation sheet'); await send(() => F.update(F.ref(db, home), up)); }
+      for (const [key, saved, pathOf, one] of [['opSheets', sheets, (x) => OPL[x.kind], 'operation sheet'], ['vehicleOwners', vOwners, () => 'vehicleOwners', 'vehicle owner']]) {
+      const up = {}, have = new Set(saved.map((x) => x.id));
+      (Array.isArray(o[key]) ? o[key] : []).forEach((x) => { if (!x || !pathOf(x) || (key === 'vehicleOwners' && saved.some((y) => same(y.name) === same(x.name))) || !/^[\w-]{4,60}$/.test(x.id || '') || have.has(x.id) || !String(x.name || '').trim()) return; up[`lists/${pathOf(x)}/${x.id}`] = Object.fromEntries(Object.entries(x).filter(([k, v]) => /^\w{1,20}$/.test(k) && !['id', 'kind'].includes(k) && typeof v === 'string' && v).map(([k, v]) => [k, v.slice(0, k === 'name' ? 200 : 500)])); });
+      const n = Object.keys(up).length; if (n) { rc += ', ' + many(n, one); await send(() => F.update(F.ref(db, home), up)); }
+      }
     }
     if (staffOn === true && canEdit()) for (const l of Object.keys(PICKS)) {
       const seen = new Set(picksOf(l).map((c) => same(c.name))), up = {}; if (!Array.isArray(o[l])) continue;
