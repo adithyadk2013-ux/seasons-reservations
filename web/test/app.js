@@ -150,7 +150,7 @@
   /* Every voucher as it is in the database. bookings and payments leave out the ones a host has deleted: those are only marked, in gone, until the owner deletes them for good. */
   let allB = null, allP = null, gone = {};
   const sift = () => { bookings = allB && allB.filter((b) => !gone[b.id]); payments = allP && allP.filter((p) => !gone[p.id]); };
-  let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', opTab = 'log', payFrom = null; /* tab: res, ops or pay */
+  let payments = null, payOff = null, paySent = null, payFile = null, ourBanks = null, payStop = null, tab = 'res', opTab = 'she', payFrom = null; /* tab: res, ops or pay */
   let backTo = 'lw', dirty = false, saving = false, online = true, invite = '', stops = [], stopMe = null;
 
   const keyOf = (mail) => mail.trim().toLowerCase().replaceAll('.', ','), mailOf = (key) => String(key || '').replaceAll(',', '.');
@@ -182,8 +182,8 @@
     $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : ['lw', 'jw', 'ew', 'iw'].includes(view) && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'iw' && shOn ? `${OPS[shOn.kind]} ${shOn.tourNo || shOn.name}` : view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : APP;
-    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : tab === 'res' && canEdit()));
-    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'ops' ? seesOps() : tab === 'pay' && canPay())); $('tadd').classList.toggle('tn', tab === 'ops'); $('tadd').classList.toggle('ro', !canPay()); /* Operations: + Tour no for those who may add one, and the registrations */ $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit())); Object.values(PICKS).forEach((P) => $(P.btn).classList.toggle('hide', staffOn !== true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_ops').setAttribute('aria-pressed', tab === 'ops'); $('t_ops').classList.toggle('hide', !seesOps()); $('ops').classList.toggle('hide', tab !== 'ops'); $('lsec').classList.toggle('hide', tab === 'ops'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
+    $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : tab === 'ops' ? canOps() && staffOn === true : canEdit()));
+    $('tabs').classList.toggle('hide', !seesPay()); $('tadd').classList.toggle('hide', !(tab === 'ops' ? seesOps() : tab === 'pay' && canPay())); $('tadd').classList.toggle('tn', tab === 'ops'); $('rkadd').classList.toggle('hide', !(tab === 'res' && canEdit())); Object.values(PICKS).forEach((P) => $(P.btn).classList.toggle('hide', staffOn !== true)); $('t_res').setAttribute('aria-pressed', tab === 'res'); $('t_ops').setAttribute('aria-pressed', tab === 'ops'); $('t_ops').classList.toggle('hide', !seesOps()); $('ops').classList.toggle('hide', tab !== 'ops'); $('lsec').classList.toggle('hide', tab === 'ops'); $('t_pay').setAttribute('aria-pressed', tab === 'pay'); $('q').placeholder = tab === 'pay' ? 'Search payee, guest, tour no, voucher no...' : 'Search guest, hotel, tour no, voucher no...'; $('pc').classList.toggle('hide', !role); drawCircle();
     $('who').classList.toggle('hide', !role);
     if (view === 'ow' && role !== 'owner') show('lw');
     if (role) { $('who').innerHTML = `<span>${esc(nameOf(me))} · ${ROLES[role]}</span><button class="lk" id="so">Sign out</button>`; $('so').onclick = () => { if (leaveForm()) leave(); }; }
@@ -240,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'log'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; shOn = null; closeSheet(); $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'she'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; shOn = null; closeSheet(); $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -655,7 +655,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     $('clash').textContent = ''; say('msg', ''); dirty = false; show('fw'); recommend(); scrollTo(0, 0);
   }
   $('fw').oninput = () => { dirty = true; };
-  $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; if (tab === 'pay') openPay(); else openForm(null); } };
+  $('bnew').onclick = () => { if (leaveForm()) { backTo = 'lw'; if (tab === 'pay') openPay(); else if (tab === 'ops') newOps(); else openForm(null); } };
   /* A new row stays in the category of the row above it; a new category starts empty. */
   $('addcat').onclick = () => { addRoom({ n: 1, cur: 'USD' }); dirty = true; $('rooms').lastElementChild.querySelector('[data-k=cat]').focus(); };
   $('fcancel').onclick = () => { if (leaveForm()) show('lw'); };
@@ -1661,24 +1661,27 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   }
   /* ---------- operation vouchers: the vehicle log sheets and the tour expenses sheets. opsheet.js prints them ---------- */
   const OPS = { log: 'Log sheet', exp: 'Tour expense sheet' }, OPL = { log: 'opLogSheets', exp: 'opExpenseSheets' };
+  /* The sections of the operation vouchers. Only the first has its forms so far. */
+  const OPV = { she: 'Log sheet & Tour expense', meal: 'Meal voucher', act: 'Activity voucher', shop: 'Shopping voucher', page: 'Paging board' };
+  const plainPage = (title, text) => { tourForm(false); say('tmsg', ''); $('j_h').textContent = title; $('j_t').textContent = text; show('jw'); scrollTo(0, 0); };
+  const newOps = () => { if (opTab === 'she') openSheetForm('log'); else plainPage(`New ${OPV[opTab].toLowerCase()}`, 'This form is not ready yet.'); };
   const canOps = () => seesOps() && canPay();
   /* sheets: all saved ones. shOn: the one on screen. shEd: { kind, was } while the form is open. */
   let sheets = [], shOn = null, shEd = null, iSure = false, shQ = '', shMine = {}, shT, shBank = '';
   const e$ = (k) => $('e_' + k), shDates = (o) => [o.arr, o.dep].filter(Boolean).map(fd).join(' to ');
   function drawOps() {
-    $('list').textContent = ''; Object.keys(OPS).forEach((k) => $('o_' + k).setAttribute('aria-pressed', opTab === k));
-    const t = OPS[opTab].toLowerCase(), mk = opTab;
-    if (!$('ol_q') || $('opw').dataset.k !== mk + role + staffOn) {
-      $('opw').dataset.k = mk + role + staffOn; shQ = '';
-      $('opw').innerHTML = `<h3 class="ch">${OPS[opTab]}</h3>${canOps() && staffOn === true ? `<div class="row" style="margin:8px 0 12px"><button type="button" class="p" id="ol_new">New ${t}</button></div>` : ''}<input id="ol_q" type="search" placeholder="Search client, tour no, guide, vehicle..." aria-label="Search saved sheets"><div id="ol_l" style="margin-top:8px"></div>`;
-      if ($('ol_new')) $('ol_new').onclick = () => openSheetForm(opTab);
+    $('list').textContent = ''; Object.keys(OPV).forEach((k) => $('o_' + k).setAttribute('aria-pressed', opTab === k));
+    if (opTab !== 'she') { $('opw').dataset.k = ''; $('opw').innerHTML = `<h3 class="ch">${OPV[opTab]}</h3><small style="color:var(--mu)">No ${OPV[opTab].toLowerCase()}s yet.</small>`; return; }
+    if (!$('ol_q') || $('opw').dataset.k !== opTab) {
+      $('opw').dataset.k = opTab; shQ = '';
+      $('opw').innerHTML = `<h3 class="ch">${esc(OPV.she)}</h3><input id="ol_q" type="search" placeholder="Search client, tour no, guide, vehicle..." aria-label="Search saved sheets"><div id="ol_l" style="margin-top:8px"></div>`;
       $('ol_q').oninput = () => { shQ = $('ol_q').value; drawOps(); };
       $('ol_l').onclick = (e) => { const b = e.target.closest('[data-id]'), o = b && sheets.find((x) => x.id === b.dataset.id); if (o) { openSheet(o); scrollTo(0, 0); } };
       $('ol_l').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.id) { e.preventDefault(); e.target.click(); } };
     }
-    const all = sheets.filter((x) => x.kind === opTab), q = same(shQ), l = all.filter((o) => !q || same([o.name, o.tourNo, o.guide, o.driver, o.vehicle, o.nat].join(' ')).includes(q)).sort((a, b) => (Number(b.made) || 0) - (Number(a.made) || 0));
+    const all = sheets, q = same(shQ), l = all.filter((o) => !q || same([o.name, o.tourNo, o.guide, o.driver, o.vehicle, o.nat, OPS[o.kind]].join(' ')).includes(q)).sort((a, b) => (Number(b.made) || 0) - (Number(a.made) || 0));
     $('ol_q').classList.toggle('hide', !all.length);
-    $('ol_l').innerHTML = l.map((o) => `<div class="b" role="button" tabindex="0" data-id="${esc(o.id)}"><strong><span class="l1">${esc(o.name)}</span>${o.tourNo ? `<span class="dt"> · </span><span class="l2">${esc(o.tourNo)}</span>` : ''}</strong><div><small>${[shDates(o), o.guide, o.vehicle, o.kind === 'exp' && OS.expTotal(o) !== null && 'Total ' + OS.money(OS.expTotal(o)), o.kind === 'log' && OS.calc(o).bal !== null && 'Balance ' + OS.money(OS.calc(o).bal)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : all.length ? 'No matches.' : `No ${t}s saved yet.`}</small>`;
+    $('ol_l').innerHTML = l.map((o) => `<div class="b" role="button" tabindex="0" data-id="${esc(o.id)}"><strong><span class="l1">${esc(o.name)}</span>${o.tourNo ? `<span class="dt"> · </span><span class="l2">${esc(o.tourNo)}</span>` : ''}</strong><div><small>${[OPS[o.kind], shDates(o), o.guide, o.vehicle, o.kind === 'exp' && OS.expTotal(o) !== null && 'Total ' + OS.money(OS.expTotal(o)), o.kind === 'log' && OS.calc(o).bal !== null && 'Balance ' + OS.money(OS.calc(o).bal)].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : all.length ? 'No matches.' : 'No sheets saved yet.' + (canOps() ? ' Tap + New.' : '')}</small>`;
   }
   function openSheet(o) {
     shOn = o; if (view !== 'iw') show('iw'); else bar();
@@ -1696,10 +1699,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
 
   /* The form. Each box is e_ and the name of its text in the record. */
   const shBox = (k, l, more = '') => `<div><label for="e_${k}">${l}</label><input id="e_${k}" maxlength="200" ${more}></div>`, NUMBER = 'type="number" step="0.01" inputmode="decimal"', DATE = 'type="date"';
-  function openSheetForm(kind, o = null) {
+  function openSheetForm(kind, o = null, kept = null) {
     if (!canOps()) return; const log = kind === 'log', g = (...x) => `<div class="g2">${x.join('')}</div>`;
     show('ew'); shEd = { kind, was: o }; shMine = {}; shBank = ''; $('e_h').textContent = log ? 'VEHICLE LOG SHEET' : 'TOUR EXPENSES SHEET';
-    $('e_form').innerHTML = (log ? `<div class="tks">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>` : '')
+    $('e_form').innerHTML = (o ? '' : `<label id="e_kl">Which sheet?</label><div class="tabs" id="e_kind" role="group" aria-labelledby="e_kl">${Object.keys(OPS).map((k) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${OPS[k]}</button>`).join('')}</div>`) + (log ? `<div class="tks">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>` : '')
       + g(shBox('tourNo', 'Tour no', 'placeholder="26/ATD/3117"'), shBox('name', 'Name of client / tour')) + '<div class="m" id="e_hint" role="status"></div>'
       + g(shBox('arr', 'Arrival date', DATE), shBox('dep', 'Departure date', DATE))
       + (log ? '<div class="m" id="e_dur"></div>' + g(shBox('arrF', 'Arrival flight no'), shBox('arrT', 'Arrival time', 'type="time"')) + g(shBox('depF', 'Departure flight no'), shBox('depT', 'Departure time', 'type="time"')) : '')
@@ -1712,15 +1715,17 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       + (log ? '<h3>Payment calculation</h3>' + g(shBox('km', 'Total mileage (km)', NUMBER), shBox('rate', 'Rate per km (Rs.)', NUMBER)) + g(shBox('bata', 'Bata (Rs.)', NUMBER), shBox('bataN', 'Bata: how many', NUMBER)) + g(shBox('park', 'Parking tickets (Rs.)', NUMBER), shBox('adj', 'Adjustments (Rs., minus to take off)', NUMBER)) : '')
       + `<div id="e_sum" aria-live="polite"></div><h3>Bank details</h3><label for="e_bsel">Fill in from Suppliers</label><select id="e_bsel"></select><label for="e_bank">Bank details</label><textarea id="e_bank" rows="2" maxlength="500" placeholder="Account number - name - bank - branch"></textarea>`
       + `<div class="g3">${shBox('prep', 'Prepared by')}${log ? shBox('check', 'Checked by') + shBox('paid', 'Paid by') : shBox('paid', 'Paid by') + shBox('coll', 'Collected by')}</div><div class="row"><button class="p" id="e_go">${o ? 'Save changes' : 'Save ' + OPS[kind].toLowerCase()}</button><button type="button" id="e_x">Cancel</button></div><div class="m" id="e_msg" role="alert"></div>`;
-    const d = o || { prep: `${nameOf(me)}-${today().slice(5).replace('-', '/')}`, ...(log ? { tRound: '1' } : {}) };
+    const d = o || (kept && kept.all) || { prep: `${nameOf(me)}-${today().slice(5).replace('-', '/')}`, ...(log ? { tRound: '1' } : {}) };
     shFields().forEach((el) => { const k = el.id.slice(2); if (el.type === 'checkbox') el.checked = !!d[k]; else el.value = d[k] || ''; });
-    const l = o ? OS.rows(kind, o) : []; (l.length ? l : [{}]).forEach(shRow); picker($('e_bsel')); shBanks(); shTotal(); dirty = false;
+    const l = OS.rows(kind, d); (l.length ? l : [{}]).forEach(shRow); picker($('e_bsel')); shBanks(); if (kept) { shMine = kept.mine; shEd.rest = kept.all; } shTotal(); dirty = !!kept && kept.dirty;
+    /* Changing the sheet keeps everything typed, also what only the other sheet has. */
+    if (!o) $('e_kind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === kind) return; if ([...$('e_form').querySelectorAll('input')].some((x) => x.validity.badInput)) { say('e_msg', 'One of the numbers, dates or times is not complete.', true); return; } const all = Object.fromEntries(Object.entries(shEd.rest || { tRound: '1' }).filter(([k]) => !$('e_' + k) && !new RegExp(`^${OS.ROWS[kind][0]}\\d+[a-z]$`).test(k))); Object.assign(all, readSheet()); if (all.bank === shBank) delete all.bank; const was = { all, mine: shMine, dirty }; openSheetForm(b.dataset.k, null, was); const w = e$(b.dataset.k === 'log' ? 'driver' : 'guide'); if (!all.bank && w.value) { const d = dirty; w.dispatchEvent(new Event('input', { bubbles: true })); dirty = d; } };
     $('e_add').onclick = () => { shRow({}); dirty = true; $('e_rows').lastChild.querySelector('input').focus(); }; $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
     $('e_bsel').onchange = () => { const v = $('e_bsel').value; if (v) { e$('bank').value = shBank = v; } $('e_bsel').value = ''; };
     /* The expenses are paid to the guide, the vehicle to its driver: their saved bank details come along, but never over ones that were typed. */
     e$(log ? 'driver' : 'guide').addEventListener('input', () => { const s = named(suppliers, e$(log ? 'driver' : 'guide').value), b = s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; if ((b || shBank) && (!e$('bank').value.trim() || e$('bank').value === shBank)) e$('bank').value = shBank = b; });
     e$('tourNo').addEventListener('input', () => { clearTimeout(shT); shT = setTimeout(shFill, 300); });
-    scrollTo(0, 0); if (!o) e$('tourNo').focus();
+    scrollTo(0, 0); if (!o && !kept) e$('tourNo').focus();
   }
   function closeSheet() { clearTimeout(shT); shEd = null; $('e_form').textContent = ''; }
   const shFields = () => [...$('e_form').querySelectorAll('input[id],textarea[id]')];
@@ -1774,12 +1779,12 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     try { await send(() => F.set(at(`lists/${OPL[kind]}/${id}`), rec)); } catch (x) { if ($('e_msg')) { say('e_msg', why(x), true); $('e_go').disabled = false; } return; }
     saveTour(o.tourNo, rec.name); if (view !== 'ew') return; dirty = false; openSheet({ ...rec, id, kind }); say('i_msg', was ? 'The changes are saved.' : `The ${OPS[kind].toLowerCase()} is saved.`); scrollTo(0, 0);
   };
-  Object.keys(OPS).forEach((k) => { $('o_' + k).onclick = () => { opTab = k; drawOps(); }; });
+  Object.keys(OPV).forEach((k) => { $('o_' + k).onclick = () => { opTab = k; drawOps(); }; });
   /* The registrations, each on its own page. Nothing to fill in yet. */
   const REGS = { veh: 'Vehicle Registration', gui: 'Guide Registration', res: 'Restaurant Registration', act: 'Activity Registration' };
-  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (!seesOps()) return; tourForm(false); say('tmsg', ''); $('j_h').textContent = REGS[k]; show('jw'); scrollTo(0, 0); }; });
+  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (seesOps()) plainPage(REGS[k], 'Nothing here yet.'); }; });
   $('j_back').onclick = () => show('lw');
-  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; clearLf(); bar(); render(); };
+  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
     const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.kind === 'other' ? 'other payment' : '', p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
