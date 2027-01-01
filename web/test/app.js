@@ -1795,53 +1795,48 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const REGS = { veh: 'Vehicle Registration', gui: 'Guide Registration', res: 'Restaurant Registration', act: 'Activity Registration' };
   Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (!seesOps()) return; if (k === 'veh') { tourForm(false); say('tmsg', ''); show('qw'); drawVo(); scrollTo(0, 0); } else plainPage(REGS[k], 'Nothing here yet.'); }; });
 
-  /* ---------- vehicle registration: an owner has vehicles, and each vehicle has its drivers ----------
+  /* ---------- vehicle registration: three parts, the owner, the owner's vehicles and the owner's drivers ----------
      One owner is one flat record of short texts: name, short, phone and the bank details; v0t, v0n the type and number of the first vehicle;
-     v0d0n, v0d0s and v0d0accNo... its first driver. */
+     d0n, d0s and d0accNo... the first driver. At first the drivers were kept under a vehicle (v0d0n...): those are read as the owner's too. */
   let vOwners = [], voEd = null, voSure = '', voN = 0;
   const voOpen = new Set(), VTYPES = ['Car', 'Van', 'Mini coach', 'Coach', 'SUV'], plate = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const bankIn = (o, p) => Object.fromEntries(bankKeys.map((k) => [k, o[p + k] || '']));
-  /* The record as owner > vehicles > drivers, and back. */
+  /* The record as an owner with vehicles and drivers, and back. */
   function voTree(o) {
-    const t = { name: o.name || '', short: o.short || '', phone: o.phone || '', bank: bankIn(o, ''), cars: [] }, idx = (re) => [...new Set(Object.keys(o).map((k) => (re.exec(k) || [])[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
-    idx(/^v(\d+)/).forEach((i) => t.cars.push({ type: o[`v${i}t`] || '', no: o[`v${i}n`] || '', drivers: idx(new RegExp(`^v${i}d(\\d+)`)).map((j) => { const p = `v${i}d${j}`; return { name: o[p + 'n'] || '', short: o[p + 's'] || '', bank: bankIn(o, p) }; }) }));
-    return t;
+    const idx = (re) => [...new Set(Object.keys(o).map((k) => (re.exec(k) || [])[1]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), seen = new Set();
+    return { name: o.name || '', short: o.short || '', phone: o.phone || '', bank: bankIn(o, ''), cars: idx(/^(v\d+)[tn]$/).map((p) => ({ type: o[p + 't'] || '', no: o[p + 'n'] || '' })),
+      drivers: [...idx(/^(d\d+)\D/), ...idx(/^(v\d+d\d+)/)].map((p) => ({ name: o[p + 'n'] || '', short: o[p + 's'] || '', bank: bankIn(o, p) })).filter((d) => { const k = JSON.stringify(d); return !seen.has(k) && seen.add(k); }) };
   }
   function voFlat(t) {
     const o = { name: t.name, short: t.short, phone: t.phone, ...t.bank };
-    t.cars.forEach((c, i) => { o[`v${i}t`] = c.type; o[`v${i}n`] = c.no; c.drivers.forEach((d, j) => { const p = `v${i}d${j}`; o[p + 'n'] = d.name; o[p + 's'] = d.short; bankKeys.forEach((k) => { o[p + k] = d.bank[k]; }); }); });
+    t.cars.forEach((c, i) => { o[`v${i}t`] = c.type; o[`v${i}n`] = c.no; });
+    t.drivers.forEach((d, i) => { const p = 'd' + i; o[p + 'n'] = d.name; o[p + 's'] = d.short; bankKeys.forEach((k) => { o[p + k] = d.bank[k]; }); });
     return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
   }
   const voBox = (k, l, v, max = 200, more = '') => { voN += 1; return `<div><label for="vo_${voN}">${l}</label><input id="vo_${voN}" data-k="${k}" value="${esc(v || '')}" maxlength="${max}" autocomplete="off" ${more}></div>`; };
   const voBank = (b) => `<h3>Bank details</h3><div class="g2">${bankKeys.map((k) => voBox(k, BANK[k], b && b[k], 200, /No|Code/.test(k) ? 'inputmode="numeric"' : '')).join('')}</div>`;
   const voEl = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h; return d; };
-  function voDriver(car, d = {}) {
-    const el = voEl('vd', `<div class="hd"><b></b><button type="button" class="d">Remove driver</button></div><div class="g2">${voBox('name', 'Driver name', d.name)}${voBox('short', 'Short name', d.short, 60)}</div>${voBank(d.bank)}`);
-    el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; car.querySelector('.vds').append(el); voNames(); return el;
-  }
-  function voCar(c = { drivers: [{}] }) {
-    const el = voEl('cbox vc', `<div class="hd"><b></b><button type="button" class="d">Remove vehicle</button></div><div class="g2">${voBox('type', 'Vehicle type', c.type, 100, 'list="vo_types" placeholder="Choose or type"')}${voBox('no', 'Vehicle number', c.no, 40)}</div><div class="vds"></div><div class="row"><button type="button" class="vda">+ Add driver</button></div>`);
-    el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; el.querySelector('.vda').onclick = () => { dirty = true; voDriver(el).querySelector('input').focus(); };
-    $('vo_cars').append(el); c.drivers.forEach((d) => voDriver(el, d)); voNames(); return el;
-  }
-  const voNames = () => document.querySelectorAll('#vo_cars .vc').forEach((c, i) => { c.querySelector('.hd b').textContent = 'Vehicle ' + (i + 1); c.querySelectorAll('.vd').forEach((d, j) => { d.querySelector('b').textContent = 'Driver ' + (j + 1); }); });
+  const voAdd = (box, cls, h) => { const el = voEl('cbox ' + cls, h); el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; $(box).append(el); voNames(); return el; };
+  const voCar = (c = {}) => voAdd('vo_cars', 'vc', `<div class="hd"><b></b><button type="button" class="d">Remove vehicle</button></div><div class="g2">${voBox('type', 'Vehicle type', c.type, 100, 'list="vo_types" placeholder="Choose or type"')}${voBox('no', 'Vehicle number', c.no, 40)}</div>`);
+  const voDriver = (d = {}) => voAdd('vo_drs', 'vd', `<div class="hd"><b></b><button type="button" class="d">Remove driver</button></div><div class="g2">${voBox('name', 'Driver name', d.name)}${voBox('short', 'Short name', d.short, 60)}</div>${voBank(d.bank)}`);
+  const voNames = () => [['vo_cars', 'Vehicle '], ['vo_drs', 'Driver ']].forEach(([box, t]) => [...$(box).children].forEach((el, i) => { el.querySelector('.hd b').textContent = t + (i + 1); }));
   function openVo(was = null) {
-    if (!canOps() || staffOn !== true) return; const t = was ? voTree(was) : { cars: [{ drivers: [{}] }] }; voEd = { was }; say('vo_msg', '');
-    $('vo_f').innerHTML = `<h3>${was ? 'Change owner' : 'New owner'}</h3><div id="vo_own"><div class="g3">${voBox('name', 'Owner name', t.name)}${voBox('short', 'Short name', t.short, 60)}${voBox('phone', 'Phone number', t.phone, 100, 'type="tel"')}</div>${voBank(t.bank)}</div><div id="vo_cars"></div><datalist id="vo_types">${[...new Set([...VTYPES, ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type)).filter(Boolean)])].map((x) => `<option>${esc(x)}</option>`).join('')}</datalist><div class="row"><button type="button" id="vo_addv">+ Add vehicle</button></div><div class="row"><button class="p" id="vo_go">${was ? 'Save changes' : 'Save owner'}</button><button type="button" id="vo_x">Cancel</button></div><div class="m" id="vo_err" role="alert"></div>`;
-    t.cars.forEach((c) => voCar(c)); dirty = false; $('vo_addv').onclick = () => { dirty = true; voCar().querySelector('input').focus(); }; $('vo_x').onclick = () => { if (leaveForm()) { closeVo(); drawVo(); } };
+    if (!canOps() || staffOn !== true) return; const t = was ? voTree(was) : { cars: [{}], drivers: [{}] }, part = (x) => `<h3 class="shp">${x}</h3>`; voEd = { was }; say('vo_msg', '');
+    $('vo_f').innerHTML = `${part('Owner')}<div id="vo_own"><div class="g3">${voBox('name', 'Owner name', t.name)}${voBox('short', 'Short name', t.short, 60)}${voBox('phone', 'Phone number', t.phone, 100, 'type="tel"')}</div>${voBank(t.bank)}</div>${part('Vehicles')}<div id="vo_cars"></div><datalist id="vo_types">${[...new Set([...VTYPES, ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type)).filter(Boolean)])].map((x) => `<option>${esc(x)}</option>`).join('')}</datalist><div class="row"><button type="button" id="vo_addv">+ Add vehicle</button></div>${part('Drivers')}<div id="vo_drs"></div><div class="row"><button type="button" id="vo_addd">+ Add driver</button></div><div class="row"><button class="p" id="vo_go">${was ? 'Save changes' : 'Save owner'}</button><button type="button" id="vo_x">Cancel</button></div><div class="m" id="vo_err" role="alert"></div>`;
+    t.cars.forEach((c) => voCar(c)); t.drivers.forEach((d) => voDriver(d)); dirty = false; [['vo_addv', voCar], ['vo_addd', voDriver]].forEach(([b, add]) => { $(b).onclick = () => { dirty = true; add().querySelector('input').focus(); }; }); $('vo_x').onclick = () => { if (leaveForm()) { closeVo(); drawVo(); } };
     $('vo_f').classList.remove('hide'); drawVo(); scrollTo(0, 0); $('vo_own').querySelector('input').focus();
   }
   function closeVo() { voEd = null; $('vo_f').textContent = ''; $('vo_f').classList.add('hide'); if (view !== 'qw') { $('vo_q').value = ''; voOpen.clear(); voSure = ''; } say('vo_msg', ''); }
   function readVo() {
-    const get = (el, skip) => { const o = {}; el.querySelectorAll('[data-k]').forEach((x) => { if (!skip || !x.closest(skip)) o[x.dataset.k] = cut(x.value, Number(x.maxLength)).replace(/\s+/g, ' '); }); return { ...o, bank: Object.fromEntries(bankKeys.map((k) => [k, o[k] || ''])) }; };
-    return { ...get($('vo_own')), cars: [...document.querySelectorAll('#vo_cars .vc')].map((c) => ({ el: c, ...get(c, '.vds'), drivers: [...c.querySelectorAll('.vd')].map((d) => ({ el: d, ...get(d) })).filter((d) => d.name || d.short || anyBank(d.bank)) })).filter((c) => c.type || c.no || c.drivers.length) };
+    const get = (el) => { const o = { el }; el.querySelectorAll('[data-k]').forEach((x) => { o[x.dataset.k] = cut(x.value, Number(x.maxLength)).replace(/\s+/g, ' '); }); return { ...o, bank: Object.fromEntries(bankKeys.map((k) => [k, o[k] || ''])) }; };
+    return { ...get($('vo_own')), cars: [...$('vo_cars').children].map(get).filter((c) => c.type || c.no), drivers: [...$('vo_drs').children].map(get).filter((d) => d.name || d.short || anyBank(d.bank)) };
   }
   function drawVo() {
     if (view !== 'qw') return; $('vo_top').classList.toggle('hide', !canOps() || staffOn !== true || !!voEd); $('vo_q').classList.toggle('hide', !vOwners.length);
     const q = same($('vo_q').value), p = plate($('vo_q').value), bank = (b) => (anyBank(b) ? 'Bank: ' + esc(bankLine(b)) : ''), nm = (x) => esc(x.name) + (x.short ? ` (${esc(x.short)})` : '');
     const l = vOwners.map((o) => ({ o, t: voTree(o) })).filter(({ o, t }) => !q || same(Object.entries(o).filter(([k]) => !['id', 'at', 'by', 'made', 'madeBy'].includes(k)).map(([, v]) => v).join(' ')).includes(q) || (p && t.cars.some((c) => plate(c.no).includes(p))));
-    $('vo_l').innerHTML = l.map(({ o, t }) => { const on = voOpen.has(o.id), n = t.cars.reduce((s, c) => s + c.drivers.length, 0);
-      return `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" data-o="${esc(o.id)}" aria-expanded="${on}">${nm(t)}</button><span class="cts"><span>Vehicles: <b>${t.cars.length}</b></span><span>Drivers: <b>${n}</b></span></span></div><div class="hinfo${on ? '' : ' hide'}"><small>${[esc(t.phone), bank(t.bank)].filter(Boolean).join('<br>')}${t.cars.map((c) => `<div style="margin-top:8px"><b>${[c.no, c.type].filter(Boolean).map(esc).join(' · ')}</b>${c.drivers.length ? `<ul>${c.drivers.map((d) => `<li>Driver: ${nm(d)}${anyBank(d.bank) ? '<br>' + bank(d.bank) : ''}</li>`).join('')}</ul>` : '<br>No drivers added yet.'}</div>`).join('') || '<div>No vehicles added yet.</div>'}</small></div></div>${canOps() ? `<div class="row"><button type="button" data-e="${esc(o.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(o.id)}">${voSure === o.id ? 'Sure?' : 'Delete'}</button>` : ''}</div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : vOwners.length ? 'No matches.' : 'No owners saved yet.'}</small>`;
+    $('vo_l').innerHTML = l.map(({ o, t }) => { const on = voOpen.has(o.id), part = (x, l) => `<div style="margin-top:8px"><b>${x}</b>${l.length ? `<ul>${l.map((y) => `<li>${y}</li>`).join('')}</ul>` : '<br>None added yet.'}</div>`;
+      return `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" data-o="${esc(o.id)}" aria-expanded="${on}">${nm(t)}</button><span class="cts"><span>Vehicles: <b>${t.cars.length}</b></span><span>Drivers: <b>${t.drivers.length}</b></span></span></div><div class="hinfo${on ? '' : ' hide'}"><small>${[esc(t.phone), bank(t.bank)].filter(Boolean).join('<br>')}${part('Vehicles', t.cars.map((c) => [c.no, c.type].filter(Boolean).map(esc).join(' · ')))}${part('Drivers', t.drivers.map((d) => nm(d) + (anyBank(d.bank) ? '<br>' + bank(d.bank) : '')))}</small></div></div>${canOps() ? `<div class="row"><button type="button" data-e="${esc(o.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(o.id)}">${voSure === o.id ? 'Sure?' : 'Delete'}</button>` : ''}</div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : vOwners.length ? 'No matches.' : 'No owners saved yet.'}</small>`;
   }
   $('vo_new').onclick = () => openVo(); $('vo_q').oninput = drawVo; $('vo_back').onclick = () => { if (leaveForm()) show('lw'); };
   $('vo_f').oninput = () => { dirty = true; say('vo_err', ''); };
@@ -1851,7 +1846,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (ed) { if (leaveForm()) openVo(vOwners.find((x) => x.id === ed)); return; }
     if (voSure !== id) { voSure = id; drawVo(); setTimeout(() => { if (voSure === id) { voSure = ''; drawVo(); } }, 4000); return; }
     voSure = ''; const o = vOwners.find((x) => x.id === id); if (!canRun() || !o) return;
-    try { await send(() => F.remove(at('lists/vehicleOwners/' + id))); say('vo_msg', `${o.name} is deleted, with the vehicles and drivers.`); } catch (x) { say('vo_msg', why(x), true); } drawVo();
+    try { await send(() => F.remove(at('lists/vehicleOwners/' + id))); say('vo_msg', `${o.name} is deleted, with their vehicles and drivers.`); } catch (x) { say('vo_msg', why(x), true); } drawVo();
   };
   $('vo_f').onsubmit = async (e) => {
     e.preventDefault(); if (!voEd || !canOps() || $('vo_go').disabled) return; const { was } = voEd, t = readVo(), bad = (m, el, k = 'name') => { say('vo_err', m, true); if (el) el.querySelector(`[data-k=${k}]`).focus(); };
@@ -1862,8 +1857,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       if (!plate(c.no)) { bad('Type the vehicle number, or remove the vehicle.', c.el, 'no'); return; }
       const other = vOwners.find((x) => (!was || x.id !== was.id) && voTree(x).cars.some((y) => plate(y.no) === plate(c.no)));
       if (other || mine.has(plate(c.no))) { bad(other ? `Vehicle ${c.no} is already saved under ${other.name}.` : `Vehicle ${c.no} is in this form twice.`, c.el, 'no'); return; } mine.add(plate(c.no));
-      const d = c.drivers.find((x) => !x.name); if (d) { bad(`Type the name of the driver of ${c.no}, or remove the driver.`, d.el); return; }
     }
+    const noName = t.drivers.find((x) => !x.name); if (noName) { bad('Type the name of the driver, or remove the driver.', noName.el); return; }
     const now = was && vOwners.find((x) => x.id === was.id); if (was && (!now || now.at !== was.at)) { bad(`Someone else ${now ? 'changed' : 'deleted'} this owner while you were typing. Press Cancel${now ? ', then Edit again' : ''}.`); return; }
     const ms = String(Date.now()), rec = { ...voFlat(t), at: ms, by: me, made: (was && was.made) || ms, madeBy: (was && was.madeBy) || me }, id = was ? was.id : F.push(at('lists/vehicleOwners')).key;
     $('vo_go').disabled = true; say('vo_err', 'Saving...');
