@@ -349,6 +349,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   }
   /* Shown only when the list is longer than the screen and holds more than one letter. */
   function drawAz() {
+    if (lpSel && !lpSel.offsetParent) lpShut();
     azFrame = 0; const rows = azRows(), has = new Set(rows.map((r) => r.l)), on = !!role && has.size > 1 && document.documentElement.scrollHeight > innerHeight + 150;
     $('az').classList.toggle('hide', !on); $('order').classList.toggle('hide', view !== 'lw' || !(on || (azOrder && rows.length > 1)));
     $('o_new').setAttribute('aria-pressed', !azOrder); $('o_az').setAttribute('aria-pressed', azOrder);
@@ -365,16 +366,83 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     document.querySelectorAll('.azhit').forEach((x) => x.classList.remove('azhit')); void r.el.offsetWidth; r.el.classList.add('azhit');
     $('azb').textContent = r.l; $('azb').classList.remove('hide');
   }
-  $('az').innerHTML = AZ.map((l) => `<span>${l}</span>`).join('');
-  let azHeld = '';
-  const azAt = (e) => { const b = $('az').getBoundingClientRect(), i = Math.min(AZ.length - 1, Math.max(0, Math.floor((e.clientY - b.top) / b.height * AZ.length))); if (AZ[i] !== azHeld) { azHeld = AZ[i]; goLetter(azHeld); } };
-  const azEnd = () => { azHeld = ''; $('azb').classList.add('hide'); };
-  $('az').onpointerdown = (e) => { e.preventDefault(); $('az').setPointerCapture(e.pointerId); azHeld = ''; azAt(e); };
-  $('az').onpointermove = (e) => { if (azHeld) azAt(e); };
-  $('az').onpointerup = $('az').onpointercancel = $('az').onlostpointercapture = azEnd;
+  /* Pressing a letter, or sliding over them, calls go with each letter that is reached. */
+  function railOn(el, go, end = () => {}) {
+    let held = '';
+    const to = (e) => { const b = el.getBoundingClientRect(), i = Math.min(AZ.length - 1, Math.max(0, Math.floor((e.clientY - b.top) / b.height * AZ.length))); if (AZ[i] !== held) { held = AZ[i]; go(held); } };
+    el.innerHTML = AZ.map((l) => `<span>${l}</span>`).join(''); 
+    /* This, and not the same on pointerdown, keeps the cursor in the box whose list is open. */
+    el.onmousedown = (e) => e.preventDefault();
+    el.onpointerdown = (e) => { el.setPointerCapture(e.pointerId); held = ''; to(e); };
+    el.onpointermove = (e) => { if (held) to(e); };
+    el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => { held = ''; end(); };
+  }
+  railOn($('az'), goLetter, () => $('azb').classList.add('hide'));
   $('o_new').onclick = () => setOrder(false); $('o_az').onclick = () => setOrder(true);
   new MutationObserver(soonAz).observe(document.querySelector('.wrap'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', soonAz);
+  /* The same letters inside an open list. items gives its names as { el, l }, from A to Z. */
+  function listRail(list, items) {
+    const el = document.createElement('div'), big = document.createElement('div'); el.className = 'lrail hide'; big.className = 'lbig hide'; el.setAttribute('aria-hidden', 'true'); big.setAttribute('aria-hidden', 'true'); list.after(el, big);
+    railOn(el, (l) => {
+      const all = items(), n = AZ.indexOf(l), x = all.find((k) => AZ.indexOf(k.l) >= n) || all[all.length - 1]; if (!x) return;
+      list.scrollTop += x.el.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientTop;
+      list.querySelectorAll('.azhit').forEach((k) => k.classList.remove('azhit')); void x.el.offsetWidth; x.el.classList.add('azhit'); big.textContent = x.l; big.classList.remove('hide');
+    }, () => big.classList.add('hide'));
+    return (on) => { const has = new Set(on ? items().map((x) => x.l) : []), yes = has.size > 1; el.classList.toggle('hide', !yes); list.classList.toggle('railed', yes); if (!yes) big.classList.add('hide'); else [...el.children].forEach((k) => k.classList.toggle('no1', !has.has(k.textContent))); };
+  }
+  const LONG = 8;
+
+  /* ---------- a dropdown with many names opens as a list with the letters beside it. The dropdown itself keeps the value, so the forms work as before ---------- */
+  let lpSel = null, lpKeys = false, lpNow = -1, lpText = '', lpAt = 0, lpTop = 0;
+  const lpItems = () => [...$('lpl').querySelectorAll('[data-i]')], lpNames = () => lpItems().filter((el) => el.dataset.l).map((el) => ({ el, l: el.dataset.l }));
+  const lpRail = listRail($('lpl'), lpNames);
+  /* The names in it, without the choices that are no name. Groups: only the last one is the full list. */
+  const nameOpts = (s) => { const g = s.querySelectorAll('optgroup'); return [...(g.length ? g[g.length - 1] : s).querySelectorAll('option')].filter((o) => o.value && o.value !== '*'); };
+  function lpMark(s) { const l = nameOpts(s); s.classList.toggle('lp', s.id === 'g_to' ? l.length > 1 : l.length >= LONG && new Set(l.map((o) => letterOf(o.text))).size > 1); if (lpSel === s) { if (s.matches('.lp')) lpDraw(); else lpShut(); } }
+  function picker(s) {
+    const w = document.createElement('span'); w.className = 'lw' + (s.matches('.nm') ? ' nmw' : ''); s.replaceWith(w); w.append(s);
+    w.onclick = () => { if (s.matches('.lp')) lpOpen(s, false); };
+    s.addEventListener('keydown', (e) => { if (s.matches('.lp') && ([' ', 'Enter', 'F4'].includes(e.key) || (e.altKey && /^Arrow(Up|Down)$/.test(e.key)))) { e.preventDefault(); lpOpen(s, true); } });
+    new MutationObserver(() => lpMark(s)).observe(s, { childList: true, subtree: true }); lpMark(s);
+  }
+  function lpDraw() {
+    const s = lpSel, names = new Set(nameOpts(s)), line = (o) => `<div role="option" id="lp${o.index}" data-i="${o.index}"${names.has(o) ? ` data-l="${letterOf(o.text)}"` : ''} aria-selected="${o.index === s.selectedIndex}">${esc(o.text)}</div>`;
+    let html;
+    if (s.querySelector('optgroup')) html = [...s.children].map((c) => (c.label && c.tagName === 'OPTGROUP' ? `<p>${esc(c.label)}</p>` + [...c.children].map(line).join('') : line(c))).join('');
+    else { const all = [...s.options], a = all.filter((o) => names.has(o)).sort((x, y) => x.text.localeCompare(y.text, undefined, { sensitivity: 'base', numeric: true })); html = [...all.filter((o) => !o.value), ...a, ...all.filter((o) => o.value === '*')].map(line).join(''); }
+    const top = $('lpl').scrollTop; $('lpl').innerHTML = html; $('lpl').scrollTop = top; lpNow = Math.max(0, lpItems().findIndex((x) => +x.dataset.i === s.selectedIndex)); lpRail(true); lpHere(false);
+  }
+  function lpHere(scroll = true) { const l = lpItems(); l.forEach((x, i) => x.classList.toggle('now', i === lpNow)); if (!l[lpNow]) return; $('lpl').setAttribute('aria-activedescendant', l[lpNow].id); if (scroll) l[lpNow].scrollIntoView({ block: 'nearest' }); }
+  function lpOpen(s, keys) {
+    if (s.matches(':disabled')) return;
+    lpSel = s; lpKeys = keys; lpText = ''; const b = s.getBoundingClientRect(); lpTop = b.top; const p = $('lp'), phone = innerWidth <= 640;
+    $('lpb').classList.remove('hide'); p.classList.remove('hide'); p.classList.toggle('sheet', phone); p.style.cssText = '';
+    $('lpl').setAttribute('aria-label', s.getAttribute('aria-label') || (s.labels[0] || {}).textContent || 'Choose'); $('lpl').scrollTop = 0; lpDraw();
+    if (!phone) {
+      const w = Math.min(Math.max(b.width, 260), innerWidth - 16), under = innerHeight - b.bottom - 12, over = b.top - 12, up = under < 300 && over > under;
+      p.style.cssText = `width:${w}px;left:${Math.max(8, Math.min(b.left, innerWidth - w - 8))}px;max-height:${Math.min(440, Math.max(160, up ? over : under))}px;${up ? `bottom:${innerHeight - b.top + 4}px` : `top:${b.bottom + 4}px`}`;
+    }
+    $('lpl').focus({ preventScroll: true }); const x = lpItems()[lpNow]; if (x && lpNow) $('lpl').scrollTop = x.offsetTop - $('lpl').clientHeight / 2;
+  }
+  function lpShut() { const s = lpSel; if (!s) return; lpSel = null; $('lp').classList.add('hide'); $('lpb').classList.add('hide'); $('lpl').textContent = ''; lpRail(false); if (lpKeys && s.isConnected) s.focus({ preventScroll: true }); }
+  function lpTake(el) {
+    const s = lpSel, i = el && +el.dataset.i; lpShut(); if (!el || i === s.selectedIndex) return;
+    s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  $('lpl').onclick = (e) => { const o = e.target.closest('[data-i]'); if (o) lpTake(o); };
+  $('lpb').onclick = lpShut;
+  $('lpl').onkeydown = (e) => {
+    const l = lpItems(), k = e.key, go = { ArrowDown: lpNow + 1, ArrowUp: lpNow - 1, Home: 0, End: l.length - 1, PageDown: lpNow + 8, PageUp: lpNow - 8 }[k];
+    if (go !== undefined) { e.preventDefault(); lpNow = Math.max(0, Math.min(l.length - 1, go)); lpHere(); }
+    else if (k === 'Enter' || (k === ' ' && !lpText)) { e.preventDefault(); lpTake(l[lpNow]); }
+    else if (k === 'Escape' || k === 'Tab') { e.preventDefault(); e.stopPropagation(); lpKeys = true; lpShut(); }
+    else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); lpText = (e.timeStamp - lpAt < 900 ? lpText : '') + k.toLowerCase(); lpAt = e.timeStamp; const i = l.findIndex((x) => x.dataset.l && same(x.textContent).startsWith(lpText)); if (i >= 0) { lpNow = i; lpHere(); } }
+  };
+  addEventListener('resize', () => { if (lpSel && !$('lp').matches('.sheet')) lpShut(); });
+  /* Only when the page has really moved: the last bit of an earlier scroll may still arrive after the list is open. */
+  document.addEventListener('scroll', () => { if (lpSel && !$('lp').matches('.sheet') && Math.abs(lpSel.getBoundingClientRect().top - lpTop) > 30) lpShut(); });
+  ['f_hotel', 'r_hotel', 'z_hotel', 'f_nat', 'f_fh_l', 'f_rs_l', 's_fh_l', 's_res_l', 'g_to'].forEach((i) => picker($(i)));
 
   /* ---------- list and voucher ---------- */
   /* The filter under the search box. Both lists go by voucher date; payment vouchers also by our company, bank and account. */
@@ -487,8 +555,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* A box to type in, with a list of names under it. pick gets the chosen name, or nothing when Enter is pressed on what was typed. */
   function combo(box, list, id, names, pick, none, short = () => '') {
     let now = -1, all = true;
+    const rail = listRail(list, () => [...list.querySelectorAll('[data-n]')].map((el) => ({ el, l: letterOf(el.dataset.n) })));
     const open = () => !list.classList.contains('hide');
-    function shut() { list.classList.add('hide'); list.textContent = ''; box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); now = -1; }
+    function shut() { list.classList.add('hide'); list.textContent = ''; rail(false); box.setAttribute('aria-expanded', 'false'); box.removeAttribute('aria-activedescendant'); now = -1; }
     /* Names that start with the typed letters come first, then those with a word that does, then the rest. */
     function draw() {
       const q = all ? '' : same(box.value), rank = (n) => { const l = [same(n), same(short(n))]; return l.some((s) => s && s.startsWith(q)) ? 0 : l.some((s) => s.includes(' ' + q)) ? 1 : 2; };
@@ -496,7 +565,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
       if (!l.length) { shut(); if (none && !q && !names().length) { list.innerHTML = `<p>${esc(none)}</p>`; list.classList.remove('hide'); } return; }
       now = Math.min(now, l.length - 1);
       list.innerHTML = l.map((n, i) => `<div role="option" id="${id}${i}" data-n="${esc(n)}" aria-selected="${i === now}">${esc(n)}${short(n) ? ` (${esc(short(n))})` : ''}</div>`).join('');
-      list.classList.remove('hide'); box.setAttribute('aria-expanded', 'true');
+      list.classList.remove('hide'); box.setAttribute('aria-expanded', 'true'); rail(!q && l.length >= LONG);
       if (now >= 0) { box.setAttribute('aria-activedescendant', id + now); list.children[now].scrollIntoView({ block: 'nearest' }); } else box.removeAttribute('aria-activedescendant');
     }
     const show = () => { if (!open()) { all = true; now = -1; draw(); } };
@@ -1659,6 +1728,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const d = document.createElement('div'); d.className = 'lr';
     d.innerHTML = `<select class="nm" aria-label="Nominal code">${nomOpts('')}</select><select class="ec" aria-label="Expense code">${codeOpts(l.c)}</select><input maxlength="300" placeholder="Description" aria-label="Description" value="${esc(l.d)}"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount" aria-label="Amount" value="${esc(l.a)}"><button type="button" aria-label="Remove line">✕</button>`;
     d.querySelector('.nm').onchange = () => { dirty = true; };
+    picker(d.querySelector('.nm')); picker(d.querySelector('.ec'));
     const s = d.querySelector('.ec'); s.dataset.was = s.value;
     s.onchange = () => { if (s.value === '*') { s.value = s.dataset.was; codeBox(d); return; } if (xLine === d) codeBox(null); const old = codes()[s.dataset.was]; if (s.value) useCode(d, s.value); else { const i = d.querySelector('input'); if (i.value === old) i.value = ''; s.dataset.was = ''; } };
     d.lastChild.onclick = () => { if (xLine === d) codeBox(null); d.remove(); dirty = true; drawTotal(); }; $('lines').append(d);
@@ -1990,7 +2060,23 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; }); s.hostDel = $('s_hdel').checked ? '1' : '';
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  $('bexp').onclick = () => { dl('reservation-backup-' + today() + '.json', JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} }), 'application/json'); say('bmsg', 'Backup file downloaded.'); };
+  const backup = () => JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} });
+  /* Chrome and Edge on a computer ask where to save it. Other browsers put it with their downloads. */
+  $('bexp').onclick = async () => {
+    if (!canRun() || $('bexp').disabled) return;
+    if (!bookings || !payments || staffOn === null) { say('bmsg', 'The data is still loading. Try again in a moment.', true); return; }
+    const name = 'reservation-backup-' + today() + '.json', got = () => `${many(bookings.length, 'reservation voucher')} and ${many(payments.length, 'payment voucher')}, with the hotels, suppliers and settings. Keep this file private, because it has bank details.`;
+    const load = () => { const text = backup(), n = got(); dl(name, text, 'application/json'); say('bmsg', `Backup saved in your Downloads as ${name}: ${n}`); };
+    if (!window.showSaveFilePicker) { load(); return; }
+    $('bexp').disabled = true;
+    try {
+      let f; try { f = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Backup file', accept: { 'application/json': ['.json'] } }] }); }
+      catch (e) { if (e.name === 'AbortError') say('bmsg', 'No backup was saved, because no place was chosen.', true); else load(); return; }
+      /* Signed out or no longer a host while the window was open. */
+      if (!canRun() || !bookings || !payments) return;
+      say('bmsg', 'Saving the backup...'); const text = backup(), n = got(), w = await f.createWritable(); await w.write(text); await w.close(); say('bmsg', `Backup saved as ${f.name}: ${n}`);
+    } catch (e) { say('bmsg', 'The backup could not be saved there. Choose another place and try again.', true); } finally { $('bexp').disabled = false; }
+  };
   $('bimp').onclick = () => $('impf').click();
   $('impf').onchange = async function () {
     const f = this.files[0]; if (!f) return;
