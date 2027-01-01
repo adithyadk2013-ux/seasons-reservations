@@ -234,9 +234,10 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  </div>
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
-  <form id="uf"><label for="u_cat">Category</label><select id="u_cat"></select><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
+  <div class="row hide" id="u_top" style="margin:0 0 10px"><button type="button" class="p" id="u_new">New supplier</button></div>
+  <form id="uf" class="hide"><label for="u_cat">Category</label><select id="u_cat"></select><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
    <div id="u_accts"></div><div class="row"><button type="button" id="u_add_acct">+ Add bank account</button></div>
-   <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x" class="hide">Cancel</button></div></form>
+   <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x">Cancel</button></div></form>
   <div class="m" id="umsg" role="status"></div>
   <div id="u_cats" role="group" aria-label="Supplier categories"></div>
   <input id="u_q" type="search" placeholder="Search name, bank..." aria-label="Search suppliers" style="margin-top:14px">

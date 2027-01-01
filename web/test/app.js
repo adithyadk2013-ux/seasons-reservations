@@ -953,7 +953,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const watch = () => { off = F.onValue(at('suppliers'), (s) => { supOn = true; suppliers = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { const first = supOn !== false; supOn = false; suppliers = []; if (first) fresh(); again = setTimeout(watch, 5000); }); };
     supStop = () => { clearTimeout(again); off(); }; watch();
   }
-  let uEdit = null, uSure = '';
+  let uEdit = null, uNew = false, uSure = ''; /* like the hotels: the form is only there while a supplier is being added (uNew) or edited (uEdit) */
   /* The kinds of suppliers. uCat is the open one: '' shows all, NOCAT those saved before there were kinds. */
   const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Other'], NOCAT = 'No category yet', catOf = (h) => (CATS.includes(h.cat) ? h.cat : NOCAT);
   let uCat = '';
@@ -961,9 +961,10 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...(CATS.includes(o.cat) ? { cat: o.cat } : {}), ...bankFields(o.banks || accountsOf(o)) });
   /* nom: a nominal code given to a supplier when that was still possible. It is no longer shown, only kept. */
   const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', cat: $('u_cat').value, banks: readBanks('u') });
-  function editSup(h) {
-    uEdit = h; $('u_cat').value = CATS.find((c) => c === (h ? h.cat : uCat)) || ''; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
-    $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
+  const formSup = () => { $('uf').classList.toggle('hide', supOn !== true || !(uNew || uEdit)); $('u_top').classList.toggle('hide', supOn !== true || uNew || !!uEdit); };
+  function editSup(h, add = false) {
+    uEdit = h; uNew = add; formSup(); $('u_cat').value = CATS.find((c) => c === (h ? h.cat : uCat)) || ''; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
+    $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier';
   }
   /* ---------- nominal codes: each with its description, chosen for the expenses of a payment ---------- */
   /* Two lists on one page: the nominal codes, and the DMC nominal codes, for the vouchers of Seasons Holidays DMC. nList is the open one. */
@@ -1003,7 +1004,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   };
   function closeSup() { uCat = ''; $('u_cats').textContent = ''; editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
   function drawSup() {
-    $('uf').classList.toggle('hide', supOn !== true); $('u_q').classList.toggle('hide', supOn !== true); $('u_cats').classList.toggle('hide', supOn !== true);
+    formSup(); $('u_q').classList.toggle('hide', supOn !== true); $('u_cats').classList.toggle('hide', supOn !== true);
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
@@ -1015,6 +1016,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
+  $('u_new').onclick = () => { editSup(null, true); say('umsg', ''); $($('u_cat').value ? 'u_name' : 'u_cat').focus(); };
   $('u_cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; uCat = b.dataset.c; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = CATS.includes(uCat) ? uCat : ''; drawSup(); };
   $('ulist').onclick = (e) => {
     const b = e.target.closest('[data-e],[data-d]'); if (!b) return;
@@ -1035,7 +1037,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     editSup(null);
     try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); if (uCat && uCat !== o.cat) { uCat = o.cat; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = uCat; } drawSup(); say('umsg', `${o.name}${was ? ' saved in ' : ' added to '}${o.cat}.`); }
-    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_cat').value = typed.cat; $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
+    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was, !was); $('u_cat').value = typed.cat; $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
   };
 
   /* ---------- the Excel files for the banks: kBank is the open one, kAcc the account that pays ---------- */
