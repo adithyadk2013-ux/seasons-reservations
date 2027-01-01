@@ -10,7 +10,7 @@
     r = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
     [c, base].forEach((k) => { k.width = Math.ceil(w * r); k.height = Math.ceil(h * r); });
     const b = base.getContext('2d'); b.scale(r, r);
-    b.fillStyle = dark.matches ? 'rgba(255,255,255,.07)' : 'rgba(30,50,95,.10)';
+    b.fillStyle = dark.matches ? 'rgba(255,255,255,.07)' : 'rgba(40,60,50,.10)';
     b.beginPath();
     for (let i = GAP / 2; i < w; i += GAP) for (let j = GAP / 2; j < h; j += GAP) { b.moveTo(i + 1.2, j); b.arc(i, j, 1.2, 0, 7); }
     b.fill(); paint(performance.now());

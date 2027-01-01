@@ -1,5 +1,7 @@
 # The app on AWS
 
+> Not in use. These files were made when the new app was in `web/test/`. It is now in `web/`, and the previous app is in `web/old/`, so `build.py` and `pages.mjs` must be changed before anyone uses them.
+
 The same app files as on GitHub Pages, without Firebase. `template.yaml` creates everything in one go.
 
 | Part | What it does |

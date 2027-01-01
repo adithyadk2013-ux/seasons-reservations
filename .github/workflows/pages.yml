@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: for f in web/*.js web/test/*.js aws/*.js aws/server/*.mjs; do node --check "$f"; done
+      - run: for f in web/*.js web/old/*.js aws/*.js aws/server/*.mjs; do node --check "$f"; done
       # The version on each address stops a browser from mixing a new page with old code.
       - run: |
-          for d in web web/test; do
+          for d in web web/old; do
             cp database.rules.json $d/
             sed -i -E "s/(src=\"[a-z\/.]+\.js)\"/\1?v=${GITHUB_SHA::10}\"/g" $d/index.html
             test "$(grep -o "?v=${GITHUB_SHA::10}" $d/index.html | wc -l)" = "$(grep -o "<script src=" $d/index.html | wc -l)"
