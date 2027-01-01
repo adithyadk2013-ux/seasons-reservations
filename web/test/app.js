@@ -1673,8 +1673,18 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const opt = (v, t = v) => `<option value="${esc(v)}">${esc(t)}</option>`, l = c ? inCat(c) : [];
     $('g_tcat').innerHTML = opt('', 'Choose the category...') + [INNS, ...cats(), ...(c === NOCAT || inCat(NOCAT).length ? [NOCAT] : [])].map((x) => opt(x)).join(''); $('g_tcat').value = c;
     $('g_to').innerHTML = opt('', !c ? 'Choose the category first' : l.length || n ? 'Choose the name...' : 'No names in this category') + (n && !l.some((h) => h.name === n) ? opt(n) : '') + l.map((h) => opt(h.name, h.name + (c !== INNS && h.short ? ` (${h.short})` : ''))).join(''); $('g_to').value = n; $('g_to').disabled = !c;
-    say('g_tom', c && !l.length && !n ? `Nothing is saved here yet. Add it on the ${c === INNS ? 'Hotels' : 'Suppliers'} page first.` : '');
+    /* Other: the name is typed. The list behind it holds the same name, so the rest of the form works alike. */
+    const free = c === 'Other', s = free && named(suppliers, n); $('g_to').classList.toggle('hide', free); $('g_tonb').classList.toggle('hide', !free); $('g_tol1').htmlFor = free ? 'g_ton' : 'g_to'; if (!free) shutTo();
+    if (toName($('g_ton').value) !== n) $('g_ton').value = n;
+    if (free) say('g_tom', !n ? 'Type the name here, and the bank details in the boxes below.' : !s ? 'New name. Type the bank details in the boxes below. When you save the voucher, you are asked if you want to keep them in Suppliers.' : catOf(s) !== c ? `${s.name} is already saved in ${catOf(s)}.` : '');
+    else say('g_tom', c && !l.length && !n ? `Nothing is saved here yet. Add it on the ${c === INNS ? 'Hotels' : 'Suppliers'} page first.` : '');
   }
+  /* A typed name keeps its saved spelling, and a short name stands for the full one. */
+  const toName = (v) => { const t = cut(String(v || '').replace(/\s+/g, ' '), 200), s = named(suppliers, t) || suppliers.find((h) => t && h.short && same(h.short) === same(t)), p = !s && t && (payments || []).find((x) => same(x.payTo) === same(t)); return s ? s.name : p ? p.payTo : t; };
+  function typedTo(v) { shutTo(); if (toCat() !== 'Other') return; $('g_ton').value = toName(v); drawTo('Other', $('g_ton').value); fillBank(); drawBank(); }
+  const toBox = combo($('g_ton'), $('g_tol'), 'g_to', () => inCat('Other').map((h) => h.name), (n) => { if (n) dirty = true; typedTo(n ?? $('g_ton').value); }, '', shortOf), shutTo = toBox.shut;
+  $('g_ton').addEventListener('input', () => { hotelTo = ''; drawTo('Other', toName($('g_ton').value)); });
+  $('g_ton').onblur = () => typedTo($('g_ton').value);
   /* A hotel, for a reservation voucher; or nobody. */
   const setHotel = (v) => drawTo(v ? INNS : '', v ? (named(hotels, v) || { name: v }).name : '');
   /* The reservation vouchers of the tour number that is typed. */
@@ -1688,7 +1698,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     const k = tourKey($('g_tno').value), l = (payments || []).filter((p) => k && tourKey(p.tourNo) === k && !p.cancelled).sort((a, b) => (a.created || 0) - (b.created || 0));
     $('g_prev').innerHTML = l.length ? `<div class="note"><b>${many(l.length, 'other payment')} for this tour number</b>${l.map((p) => `<div>${[payNoOf(p), p.payTo, p.cur + ' ' + PV.money(PV.full(p)), fd(p.date)].filter(Boolean).map(esc).join(' · ')}</div>`).join('')}</div>` : '';
   }
-  const drawPayPicks = () => { drawPrev(); drawTo(); setRes($('g_res').value); drawBank(); };
+  const drawPayPicks = () => { drawPrev(); drawTo(); toBox.redraw(); setRes($('g_res').value); drawBank(); };
   /* Bank details belong to whoever is paid. The voucher stores them as one text, with a line for each box. */
   const BOX = { accName: 'g_accName', accNo: 'g_accNo', bank: 'g_bankn', bankCode: 'g_bankCode', branch: 'g_branch', branchCode: 'g_branchCode' };
   let bankFor = '', bankAuto = '';
@@ -1708,19 +1718,21 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const named = (l, name) => l.find((h) => name && same(h.name) === same(name));
   /* For a name in both lists, the chosen category says which one is paid. */
   const forHotel = () => toCat() === INNS;
-  const lists = (name) => { const l = [named(hotels, name), named(suppliers, name)]; return forHotel() ? l : l.reverse(); };
+  const lists = (name) => { return forHotel() ? [named(hotels, name), named(suppliers, name)] : [named(suppliers, name)]; };
   /* Where the bank details of this name are kept: the hotel list, or else the suppliers. */
-  const keeper = (name) => { const s = named(suppliers, name), h = s && !forHotel() ? null : named(hotels, name); return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
+  const keeper = (name) => { const s = named(suppliers, name), h = forHotel() ? named(hotels, name) : null; return h && canHotel() && bankOn ? { at: 'hotels/', h } : s ? { at: 'suppliers/', h: s } : null; };
   /* From the hotel or supplier list, or else from the last payment to the same name, such as a transport company. */
   function savedBank(name) {
     const h = lists(name).find(hasBank); if (h) return bankText(accountsOf(h)[0]);
     const p = (payments || []).filter((x) => name && same(x.payTo) === same(name) && x.bank && !x.cancelled).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
     return p ? p.bank : '';
   }
+  /* Typed under Other and not saved yet. Correcting the spelling of such a name keeps the bank details typed for it. */
+  const isNew = (n) => supOn === true && toCat() === 'Other' && !!n && !named(suppliers, n);
   /* Another payee gets their own details, so one hotel's account number is never left for another. */
   function fillBank() {
     if (same(payee()) === bankFor) return;
-    const known = savedBank(payee()), kept = bankNow() !== bankAuto && !bankFor;
+    const known = savedBank(payee()), kept = bankNow() !== bankAuto && (!bankFor || (!known && isNew(payee()) && isNew(bankFor)));
     if (kept) bankFor = same(payee()); else setBank(known);
     drawBank();
   }
@@ -1795,15 +1807,22 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     say('gmsg', ''); dirty = false; show('gw'); scrollTo(0, 0);
   }
   /* A saved payment voucher is never changed (the database refuses it too), so everything is shown once more first. */
-  function askSave(o) {
+  function askNew(o) {
+    const b = bankTyped();
+    $('gclash').innerHTML = `<div class="note"><b>Do you want to save ${esc(o.payTo)} in Suppliers?</b><div style="margin-top:8px">It is saved in the category Other, ${anyBank(b) ? 'with these bank details, so next time they are filled in for you.' : 'without bank details, because none are typed.'}</div>${anyBank(b) ? `<div style="margin-top:8px">${esc(bankLine(b))}</div>` : ''}<div class="row"><button type="button" class="p" id="g_keep">Save</button><button type="button" id="g_nokeep">Don't save</button><button type="button" id="g_no3">Go back and change</button></div></div>`;
+    $('g_keep').onclick = () => askSave(o, o.payTo); $('g_nokeep').onclick = () => askSave(o); $('g_no3').onclick = () => { $('gclash').textContent = ''; };
+    say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_keep').focus();
+  }
+  /* keep: the new name that also goes to Suppliers, together with the voucher. */
+  function askSave(o, keep = '') {
     const lkr = PV.lkr(o), row = (k, v) => `<div>${k}: <b>${esc(v)}</b></div>`;
-    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Type', payKind === 'other' ? 'Other payment' : 'Tour payment')}${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${o.lines.filter((l) => l.n).map((l) => row('Nominal code for ' + esc(l.d), nomLine(l))).join('')}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
-    $('g_yes').onclick = () => savePay(true); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
+    $('gclash').innerHTML = `<div class="note"><b>Check this first. It cannot be changed after saving.</b><div style="margin-top:8px">${row('Type', payKind === 'other' ? 'Other payment' : 'Tour payment')}${row('Company', coName(o.co))}${o.ourAcc ? row('Paid from', o.ourBank + ' · ' + o.ourAcc) : ''}${row('Pay to', o.payTo)}${o.lines.filter((l) => l.n).map((l) => row('Nominal code for ' + esc(l.d), nomLine(l))).join('')}${row('Amount', o.cur + ' ' + PV.money(PV.total(o)))}${o.cur === 'LKR' ? '' : lkr === null ? '<div>No exchange rate typed, so there is no LKR amount.</div>' : row('LKR amount', 'LKR ' + PV.money(lkr))}${o.charge ? row('Bank charges (CEFT)', 'LKR ' + PV.money(PV.charge(o))) + (lkr === null ? '' : row('Total in LKR', 'LKR ' + PV.money(PV.paid(o)))) : chargeNow() === null ? row('Bank charges', 'not added, because the bank code is not typed') : ''}${row('Account number', [bankTyped().accNo || 'not typed', bankTyped().bank].filter(Boolean).join(' · '))}${keep ? row('Also saved in Suppliers', keep + ' (Other)') : ''}</div><div class="row"><button type="button" class="p" id="g_yes">Yes, save it</button><button type="button" id="g_no2">Go back and change</button></div></div>`;
+    $('g_yes').onclick = () => savePay(true, keep); $('g_no2').onclick = () => { $('gclash').textContent = ''; };
     say('gmsg', ''); $('gclash').scrollIntoView({ block: 'nearest' }); $('g_yes').focus();
   }
   /* The number got for a voucher that could not be saved is kept for the next try, for the same bank account. */
   let payNo = null;
-  async function savePay(sure) {
+  async function savePay(sure, keep = '') {
     if (saving) return;
     const o = {}; Object.keys(GM).forEach((k) => { o[k] = $(GM[k]).value.trim(); });
     /* Kept on the voucher, so a later change never alters one already made. Cash does not come from the account. */
@@ -1820,9 +1839,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!o.lines.length || o.lines.some((l) => !l.d || !(PV.cents(l.a) > 0))) { say('gmsg', 'Each line needs a description and an amount.', true); return; }
     if (o.cur === 'LKR') o.rate = '';
     else if ($('g_rate').validity.badInput || (o.rate && PV.lkr(o) === null)) { say('gmsg', 'Check the exchange rate.', true); return; }
-    if (sure !== true) { askSave(o); return; }
+    if (sure !== true) { if (isNew(o.payTo)) askNew(o); else askSave(o); return; }
     $('gclash').textContent = '';
-    const plan = bankPlan(), toHotel = plan.how === 'add' || (plan.how && $('g_bup').checked) ? plan : null, bank = bankTyped();
+    const plan = bankPlan(), toHotel = plan.how === 'add' || (plan.how && $('g_bup').checked) ? plan : null, bank = bankTyped(), fresh1 = keep && keep === o.payTo && isNew(keep) ? supOf({ name: keep, cat: 'Other', banks: [bank] }) : null;
     const id = F.push(at('payments')).key; let bad = null, told = '';
     saving = true; $('gsave').disabled = true; say('gmsg', 'Saving...');
     try {
@@ -1842,6 +1861,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!bad && toHotel) {
       /* An empty box never wipes what the hotel has. */
       try { await send(() => F.update(at(toHotel.at + toHotel.h.id), Object.fromEntries(bankKeys.filter((k) => bank[k]).map((k) => [slotKey(k, toHotel.slot), bank[k]])))); told = `Bank details saved for ${toHotel.h.name}.`; } catch (e) { told = `The voucher is saved, but the bank details could not be saved for ${toHotel.h.name}. Add them on the ${toHotel.at === 'hotels/' ? 'Hotels' : 'Supplier bank details'} page.`; }
+    }
+    if (!bad && fresh1 && !named(suppliers, keep)) {
+      try { await send(() => F.set(at('suppliers/' + F.push(at('suppliers')).key), fresh1)); told = `${keep} is saved in Suppliers, under Other.`; } catch (e) { told = `The voucher is saved, but ${keep} could not be saved in Suppliers. Add it on the Suppliers page.`; }
     }
     saving = false; $('gsave').disabled = false;
     if (!bad) { payNo = null; saveTour(o.tourNo, o.guest); }
