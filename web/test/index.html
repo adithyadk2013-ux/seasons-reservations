@@ -185,16 +185,16 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
   <div class="m" id="z_msg" role="status"></div>
  </div>
  <div class="card hide" id="yw">
-  <h2>Hotels (Excel)</h2>
-  <h3 style="margin:14px 0 0;font-size:15px">Add hotels from an Excel file</h3>
-  <div class="m">Fill in the blank Excel file, one row for each hotel, then choose it here. Hotels that are already saved are ignored. You see everything before anything is saved.</div>
+  <h2 id="y_h">Hotels (Excel)</h2>
+  <h3 style="margin:14px 0 0;font-size:15px" id="y_h1">Add hotels from an Excel file</h3>
+  <div class="m" id="y_t1">Fill in the blank Excel file, one row for each hotel, then choose it here. Hotels that are already saved are ignored. You see everything before anything is saved.</div>
   <div class="row"><button type="button" id="y_blank">Download the blank Excel file</button><button type="button" class="p" id="y_pick">Choose the filled Excel file</button><input id="y_file" type="file" accept=".xlsx,.xls" class="hide" aria-label="Excel file"></div>
   <div class="m" id="ymsg" role="status"></div>
   <div id="ylist"></div>
   <div id="y_ask"></div>
   <div class="row hide" id="y_do"><button type="button" class="p" id="y_go">Add hotels</button><button type="button" id="y_x">Clear</button></div>
-  <h3 style="margin:28px 0 0;font-size:15px">Export hotels to an Excel file</h3>
-  <div class="m">All saved hotels with their contact details, bank accounts and people, in the same columns as the blank file.</div>
+  <h3 style="margin:28px 0 0;font-size:15px" id="y_h2">Export hotels to an Excel file</h3>
+  <div class="m" id="y_t2">All saved hotels with their contact details, bank accounts and people, in the same columns as the blank file.</div>
   <div class="row"><button type="button" class="p" id="y_exp">Export to Excel</button><button type="button" id="y_back">Back</button></div>
   <div class="m" id="y_msg" role="status"></div>
  </div>
@@ -234,7 +234,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  </div>
  <div class="card hide" id="uw">
   <h2>Supplier bank details</h2><div id="u_note"></div>
-  <div class="row hide" id="u_top" style="margin:0 0 10px"><button type="button" class="p" id="u_new">New supplier</button></div>
+  <div class="row hide" id="u_top" style="margin:0 0 10px"><button type="button" id="u_xl">Import / Export (Excel)</button><button type="button" class="p" id="u_new">New supplier</button></div>
   <form id="uf" class="hide"><label for="u_cat">Category</label><select id="u_cat"></select><label for="u_name" id="u_nl">Supplier name</label><input id="u_name" maxlength="200" required><label for="u_short">Short name (if any)</label><input id="u_short" maxlength="60" autocomplete="off">
    <div id="u_accts"></div><div class="row"><button type="button" id="u_add_acct">+ Add bank account</button></div>
    <div class="row"><button class="p" id="u_go">Add supplier</button><button type="button" id="u_x">Cancel</button></div></form>

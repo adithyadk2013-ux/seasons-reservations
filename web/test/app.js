@@ -257,7 +257,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; if (tab === 'ops' && !seesOps()) { tab = role === 'accounts' ? 'pay' : 'res'; render(); } watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -305,7 +305,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'uw') drawSup();
     else if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); }
     else if (view === 'dw') { if (canRun()) drawGone(); else show('lw'); }
-    else if (view === 'yw') { if (canHotel()) drawHx(); else show('lw'); }
+    else if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); }
     else if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); }
     else if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); }
     else if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); }
@@ -840,7 +840,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const tell = (t, bad) => { if ($('hmsg')) say('hmsg', t, bad); }, find = (id) => hotels.find((h) => h.id === id);
     const load = (h, add = false) => { hEdit = h; hNew = add; $('hw').textContent = ''; drawHotels(); if (h) { fillHotel(h); scrollTo(0, 0); } if ($('h_name')) $('h_name').focus(); };
     if ($('h_new')) $('h_new').onclick = () => load(null, true);
-    if ($('h_xl')) $('h_xl').onclick = () => { hEdit = null; hNew = false; show('yw'); drawHx(); scrollTo(0, 0); };
+    if ($('h_xl')) $('h_xl').onclick = () => { hEdit = null; hNew = false; openHx('hotels'); };
     $('hclose').onclick = () => { hEdit = null; hNew = false; show('lw'); };
     if ($('h_no')) $('h_no').onclick = () => load(null);
     if ($('h_all')) $('h_all').onclick = () => addHotels(more.map((name) => ({ name }))).then((n) => tell(many(n, 'hotel') + ' added.'), (e) => tell(hotelWhy(e), true));
@@ -879,11 +879,31 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     }; });
   }
 
-  /* ---------- hotels from and to Excel: hxList what the file holds, hxOn the rows that are ticked ---------- */
+  /* ---------- hotels and suppliers from and to Excel: hxK which of the two, hxList what the file holds, hxOn the rows that are ticked ---------- */
+  const HX = {
+    hotels: { one: 'hotel', Many: 'Hotels', all: () => hotels, may: () => canHotel(), why: (x) => hotelWhy(x), back: () => { show('hw'); drawHotels(); }, out: 'All saved hotels with their contact details, bank accounts and people, in the same columns as the blank file.', rows: () => hotels.map((h) => ({ ...h, banks: accountsOf(h), ...perGroup((g) => persons(h, g)) })) },
+    suppliers: { one: 'supplier', Many: 'Suppliers', all: () => suppliers, may: () => canPay(), why: (x) => why(x), back: () => { show('uw'); drawSup(); }, out: 'All saved suppliers with their category and bank accounts, in the same columns as the blank file.', rows: () => suppliers.map((h) => ({ ...h, cat: CATS.includes(h.cat) ? h.cat : '', banks: accountsOf(h) })) },
+  };
+  let hxK = 'hotels';
+  function openHx(k) {
+    hxK = k; const K = HX[k], n = K.Many.toLowerCase(); $('y_h').textContent = K.Many + ' (Excel)'; $('y_h1').textContent = `Add ${n} from an Excel file`; $('y_h2').textContent = `Export ${n} to an Excel file`; $('y_t2').textContent = K.out;
+    $('y_t1').textContent = `Fill in the blank Excel file, one row for each ${K.one}, then choose it here. ${K.Many} that are already saved are ignored. You see everything before anything is saved.`;
+    show('yw'); drawHx(); scrollTo(0, 0);
+  }
   let hxList = null, hxOn = new Set(), hxBusy = false, hxRun = 0;
   function closeHx() { if (hxBusy) return; hxRun++; hxList = null; hxOn.clear(); $('ylist').textContent = $('y_ask').textContent = ''; $('y_do').classList.add('hide'); say('ymsg', ''); say('y_msg', ''); }
   /* A row of the file as a hotel: { h, bad: what must be put right, dup: ignored, because that hotel is already saved or stands higher up in the file }. */
-  function hxRow(x) {
+  function hxRow(x) { return hxK === 'hotels' ? hxHotel(x) : hxSup(x); }
+  /* A category may be written a little differently: Guide, chauffeurs. An empty one is allowed and can be chosen later. */
+  const catIs = (t) => { const f = (v) => same(v).replace(/ies$/, 'y').replace(/s$/, ''); return CATS.find((c) => f(c) === f(t)) || ''; };
+  function hxSup(x) {
+    const bad = [...x.bad], one = (v, n = 200) => cut(String(v || '').replace(/\s+/g, ' '), n), h = { name: one(x.name), short: one(x.short, 60), cat: catIs(x.cat) };
+    if (!x.name) bad.push('Supplier Name is missing'); if (String(x.name).length > 200) bad.push('Supplier Name is too long'); if (String(x.short || '').length > 60) bad.push('Short Name is too long');
+    if (x.cat && same(x.cat) !== same(NOCAT) && !h.cat) bad.push(`Category "${one(x.cat, 40)}" is not one of ${CATS.join(', ')}`);
+    h.banks = x.banks.map((r) => Object.fromEntries(bankKeys.map((k) => [k, one(r[k])]))); if (h.banks.length > MOST) bad.push(`more than ${MOST} bank accounts`);
+    return { x, h, bad };
+  }
+  function hxHotel(x) {
     const bad = [...x.bad], one = (v) => cut(String(v || '').replace(/\s+/g, ' '), 200), h = { name: one(x.name) };
     if (!x.name) bad.push('Hotel Name is missing'); if (String(x.name).length > 200) bad.push('Hotel Name is too long');
     [['phone', 'Hotel phone', 100], ['email', 'Hotel email', 200], ['address', 'Hotel address', 500], ...regKeys.map((k) => [k, REGNO[k], 100])].forEach(([k, t, n]) => { if (String(x[k] || '').length > n) bad.push(t + ' is too long'); h[k] = k === 'address' ? cut(x[k], n) : one(x[k]).slice(0, n); });
@@ -892,32 +912,38 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     return { x, h, bad };
   }
   function hxRows() {
-    const seen = new Set(hotels.map((h) => same(h.name)));
-    return (hxList || []).map((x) => { const r = hxRow(x), k = same(x.name); r.dup = !!k && seen.has(k); if (k) seen.add(k); return r; });
+    const have = HX[hxK].all(), seen = new Set(have.map((h) => same(h.name))), used = new Map();
+    /* As in the form: a short name stands for one supplier only. */
+    if (hxK === 'suppliers') have.forEach((h) => [h.name, h.short].forEach((n) => { if (same(n)) used.set(same(n), h.name); }));
+    return (hxList || []).map((x) => {
+      const r = hxRow(x), k = same(x.name); r.dup = !!k && seen.has(k); if (k) seen.add(k);
+      if (hxK === 'suppliers' && !r.dup) { const l = [r.h.name, r.h.short].filter((n) => same(n)); l.forEach((n) => { const o = used.get(same(n)); if (o) r.bad.push(`${n} is already used for ${o}`); }); if (!r.bad.length) l.forEach((n) => used.set(same(n), r.h.name)); }
+      return r;
+    });
   }
   function drawHx() {
-    $('y_exp').disabled = !hotels.length; $('y_exp').textContent = hotels.length ? `Export ${many(hotels.length, 'hotel')} to Excel` : 'No hotels to export';
+    const K = HX[hxK], have = K.all().length, n = K.Many.toLowerCase(); $('y_exp').disabled = !have; $('y_exp').textContent = have ? `Export ${many(have, K.one)} to Excel` : `No ${n} to export`;
     if (hxBusy) return;
     if (!hxList) { $('y_do').classList.add('hide'); $('ylist').textContent = ''; return; }
     const l = hxRows(), dup = l.filter((r) => r.dup), bad = l.filter((r) => !r.dup && r.bad.length), add = l.filter((r) => !r.dup && !r.bad.length), good = new Set(add.map((r) => r.x.row));
     [...hxOn].forEach((i) => { if (!good.has(i)) { hxOn.delete(i); $('y_ask').textContent = ''; } });
-    const row = (r) => { const i = r.x.row, h = r.h, info = [h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...regKeys.map((k) => h[k] && REGNO[k] + ': ' + h[k]), ...Object.keys(GROUPS).flatMap((g) => h[g].map((p) => `${GROUPS[g]}: ` + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...h.banks.map((a) => 'Bank account: ' + bankLine(a))].filter(Boolean);
+    const row = (r) => { const i = r.x.row, h = r.h, info = [hxK === 'suppliers' && (h.cat || NOCAT), h.short && 'Short name: ' + h.short, h.address, [h.phone, h.email].filter(Boolean).join(' · '), ...regKeys.map((k) => h[k] && REGNO[k] + ': ' + h[k]), ...Object.keys(GROUPS).flatMap((g) => (h[g] || []).map((p) => `${GROUPS[g]}: ` + PF.map((f) => p[f]).filter(Boolean).join(' · '))), ...h.banks.map((a) => 'Bank account: ' + bankLine(a))].filter(Boolean);
       return `<div class="pk"><input type="checkbox" id="y_${i}" data-i="${i}"${hxOn.has(i) ? ' checked' : ''}${r.bad.length ? ' disabled' : ''}><label for="y_${i}"><b>${esc(h.name || '(no name)')}</b><br><small>${[...info, 'Excel row ' + i].map(esc).join('<br>')}</small>${r.bad.length ? `<br><small class="bad">Put right in Excel: ${esc([...new Set(r.bad)].join('; '))}.</small>` : ''}</label></div>`; };
-    $('ylist').innerHTML = `<p class="rcap"><b>${many(add.length, 'new hotel')}</b>${bad.length ? ` · ${bad.length} to put right` : ''}</p>${dup.length ? `<p class="rcap">${many(dup.length, 'duplicate')} ignored: ${dup.slice(0, 20).map((r) => esc(r.h.name)).join(', ')}${dup.length > 20 ? ` and ${dup.length - 20} more` : ''}</p>` : ''}${[...bad, ...add].map(row).join('')}`;
-    $('y_do').classList.remove('hide'); $('y_go').disabled = !hxOn.size; $('y_go').textContent = hxOn.size ? `Add ${many(hxOn.size, 'hotel')}` : 'No hotels to add';
+    $('ylist').innerHTML = `<p class="rcap"><b>${many(add.length, 'new ' + K.one)}</b>${bad.length ? ` · ${bad.length} to put right` : ''}</p>${dup.length ? `<p class="rcap">${many(dup.length, 'duplicate')} ignored: ${dup.slice(0, 20).map((r) => esc(r.h.name)).join(', ')}${dup.length > 20 ? ` and ${dup.length - 20} more` : ''}</p>` : ''}${[...bad, ...add].map(row).join('')}`;
+    $('y_do').classList.remove('hide'); $('y_go').disabled = !hxOn.size; $('y_go').textContent = hxOn.size ? `Add ${many(hxOn.size, K.one)}` : `No ${n} to add`;
   }
-  $('y_back').onclick = () => { if (!hxBusy) { show('hw'); drawHotels(); } };
+  $('y_back').onclick = () => { if (!hxBusy) HX[hxK].back(); };
   $('y_x').onclick = () => { if (hxBusy) return; hxList = null; hxOn.clear(); $('y_ask').textContent = ''; say('ymsg', ''); drawHx(); };
-  $('y_blank').onclick = async () => { try { dl('Hotels-blank.xlsx', await RF.blankHotels(), XLSXT); say('ymsg', 'Hotels-blank.xlsx is downloaded. Fill it in, save it, then choose it here.'); } catch (x) { say('ymsg', why(x), true); } };
+  $('y_blank').onclick = async () => { const f = HX[hxK].Many + '-blank.xlsx'; try { dl(f, await RF.blankList(hxK, hxK === 'suppliers' ? ['Category is one of: ' + CATS.join(', ') + '. Left empty, it can be chosen later in the app.'] : []), XLSXT); say('ymsg', f + ' is downloaded. Fill it in, save it, then choose it here.'); } catch (x) { say('ymsg', why(x), true); } };
   $('y_pick').onclick = () => { if (!hxBusy) $('y_file').click(); };
   $('y_file').onchange = async function () {
     const f = this.files[0], buf = f && f.arrayBuffer(); this.value = ''; if (!f || hxBusy) return;
     const run = ++hxRun; hxList = null; hxOn.clear(); $('y_ask').textContent = ''; drawHx(); say('ymsg', 'Reading the file...');
     try {
       if (f.size > 1e7) throw new Error('That file is too big.');
-      const { list, extra } = await RF.readHotels(await buf); if (run !== hxRun || view !== 'yw') return;
+      const { list, extra } = await RF.readList(hxK, await buf); if (run !== hxRun || view !== 'yw') return;
       if (!list.length) throw new Error('There are no rows to import in that file.');
-      if (list.length > 500) throw new Error(`That file has ${list.length} hotels. Import at most 500 at a time.`);
+      if (list.length > 500) throw new Error(`That file has ${list.length} ${HX[hxK].Many.toLowerCase()}. Import at most 500 at a time.`);
       hxList = list; hxRows().forEach((r) => { if (!r.bad.length && !r.dup) hxOn.add(r.x.row); });
       say('ymsg', f.name + (extra.length ? ' · Columns not used: ' + extra.slice(0, 10).join(', ') : '')); drawHx();
     } catch (x) { if (run === hxRun) say('ymsg', why(x), true); }
@@ -925,23 +951,23 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   $('ylist').onchange = (e) => { const i = Number(e.target.dataset.i); if (!i || hxBusy) return; if (e.target.checked) hxOn.add(i); else hxOn.delete(i); $('y_ask').textContent = ''; drawHx(); $('y_' + i).focus(); };
   $('y_go').onclick = () => {
     const pick = () => hxRows().filter((r) => hxOn.has(r.x.row) && !r.bad.length && !r.dup), n = pick().length; if (!n || hxBusy) return;
-    $('y_ask').innerHTML = `<div class="note"><b>Add ${many(n, 'hotel')}?</b><div class="row"><button type="button" class="p" id="y_yes">Yes, add ${n === 1 ? 'it' : 'them'}</button><button type="button" id="y_no">Go back</button></div></div>`;
+    $('y_ask').innerHTML = `<div class="note"><b>Add ${many(n, HX[hxK].one)}?</b><div class="row"><button type="button" class="p" id="y_yes">Yes, add ${n === 1 ? 'it' : 'them'}</button><button type="button" id="y_no">Go back</button></div></div>`;
     $('y_no').onclick = () => { $('y_ask').textContent = ''; };
     $('y_yes').onclick = async () => {
-      const now = pick(); if (!now.length || hxBusy || !canHotel()) return;
-      hxBusy = true; $('y_ask').textContent = ''; $('y_go').disabled = true; say('ymsg', 'Saving...'); let bad = null; const up = {};
-      now.forEach((r) => { up['hotels/' + F.push(at('hotels')).key] = record(r.h); });
+      const now = pick(); if (!now.length || hxBusy || !HX[hxK].may()) return;
+      hxBusy = true; $('y_ask').textContent = ''; $('y_go').disabled = true; say('ymsg', 'Saving...'); let bad = null; const up = {}, K = HX[hxK];
+      now.forEach((r) => { up[hxK + '/' + F.push(at(hxK)).key] = hxK === 'hotels' ? record(r.h) : supOf(r.h); });
       /* The first saved hotel must not hide the ones that so far exist only in bookings. */
-      if (!hotels.length) usedNames().filter((u) => !now.some((r) => same(r.h.name) === same(u))).forEach((name) => { up['hotels/' + F.push(at('hotels')).key] = record({ name }); });
+      if (hxK === 'hotels' && !hotels.length) usedNames().filter((u) => !now.some((r) => same(r.h.name) === same(u))).forEach((name) => { up['hotels/' + F.push(at('hotels')).key] = record({ name }); });
       try { await send(() => F.update(F.ref(db, home), up)); } catch (x) { bad = x; }
       hxBusy = false; if (view !== 'yw') { closeHx(); return; }
-      if (bad) say('ymsg', 'Nothing was saved. ' + hotelWhy(bad), true); else { hxList = null; hxOn.clear(); say('ymsg', many(now.length, 'hotel') + ' added.'); }
+      if (bad) say('ymsg', 'Nothing was saved. ' + K.why(bad), true); else { hxList = null; hxOn.clear(); say('ymsg', many(now.length, K.one) + ' added.'); }
       drawHx();
     };
   };
   $('y_exp').onclick = async () => {
-    if (!hotels.length) return; const file = `Hotels-${today().split('-').reverse().join('.')}.xlsx`; say('y_msg', 'Making the file...');
-    try { dl(file, await RF.writeHotels(hotels.map((h) => ({ ...h, banks: accountsOf(h), ...perGroup((g) => persons(h, g)) }))), XLSXT); say('y_msg', file + ' is downloaded.'); } catch (x) { say('y_msg', why(x), true); }
+    const K = HX[hxK]; if (!K.all().length) return; const file = `${K.Many}-${today().split('-').reverse().join('.')}.xlsx`; say('y_msg', 'Making the file...');
+    try { dl(file, await RF.writeList(hxK, K.rows()), XLSXT); say('y_msg', file + ' is downloaded.'); } catch (x) { say('y_msg', why(x), true); }
   };
 
   /* ---------- suppliers: names with their bank details, for people who make payments ---------- */
@@ -961,7 +987,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...(CATS.includes(o.cat) ? { cat: o.cat } : {}), ...bankFields(o.banks || accountsOf(o)) });
   /* nom: a nominal code given to a supplier when that was still possible. It is no longer shown, only kept. */
   const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', cat: $('u_cat').value, banks: readBanks('u') });
-  const formSup = () => { $('uf').classList.toggle('hide', supOn !== true || !(uNew || uEdit)); $('u_top').classList.toggle('hide', supOn !== true || uNew || !!uEdit); };
+  const formSup = () => { $('uf').classList.toggle('hide', supOn !== true || !(uNew || uEdit)); $('u_top').classList.toggle('hide', supOn !== true); $('u_new').classList.toggle('hide', uNew || !!uEdit); };
   function editSup(h, add = false) {
     uEdit = h; uNew = add; formSup(); $('u_cat').value = CATS.find((c) => c === (h ? h.cat : uCat)) || ''; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier';
@@ -1016,6 +1042,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
+  $('u_xl').onclick = () => openHx('suppliers');
   $('u_new').onclick = () => { editSup(null, true); say('umsg', ''); $($('u_cat').value ? 'u_name' : 'u_cat').focus(); };
   $('u_cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; uCat = b.dataset.c; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = CATS.includes(uCat) ? uCat : ''; drawSup(); };
   $('ulist').onclick = (e) => {

@@ -86,17 +86,24 @@ window.RF = (function () {
     const cols = Object.entries(lists).filter(([, l]) => l.length), deep = Math.max(0, ...cols.map(([, l]) => l.length)), rows = [...T.slice(1), ...(deep ? [cols.map(([t]) => t), ...Array.from({ length: deep }, (_, i) => cols.map(([, l]) => l[i] ?? ''))] : [])], wide = Math.max(1, cols.length);
     return out(X, { Reservations: sheet(X, use.map((c) => c[1]), [], use.map((c) => c[2]), []), 'How to fill': sheet(X, [T[0][0], ...Array(wide - 1).fill('')], rows, Array(wide).fill(30), []) });
   }
-  /* ---------- hotels: one row for each hotel; further bank accounts and people go on the rows below, with the other columns empty ---------- */
+  /* ---------- hotels and suppliers: one row for each; further bank accounts and people go on the rows below, with the other columns empty ---------- */
   const BANKS = ['accName', 'accNo', 'bank', 'bankCode', 'branch', 'branchCode'], WHO = { sales: 'Sales Person', accounts: 'Accounts Person' };
+  const ACCT = [['accName', 'Account Name', 28, 'bank account name'], ['accNo', 'Account Number', 18, 'account no,bank account no,bank account number,acc no'], ['bank', 'Bank', 20, 'bank name'], ['bankCode', 'Bank Code', 10, ''], ['branch', 'Branch', 18, 'branch name'], ['branchCode', 'Branch Code', 11, '']];
   const HOTEL = [['name', 'Hotel Name', 30, 'hotel,name'], ['phone', 'Hotel Phone', 16, 'phone,telephone,tel,contact no,phone number'], ['email', 'Hotel Email', 26, 'email,e mail'], ['address', 'Hotel Address', 36, 'address'], ['vat', 'VAT Registration No', 19, 'vat,vat no,vat number,vat reg no'], ['sltda', 'SLTDA Registration No', 20, 'sltda,sltda no,sltda reg no'],
-    ['accName', 'Account Name', 28, 'bank account name'], ['accNo', 'Account Number', 18, 'account no,bank account no,bank account number,acc no'], ['bank', 'Bank', 20, 'bank name'], ['bankCode', 'Bank Code', 10, ''], ['branch', 'Branch', 18, 'branch name'], ['branchCode', 'Branch Code', 11, ''],
+    ...ACCT,
     ...Object.entries(WHO).flatMap(([g, t]) => { const w = t.split(' ')[0]; return [[g + '.name', t, 22, w + ' name,' + w + ' person name'], [g + '.phone', w + ' Phone', 16, w + ' person phone'], [g + '.email', w + ' Email', 26, w + ' person email']]; })];
+  const SUPPLIER = [['cat', 'Category', 16, 'supplier category,type,supplier type'], ['name', 'Supplier Name', 30, 'supplier,name'], ['short', 'Short Name', 16, 'short'], ...ACCT];
+  /* own: the columns that stand once; who: the people; say: the first lines of the page that explains the blank file. */
+  const KIND = {
+    hotels: { sheet: 'Hotels', cols: HOTEL, own: ['phone', 'email', 'address', 'vat', 'sltda'], who: WHO, say: ['Fill in the page "Hotels". One row makes one hotel.', 'Only Hotel Name is always needed.', 'More than one bank account, sales person or accounts person: put each on its own row below, and leave Hotel Name empty there.', 'Phone, account number and code cells are set as text, so a 0 at the start stays.', 'Hotels that are already in the app are ignored, so nothing is added twice.'] },
+    suppliers: { sheet: 'Suppliers', cols: SUPPLIER, own: ['cat', 'short'], who: {}, say: ['Fill in the page "Suppliers". One row makes one supplier.', 'Only Supplier Name is always needed.', 'More than one bank account: put each on its own row below, and leave Supplier Name empty there.', 'Account number and code cells are set as text, so a 0 at the start stays.', 'Suppliers that are already in the app are ignored, so nothing is added twice.'] },
+  };
   /* Kept as text in Excel, so a 0 at the start stays. */
-  const ASTEXT = /phone$|^vat$|^sltda$|^accNo$|Code$/i, isText = HOTEL.map(([k]) => ASTEXT.test(k));
-  /* The hotels in a file: { list, extra }. Each has row, its texts, banks, sales, accounts and bad: what must be put right. */
-  async function readHotels(buf) {
-    const list = [], by = byHead(HOTEL); let now = null;
-    const extra = await scan(buf, by, ['name'], 'The headings were not found. The file needs at least Hotel Name. Use the blank Excel file from this page.', (cells, row) => {
+  const ASTEXT = /phone$|^vat$|^sltda$|^accNo$|Code$/i;
+  /* The hotels or suppliers in a file: { list, extra }. Each has row, its texts, banks, sales, accounts and bad: what must be put right. */
+  async function readList(kind, buf) {
+    const K = KIND[kind], title = K.cols.find((c) => c[0] === 'name')[1], list = [], by = byHead(K.cols), none = () => Object.fromEntries(['banks', ...Object.keys(K.who), 'bad'].map((k) => [k, []])); let now = null;
+    const extra = await scan(buf, by, ['name'], `The headings were not found. The file needs at least ${title}. Use the blank Excel file from this page.`, (cells, row) => {
       const o = {}, bad = [];
       Object.entries(cells).forEach(([k, v]) => {
         let t = text(v);
@@ -105,29 +112,29 @@ window.RF = (function () {
         if (v.t === 'n' && k === 'bankCode') t = t.padStart(4, '0'); if (v.t === 'n' && k === 'branchCode') t = t.padStart(3, '0');
         o[k] = t;
       });
-      if (o.name && !(now && flat(now.name) === flat(o.name))) { now = { row, name: o.name, banks: [], sales: [], accounts: [], bad: [] }; list.push(now); }
-      if (!now) { now = { row, name: '', banks: [], sales: [], accounts: [], bad: [] }; list.push(now); }
+      if (o.name && !(now && flat(now.name) === flat(o.name))) { now = { row, name: o.name, ...none() }; list.push(now); }
+      if (!now) { now = { row, name: '', ...none() }; list.push(now); }
       now.bad.push(...bad);
-      ['phone', 'email', 'address', 'vat', 'sltda'].forEach((k) => { if (o[k] && !now[k]) now[k] = o[k]; });
+      K.own.forEach((k) => { if (o[k] && !now[k]) now[k] = o[k]; });
       if (BANKS.some((k) => o[k])) now.banks.push(Object.fromEntries(BANKS.map((k) => [k, o[k] || ''])));
-      Object.keys(WHO).forEach((g) => { const p = { name: o[g + '.name'] || '', phone: o[g + '.phone'] || '', email: o[g + '.email'] || '' }; if (!p.name && (p.phone || p.email)) now.bad.push(WHO[g] + ' has no name'); if (p.name) now[g].push(p); });
+      Object.keys(K.who).forEach((g) => { const p = { name: o[g + '.name'] || '', phone: o[g + '.phone'] || '', email: o[g + '.email'] || '' }; if (!p.name && (p.phone || p.email)) now.bad.push(WHO[g] + ' has no name'); if (p.name) now[g].push(p); });
     });
     return { list, extra };
   }
-  function hotelSheet(X, rows, spare) {
-    const ws = sheet(X, HOTEL.map((c) => c[1]), rows, HOTEL.map((c) => c[2]), []);
-    for (let r = 1; r <= rows.length + spare; r++) isText.forEach((on, c) => { if (!on) return; const a = X.utils.encode_cell({ r, c }); ws[a] = { t: 's', v: ws[a] ? String(ws[a].v) : '', z: '@' }; });
-    if (spare) ws['!ref'] = 'A1:' + X.utils.encode_cell({ r: rows.length + spare, c: HOTEL.length - 1 }); return ws;
+  function listSheet(X, cols, rows, spare) {
+    const ws = sheet(X, cols.map((c) => c[1]), rows, cols.map((c) => c[2]), []);
+    for (let r = 1; r <= rows.length + spare; r++) cols.forEach(([k], c) => { if (!ASTEXT.test(k)) return; const a = X.utils.encode_cell({ r, c }); ws[a] = { t: 's', v: ws[a] ? String(ws[a].v) : '', z: '@' }; });
+    if (spare) ws['!ref'] = 'A1:' + X.utils.encode_cell({ r: rows.length + spare, c: cols.length - 1 }); return ws;
   }
-  /* list: hotels with banks, sales and accounts as lists. */
-  async function writeHotels(list) {
-    const X = await BF.load();
-    const rows = list.flatMap((h) => Array.from({ length: Math.max(1, h.banks.length, h.sales.length, h.accounts.length) }, (_, i) => HOTEL.map(([k]) => { const [g, f] = k.split('.'); return String((f ? (h[g][i] || {})[f] : BANKS.includes(k) ? (h.banks[i] || {})[k] : i ? '' : h[k]) || ''); })));
-    return out(X, { Hotels: hotelSheet(X, rows, 0) });
+  /* list: hotels or suppliers, with banks and people as lists. */
+  async function writeList(kind, list) {
+    const X = await BF.load(), K = KIND[kind];
+    const rows = list.flatMap((h) => Array.from({ length: Math.max(1, h.banks.length, ...Object.keys(K.who).map((g) => h[g].length)) }, (_, i) => K.cols.map(([k]) => { const [g, f] = k.split('.'); return String((f ? (h[g][i] || {})[f] : BANKS.includes(k) ? (h.banks[i] || {})[k] : i ? '' : h[k]) || ''); })));
+    return out(X, { [K.sheet]: listSheet(X, K.cols, rows, 0) });
   }
-  async function blankHotels() {
-    const X = await BF.load(), T = ['Fill in the page "Hotels". One row makes one hotel.', 'Only Hotel Name is always needed.', 'More than one bank account, sales person or accounts person: put each on its own row below, and leave Hotel Name empty there.', 'Phone, account number and code cells are set as text, so a 0 at the start stays.', 'Hotels that are already in the app are ignored, so nothing is added twice.'];
-    return out(X, { Hotels: hotelSheet(X, [], 300), 'How to fill': sheet(X, [T[0]], T.slice(1).map((t) => [t]), [110], []) });
+  async function blankList(kind, more = []) {
+    const X = await BF.load(), K = KIND[kind], T = [...K.say, ...more];
+    return out(X, { [K.sheet]: listSheet(X, K.cols, [], 300), 'How to fill': sheet(X, [T[0]], T.slice(1).map((t) => [t]), [110], []) });
   }
-  return { readHotels, writeHotels, blankHotels, read, write, blank, agesOf, ageWords, title: (k) => COLS.find((c) => c[0] === k)[1] };
+  return { readList, writeList, blankList, read, write, blank, agesOf, ageWords, title: (k) => COLS.find((c) => c[0] === k)[1] };
 })();
