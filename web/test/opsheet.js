@@ -1,5 +1,5 @@
 /* The two printed sheets of the operation vouchers: the vehicle log sheet (two A4 pages) and the tour expenses sheet (one).
-   A sheet is one flat record of short texts. Its rows are m0d, m0t, m0k (date, route, km) or x0d, x0c, x0u (what, cost, units). */
+   Both come from one record, which is one flat record of short texts. Its rows are m0d, m0t, m0k (date, route, km) and x0d, x0c, x0u (what, cost, units). */
 window.OS = (() => {
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -28,7 +28,7 @@ window.OS = (() => {
   }
   const line = (r) => times(num(r.c), num(r.u)), expTotal = (o) => sum(rows('exp', o).map(line));
 
-  const css = `.osp{position:relative;box-sizing:border-box;width:794px;min-height:1122px;padding:48px 60px 30px 78px;background:#fff;color:#111;font:14px/1.3 "Segoe UI",Calibri,Carlito,Arial,sans-serif;text-align:left}.osp *{box-sizing:border-box}.osp+.osp{margin-top:14px}
+  const css = `.osp{position:relative;box-sizing:border-box;width:794px;min-height:1122px;padding:48px 60px 30px 78px;background:#fff;color:#111;font:14px/1.3 "Segoe UI",Calibri,Carlito,Arial,sans-serif;text-align:left}.osp *{box-sizing:border-box}.osp+.osp,.od+.od{margin-top:14px}
 .osp.xp .sg{margin-top:12px}.osp.xp{padding:50px 58px 26px 64px}.osp .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.osp .oh b.n{display:block;font-size:20.5px;line-height:1.35}.osp .oh .ad{font-size:12.8px;line-height:1.34}.osp .oh img{width:292px;height:auto;filter:grayscale(1);margin:-6px -18px 0 0}.osp.xp .oh b.n{font-size:22px}
 .osp h1{margin:18px 0 0;font-size:20.5px;line-height:1.2;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}.osp.xp h1{margin:0;font-size:22px}
 .osp .tn{display:flex;border:1px solid #222;height:35px;line-height:33px;min-width:222px}.osp .tn b{background:#d7d7d7;border-right:1px solid #222;padding:0 8px;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.osp .tn span{flex:1;padding:0 6px;font-size:20px;white-space:nowrap;text-align:center}
@@ -40,7 +40,7 @@ window.OS = (() => {
 .osp .km{display:flex;align-items:flex-end;height:36px;white-space:nowrap;font-size:13.5px}.osp .km u,.osp .bt u{display:inline-block;text-decoration:none;border-bottom:1.5px dotted #333;text-align:center;height:19px;line-height:18px;vertical-align:bottom;overflow:hidden}.osp .of{border:1px solid #444;height:236px;margin-top:10px;padding:4px 6px;font-weight:700;font-size:13px}
 .osp .bd{border:1px solid #222;min-height:70px;margin:12px -4px 0 -5px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.osp .bd b{font-size:13px}.osp .bd div{font-size:14.5px;color:#333}.osp .sg{display:flex;justify-content:space-between;gap:24px;margin-top:24px;font-size:13.5px}.osp .sg>div{display:flex;align-items:flex-end;flex:1;min-width:0;font-weight:700;white-space:nowrap}.osp .sg span{flex:1;min-width:0;border-bottom:1.5px dotted #333;margin-left:5px;padding:0 3px;height:21px;line-height:20px;font-weight:400;font-size:14.5px;overflow:hidden}
 .osp table{width:100%;border-collapse:collapse;table-layout:fixed}.osp th,.osp td{border:1px solid #222;height:27.3px;padding:2px 6px;font-size:14px;line-height:1.2;overflow-wrap:anywhere}.osp th,.osp .gt{background:#d7d7d7;-webkit-print-color-adjust:exact;print-color-adjust:exact}.osp th{text-align:center;color:#111;font-weight:700}.osp .nr{text-align:right}.osp .ct{text-align:center}.osp.xp td{height:26.4px}.osp .ol{white-space:nowrap;width:0}.osp tr{break-inside:avoid}.osp .gt td{font-weight:700}
-@media print{.osp{width:210mm;min-height:0;zoom:1!important;margin:0!important}.osp+.osp{break-before:page}}`;
+@media print{.osp{width:210mm;min-height:0;zoom:1!important;margin:0!important}.od+.od{margin:0}.osp+.osp{break-before:page}body[data-doc=log] .od[data-d=exp],body[data-doc=exp] .od[data-d=log]{display:none}body:not([data-doc]) .od+.od{break-before:page}}`;
   const page = '@page{size:A4;margin:0}';
 
   const v1 = (v, c = '') => `<span class="v1 ${c}">${esc(v)}</span>`, f = (l, v, c = 'w', big = '') => `<div class="f ${c}"><span>${l}</span>${v1(v, big)}</div>`;
@@ -73,7 +73,7 @@ ${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :
 <div class="f"><span><b>Name of Client / Tour:</b></span>${v1(o.name, 'big')}</div>
 <div class="two" style="grid-template-columns:292px 340px;margin-bottom:18px">${f('Arrival Date', day(o.arr, 1))}${f('Departure Date', day(o.dep, 1))}${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :', o.guide, '')}${f('Contact No', o.guideTel)}</div>
 <table><colgroup><col><col style="width:108px"><col style="width:91px"><col style="width:139px"></colgroup><thead><tr style="height:46px"><th>Sites / Activities / Lunches</th><th>Cost per Person</th><th>Units</th><th>Total</th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(r.d)}</td><td class="nr">${money(num(r.c))}</td><td class="ct">${esc(plain(num(r.u)))}</td><td class="nr">${money(line(r))}</td></tr>`).join('')}${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(more)}<tr class="gt"><td colspan="3" class="nr" style="font-size:19px">TOTAL</td><td class="nr" style="font-size:15px">${money(expTotal(o))}</td></tr></tbody></table>
-<div class="bd" style="margin:8px 0 0;min-height:58px"><b>Bank Details :</b> <span style="font-size:15px;color:#333">${esc(o.bank)}</span></div>${sign([['Prepared By', o.prep], ['Paid By', o.paid], ['Collected By', o.coll]])}</div>`;
+<div class="bd" style="margin:8px 0 0;min-height:58px"><b>Bank Details :</b> <span style="font-size:15px;color:#333">${esc(o.bankX)}</span></div>${sign([['Prepared By', o.prep], ['Paid By', o.paid], ['Collected By', o.coll]])}</div>`;
   }
-  return { css, page, ROWS, rows, num, money, plain, calc, line, expTotal, duration, day, html: (kind, o, S) => (kind === 'log' ? log : exp)(o, S || {}) };
+  return { css, page, ROWS, rows, num, money, plain, calc, line, expTotal, duration, day, html: (o, S = {}) => `<div class="od" data-d="log">${log(o, S)}</div><div class="od" data-d="exp">${exp(o, S)}</div>` };
 })();
