@@ -171,6 +171,17 @@ for (const R of ['reservations/', 'reservationsTest/']) test(R + ' access', { sk
   });
 });
 
+test('guide pictures: for the people of the operation vouchers only', { skip: !HOST }, async () => {
+  for (const R of ['reservations/', 'reservationsTest/']) {
+    const G = R + 'guideFiles/', jpg = 'data:image/jpeg;base64,AAAA', pdf = 'data:application/pdf;base64,AAAA', full = token('full@x.com'), viewer = token('view@x.com');
+    await yes(who.owner, 'PATCH', R + 'members', { 'full@x,com': { role: 'full', name: 'F' }, 'view@x,com': { role: 'viewer', name: 'V' }, 'acc@x,com': { role: 'accounts', name: 'A' }, 'res@x,com': { role: 'editor', name: 'R' } });
+    await yes(full, 'PUT', G + 'g1', { photo: jpg, licence: pdf }); await yes(viewer, 'GET', G + 'g1'); await yes(who.host, 'PUT', G + 'g1/licence', jpg); await no(viewer, 'PUT', G + 'g1/photo', jpg);
+    for (const w of [token('acc@x.com'), token('res@x.com'), who.stranger]) { await no(w, 'GET', G + 'g1'); await no(w, 'PUT', G + 'g1/photo', jpg); await no(w, 'DELETE', G + 'g1'); }
+    for (const [k, v] of [['photo', pdf], ['licence', 'data:text/html;base64,AAAA'], ['x', jpg], ['photo', jpg + 'A'.repeat(400000)]]) await no(full, 'PUT', G + 'g1/' + k, v);
+    await yes(full, 'DELETE', G + 'g1');
+  }
+});
+
 test('the rules are short enough to paste, and allow nothing beside the two apps', { skip: !HOST }, async () => {
   const short = JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, '../database.rules.json'), 'utf8'))); assert.ok(short.length < 19500, 'some phones cut a paste off at 20,000 characters');
   const me = key(OWNER); for (const s of ['other', 'reservationsX', 'xreservations']) await no(token(OWNER), 'PUT', s + '/members/' + me, { role: 'owner', name: 'B' });

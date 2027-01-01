@@ -251,6 +251,21 @@
      }
     }
    },
+   "guideFiles": {
+    ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|viewer|full)$/)",
+    "$id": {
+     ".write": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|full)$/)",
+     "photo": {
+      ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 400000"
+     },
+     "licence": {
+      ".validate": "newData.isString() && (newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:application/pdf;base64,')) && newData.val().length <= 2100000"
+     },
+     "$other": {
+      ".validate": false
+     }
+    }
+   },
    "payFile": {
     ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|viewer|accounts|full)$/)",
     ".write": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host)$/)",

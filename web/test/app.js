@@ -173,13 +173,13 @@
   $('menu').onclick = () => openMenu($('menu').textContent === 'Menu');
   /* A payment voucher is an A5 page on its side; everything else prints on A4. */
   const paper = () => { if (view === 'iw') { $('pgs').textContent = OS.page + '@media print{.wrap{padding:0;max-width:none}}'; return; } const a5 = view === 'vw' && !!cur && !!cur.payTo; $('pgs').textContent = a5 ? PV.page + '@media print{.wrap{padding:0;max-width:none}.card{margin:0;border-radius:0}}' : ''; $('vsize').textContent = a5 ? 'for A5, choose A5 as the paper size' : 'A4'; };
-  function show(w) { pin(false); if (w !== 'ew') closeSheet(); if (w !== 'iw') { $('ivbox').textContent = ''; iSure = false; } if (w !== 'ow') closeTours(); if (w !== 'qw') closeVo(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'dw', 'cw', 'nw', 'jw', 'qw', 'ew', 'iw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
+  function show(w) { pin(false); if (w !== 'ew') closeSheet(); if (w !== 'iw') { $('ivbox').textContent = ''; iSure = false; } if (w !== 'ow') closeTours(); if (w !== 'qw') closeVo(); if (w !== 'qg') closeGd(); if (w !== 'uw') closeSup(); if (w !== 'bw') closeFile(); if (w !== 'zw' && w !== 'vw') closeImp(); if (w !== 'yw') closeHx(); if (w !== 'xw') $('xres').textContent = $('x_acc').textContent = ''; if (w !== 'cw') closeOwn(); if (w !== 'gw') $('g_rules').textContent = ''; view = w; document.body.dataset.view = w; paper(); openMenu(false); ['aw', 'pw', 'hw', 'uw', 'kw', 'bw', 'xw', 'zw', 'yw', 'dw', 'cw', 'nw', 'jw', 'qw', 'qg', 'ew', 'iw', 'tw', 'rw', 'ow', 'sw', 'fw', 'gw', 'vw', 'lw'].forEach((k) => $(k).classList.toggle('hide', k !== w)); document.body.classList.toggle('rep', w === 'rw'); if (w === 'vw') { fitV(); $('vfit').classList.add('fit'); } bar(); }
   const APP = 'Reservation and Payment system';
   function bar() {
     const name = (role && settings.name) || (role === 'accounts' ? 'Payment vouchers' : APP);
     /* The heading says which part is open. Accounts people always see theirs, and the sign-in page shows the name of the app. */
     const pays = role === 'accounts' || (view === 'gw' ? true : view === 'fw' ? false : view === 'vw' && cur ? !!cur.payTo : view === 'rw' ? rep === 'pay' && seesPay() : tab === 'pay');
-    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : ['lw', 'jw', 'qw', 'ew', 'iw'].includes(view) && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
+    $('ti').textContent = !role ? APP : pays ? 'Payment Voucher System' : ['lw', 'jw', 'qw', 'qg', 'ew', 'iw'].includes(view) && tab === 'ops' ? 'Operation Voucher System' : 'Hotel Reservation System';
     $('co').alt = name;
     document.title = view === 'iw' && shOn ? `${OPS[shDoc] || OPV.she} ${shOn.tourNo || shOn.name}` : view === 'vw' && cur && cur.payTo ? 'Payment voucher ' + payNoOf(cur).replace(' · ', ' ') : view === 'vw' && cur ? 'Voucher ' + vno(cur) + (V.type(cur) === 'New Booking' ? '' : ' - ' + V.type(cur)) : view === 'rw' ? (rep === 'pay' && seesPay() ? ('Payments ' + $('p_tno').value.trim()).trim() : 'Hotel report ' + period()) : APP;
     $('menu').classList.toggle('hide', !role); $('brep').classList.toggle('hide', !role); $('bhot').classList.toggle('hide', !canHotel()); $('bsup').classList.toggle('hide', !canPay()); $('bsta').classList.toggle('hide', !canEdit()); $('bset').classList.toggle('hide', !canRun()); $('bnew').classList.toggle('hide', !(tab === 'pay' ? canPay() : tab === 'ops' ? canOps() && staffOn === true : canEdit()));
@@ -240,7 +240,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   function clear() {
     if (supStop) supStop(); supStop = null; suppliers = []; supOn = null; closeSup();
     allB = allP = null; gone = {}; dSure = ''; $('dlist').textContent = '';
-    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'she'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; vOwners = []; shOn = null; closeSheet(); closeVo(); $('vo_l').textContent = ''; $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
+    if (payStop) payStop(); payStop = null; payments = payOff = paySent = payFile = ourBanks = payFrom = null; closeFile(); tab = 'res'; opTab = 'she'; clearPay(); azOrder = false; tourForm(false); say('tmsg', ''); savedNames = {}; noms = []; dmcNoms = []; nList = 'nominalCodes'; newCats = []; sheets = []; vOwners = []; shOn = null; closeSheet(); closeVo(); guides = []; gdOn = null; closeGd(); $('vo_l').textContent = $('gd_l').textContent = $('gd_note').textContent = ''; $('ivbox').textContent = $('opw').textContent = ''; closeNom(); $('nlist').textContent = ''; pickForm(null);
     stops.forEach((f) => f()); stops = []; bookings = null; backTo = 'lw'; hotels = []; hotelsOff = false; moreOn = bankOn = null; hEdit = null; hNew = false; staff = {}; staffOn = null; sEdit = {}; rulesText = ''; $('p_tno').value = ''; $('p_can').checked = true; $('rres').textContent = $('hw').textContent = $('tw').textContent = $('f_hotel').textContent = $('r_hotel').textContent = ''; blank(); settings = {}; people = {}; cur = editing = role = null; dirty = false; invite = '';
     $('vbox').textContent = $('list').textContent = $('pcard').textContent = $('pw').textContent = $('q').value = ''; clearLf(true);
     Object.values(FM).forEach((i) => { if ($(i).tagName !== 'SELECT') $(i).value = ''; }); whys = {}; setNat(''); setAges({}); Object.values(SM).forEach((i) => { $(i).value = ''; }); drawPay(); drawPicks();
@@ -257,7 +257,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
         if (!role && r.role === 'accounts') tab = 'pay';
         role = r.role; if (tab === 'ops' && !seesOps()) { tab = role === 'accounts' ? 'pay' : 'res'; render(); } watchPay(); watchSup();
         if (!stops.length) { gate('<small style="color:var(--mu)">Loading...</small>'); start(); return; }
-        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (['jw', 'qw', 'iw'].includes(view) && !seesOps()) { dirty = false; show('lw'); } if (view === 'qw') { if (!canOps()) closeVo(); drawVo(); } if (view === 'iw') openSheet(shOn); if (view === 'ew' && !canOps()) { dirty = false; show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
+        if (!canRun() && (view === 'sw' || view === 'dw')) { dirty = false; show('lw'); } else if (view === 'vw') openV(cur); else { if (view === 'pw') drawPeople(); if (view === 'hw') { if (canHotel()) drawHotels(); else show('lw'); } if (view === 'uw') { if (canPay()) drawSup(); else show('lw'); } if (view === 'kw') { if (canPay()) drawBanks(); else show('lw'); } if (view === 'xw') { if (canPay()) drawExpo(); else show('lw'); } if (view === 'zw') { if (canEdit()) drawImp(); else show('lw'); } if (view === 'yw') { if (HX[hxK].may()) drawHx(); else show('lw'); } if (view === 'bw') { if (canPay()) drawFile(); else show('lw'); } if (view === 'cw') { if (canPay()) drawOwn(); else show('lw'); } if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); } if (['jw', 'qw', 'qg', 'iw'].includes(view) && !seesOps()) { dirty = false; show('lw'); } if (view === 'qw') { if (!canOps()) closeVo(); drawVo(); } if (view === 'qg') { if (!canOps()) closeGd(); drawGd(); } if (view === 'iw') openSheet(shOn); if (view === 'ew' && !canOps()) { dirty = false; show('lw'); } if (view === 'tw') { if (canEdit()) drawStaff(); else show('lw'); } bar(); }
         return;
       }
       clear();
@@ -291,7 +291,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); vOwners = Object.entries(v.vehicleOwners || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); guides = Object.entries(v.guides || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); vOwners = Object.entries(v.vehicleOwners || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { allB = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); sift(); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -313,6 +313,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'nw') { if (canPay()) drawNoms(); else show('lw'); }
     else if (view === 'tw') drawStaff();
     else if (view === 'qw') drawVo();
+    else if (view === 'qg') drawGd();
     else if (view === 'iw') { const o = sheets.find((x) => x.id === shOn.id); if (o) openSheet(o); else show('lw'); }
     else if (view === 'ew') { shBanks(); shTotal(); }
     else if (view === 'sw') drawPicks();
@@ -347,7 +348,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const letterOf = (t) => { const c = String(t || '').trim().normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
   const AZ = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   function azRows() {
-    const [rows, name] = view === 'lw' ? ['#list .b', '.l1'] : view === 'rw' && !$('rres').querySelector('.pt') ? ['#rres .hr', 'h3'] : view === 'hw' ? ['#hw .ho', '.hopen'] : view === 'uw' ? ['#ulist .ho', 'strong'] : view === 'qw' ? ['#vo_l .ho', '.hopen'] : [];
+    const [rows, name] = view === 'lw' ? ['#list .b', '.l1'] : view === 'rw' && !$('rres').querySelector('.pt') ? ['#rres .hr', 'h3'] : view === 'hw' ? ['#hw .ho', '.hopen'] : view === 'uw' ? ['#ulist .ho', 'strong'] : view === 'qw' ? ['#vo_l .ho', '.hopen'] : view === 'qg' ? ['#gd_l .ho', '.hopen'] : [];
     return rows ? [...document.querySelectorAll(rows)].map((el) => ({ el, l: letterOf((el.querySelector(name) || el).textContent) })) : [];
   }
   /* Shown only when the list is longer than the screen and holds more than one letter. */
@@ -1791,9 +1792,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     saveTour(o.tourNo, rec.name); if (view !== 'ew') return; dirty = false; openSheet({ ...rec, id, kind }); say('i_msg', was ? 'The changes are saved.' : 'Saved. Both sheets are ready to print.'); scrollTo(0, 0);
   };
   Object.keys(OPV).forEach((k) => { $('o_' + k).onclick = () => { opTab = k; drawOps(); }; });
-  /* The registrations, each on its own page. Only the vehicles have theirs so far. */
+  /* The registrations, each on its own page. The restaurants and activities have nothing to fill in yet. */
   const REGS = { veh: 'Vehicle Registration', gui: 'Guide Registration', res: 'Restaurant Registration', act: 'Activity Registration' };
-  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (!seesOps()) return; if (k === 'veh') { tourForm(false); say('tmsg', ''); show('qw'); drawVo(); scrollTo(0, 0); } else plainPage(REGS[k], 'Nothing here yet.'); }; });
+  Object.keys(REGS).forEach((k) => { $('j_' + k).onclick = () => { if (!seesOps()) return; if (k === 'veh') { tourForm(false); say('tmsg', ''); show('qw'); drawVo(); scrollTo(0, 0); } else if (k === 'gui') { tourForm(false); say('tmsg', ''); show('qg'); tryGd(); drawGd(); scrollTo(0, 0); } else plainPage(REGS[k], 'Nothing here yet.'); }; });
 
   /* ---------- vehicle registration: three parts, the owner, the owner's vehicles and the owner's drivers ----------
      One owner is one flat record of short texts: name, short, phone and the bank details; v0t, v0n the type and number of the first vehicle;
@@ -1864,6 +1865,76 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('vo_go').disabled = true; say('vo_err', 'Saving...');
     try { await send(() => F.set(at('lists/vehicleOwners/' + id), rec)); } catch (x) { if ($('vo_err')) { say('vo_err', why(x), true); $('vo_go').disabled = false; } return; }
     if (view !== 'qw') return; dirty = false; closeVo(); voOpen.add(id); drawVo(); say('vo_msg', `${rec.name} is saved.`); scrollTo(0, 0);
+  };
+
+  /* ---------- guide registration ---------- */
+  /* The words of a guide are in lists/guides. The two pictures are in guideFiles and are fetched only when that guide is opened, so the app stays quick for everyone.
+     gdOn: whether the database has the rules for the pictures. gdNew: pictures chosen in the form, '' when one is taken away. */
+  let guides = [], gdEd = null, gdOn = null, gdNew = {}, gdSure = '', gdRead = 0, gdT;
+  const gdOpen = new Set(), gdGot = new Map(), PIC = { p: 'photo', l: 'licence' }, GF = { name: 200, short: 60, langs: 300, phone: 100, lic: 100, exp: 10 };
+  const okFiles = (f) => Object.fromEntries([['photo', /^data:image\/jpeg;base64,[\w+/=]+$/, 4e5], ['licence', /^data:(image\/jpeg|application\/pdf);base64,[\w+/=]+$/, 21e5]].filter(([k, re, n]) => f && typeof f[k] === 'string' && f[k].length <= n && re.test(f[k])).map(([k]) => [k, f[k]]));
+  async function tryGd() {
+    clearTimeout(gdT); try { await F.get(at('guideFiles/check')); gdOn = true; } catch (x) { if (denied(x)) gdOn = false; }
+    if (view !== 'qg') return; if (!gdOn) gdT = setTimeout(tryGd, 5000); drawGd();
+  }
+  /* A picture is made small enough to open quickly, but a licence stays readable. */
+  async function readPic(file, side, most) {
+    if (file.type === 'application/pdf') { if (most < 1e6) throw new Error('Choose a picture, not a PDF.'); if (file.size > 15e5) throw new Error('This PDF is too big. It can be 1.5 MB at most. A photo of the licence works too.'); return new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(String(r.result).replace(/^data:[^,]*/, 'data:application/pdf;base64')); r.onerror = () => no(new Error('This file could not be opened.')); r.readAsDataURL(file); }); }
+    const url = URL.createObjectURL(file), img = new Image();
+    try {
+      await new Promise((yes, no) => { img.onload = yes; img.onerror = no; img.src = url; });
+      const c = document.createElement('canvas'), w = img.naturalWidth || 300, h = img.naturalHeight || 300;
+      for (let k = Math.min(1, side / Math.max(w, h)); ; k *= 0.8) { c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', 0.85); if (d.length <= most) return d; }
+    } catch (e) { throw new Error('This picture could not be opened. Use a JPG or PNG picture.'); } finally { URL.revokeObjectURL(url); }
+  }
+  /* Opened in a new tab from a copy in memory, because browsers do not open a data address. */
+  const seePic = (d) => { const [head, b] = d.split(','), t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: /pdf/.test(head) ? 'application/pdf' : 'image/jpeg' })); a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+  async function getPics(g) { const had = gdGot.get(g.id); if (had && had.at === g.at) return had.f; const f = okFiles((await F.get(at('guideFiles/' + g.id))).val()); gdGot.set(g.id, { at: g.at, f }); return f; }
+  const picHtml = (d, what) => (!d ? '' : /^data:application/.test(d) ? '<b>PDF attached</b>' : `<img src="${d}" alt="${what}">`);
+  function drawPics() {
+    Object.entries(PIC).forEach(([k, f]) => { const d = gdNew[f] !== undefined ? gdNew[f] : gdEd && gdEd.pics ? gdEd.pics[f] || '' : ''; $(`gd_${k}_see`).innerHTML = gdEd && !gdEd.pics && gdNew[f] === undefined && gdEd.was[f] ? 'Loading...' : picHtml(d, f); $(`gd_${k}_x`).classList.toggle('hide', !d); $(`gd_${k}_add`).textContent = d ? 'Change' : k === 'p' ? 'Add image' : 'Attach licence copy'; $(`gd_${k}_add`).disabled = gdOn !== true; });
+  }
+  async function openGd(was = null) {
+    if (!canOps() || staffOn !== true) return; closeGd(); const me1 = gdEd = { was, pics: was && (was.photo || was.licence) ? null : {} };
+    Object.keys(GF).forEach((k) => { $('gd_' + k).value = (was && was[k]) || ''; }); $('gd_go').textContent = was ? 'Save changes' : 'Save'; $('gd_go').disabled = false; $('gd_f').classList.remove('hide'); dirty = false; drawPics(); drawGd(); scrollTo(0, 0); $('gd_name').focus();
+    if (!me1.pics) { try { me1.pics = await getPics(was); } catch (x) { me1.pics = {}; if (gdEd === me1 && gdOn) say('gd_err', 'The pictures could not be loaded. They stay as they are unless you change them.', true); } if (gdEd === me1) drawPics(); }
+  }
+  function closeGd() { gdRead += 1; gdEd = null; gdNew = {}; $('gd_f').classList.add('hide'); Object.keys(GF).forEach((k) => { $('gd_' + k).value = ''; }); Object.keys(PIC).forEach((k) => { $(`gd_${k}_see`).textContent = $(`gd_${k}_in`).value = ''; }); say('gd_err', ''); say('gd_msg', ''); if (view !== 'qg') { clearTimeout(gdT); $('gd_q').value = ''; gdOpen.clear(); gdGot.clear(); gdSure = ''; } }
+  function drawGd() {
+    if (view !== 'qg') return; $('gd_top').classList.toggle('hide', !canOps() || staffOn !== true || !!gdEd); $('gd_q').classList.toggle('hide', !guides.length); if (gdEd) drawPics();
+    if (gdOn !== false) $('gd_note').textContent = ''; else if (!$('gd_note').firstChild) { $('gd_note').innerHTML = `<div class="note" style="margin-bottom:12px">${fixRules('The image and the licence copy are not switched on yet. Everything else on this page works.')}</div>`; wireRules(); }
+    const q = same($('gd_q').value), l = guides.filter((g) => !q || same(Object.keys(GF).map((k) => g[k] || '').join(' ')).includes(q));
+    $('gd_l').innerHTML = l.map((g) => { const on = gdOpen.has(g.id), had = gdGot.get(g.id), f = had && had.at === g.at ? had.f : null, old = g.exp && g.exp < today();
+      return `<div class="ho"><div class="hbox"><div class="hline"><button type="button" class="hopen" data-o="${esc(g.id)}" aria-expanded="${on}">${esc(g.name)}${g.short ? ` (${esc(g.short)})` : ''}</button><span class="cts">${g.langs ? `<span>${esc(g.langs)}</span>` : ''}${old ? '<span class="bad">Licence expired</span>' : ''}</span></div>${on ? `<div class="hinfo"><small>${[g.phone && 'Phone: ' + esc(g.phone), g.lic && 'Licence number: ' + esc(g.lic), g.exp && `<span class="${old ? 'bad' : ''}">Expiry date: ${esc(fd(g.exp))}</span>`].filter(Boolean).join('<br>') || (g.photo || g.licence ? '' : 'No details saved yet.')}</small>${g.photo || g.licence ? `<div class="gds">${!f ? (gdOn === false ? '' : '<small>Loading the pictures...</small>') : picHtml(f.photo, 'Image of ' + esc(g.name))}</div>${f && f.licence ? `<button type="button" data-v="${esc(g.id)}">Open licence copy</button>` : ''}` : ''}</div>` : ''}</div>${canOps() ? `<div class="row"><button type="button" data-e="${esc(g.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(g.id)}">${gdSure === g.id ? 'Sure?' : 'Delete'}</button>` : ''}</div>` : ''}</div>`; }).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : guides.length ? 'No matches.' : 'No guides saved yet.'}</small>`;
+    guides.filter((g) => gdOpen.has(g.id) && (g.photo || g.licence) && gdOn && !(gdGot.get(g.id) || {}).asked && (gdGot.get(g.id) || {}).at !== g.at).forEach((g) => { gdGot.set(g.id, { asked: true }); getPics(g).then(drawGd, () => { gdGot.set(g.id, { at: g.at, f: {} }); say('gd_msg', 'The pictures could not be loaded. Close this guide and try again later.', true); drawGd(); }); });
+  }
+  Object.entries(PIC).forEach(([k, f]) => {
+    $(`gd_${k}_add`).onclick = () => $(`gd_${k}_in`).click(); $(`gd_${k}_x`).onclick = () => { gdNew[f] = ''; dirty = true; drawPics(); };
+    $(`gd_${k}_in`).onchange = async function () { const x = this.files[0], ed = gdEd, n = ++gdRead; if (!x || !ed) return; say('gd_err', 'Opening the file...'); try { const d = await readPic(x, k === 'p' ? 600 : 1800, k === 'p' ? 4e5 : 21e5); if (gdEd !== ed) return; gdNew[f] = d; dirty = true; say('gd_err', ''); drawPics(); } catch (y) { if (gdEd === ed) say('gd_err', y.message, true); } finally { if (n === gdRead) this.value = ''; } };
+  });
+  $('gd_new').onclick = () => openGd(); $('gd_q').oninput = drawGd; $('gd_back').onclick = () => { if (leaveForm()) show('lw'); }; $('gd_x').onclick = () => { if (leaveForm()) { closeGd(); drawGd(); } };
+  $('gd_f').oninput = () => { dirty = true; say('gd_err', ''); };
+  $('gd_l').onclick = async (e) => {
+    const b = e.target.closest('[data-o],[data-e],[data-d],[data-v]'); if (!b) return; const { o: op, e: ed, d: id, v: see } = b.dataset;
+    if (see) { seePic(gdGot.get(see).f.licence); return; }
+    if (op) { if (gdOpen.has(op)) { gdOpen.delete(op); const h = gdGot.get(op); if (h && !h.asked && !Object.keys(h.f).length) gdGot.delete(op); } else gdOpen.add(op); drawGd(); const x = [...$('gd_l').querySelectorAll('[data-o]')].find((y) => y.dataset.o === op); if (x) x.focus(); return; }
+    if (ed) { if (leaveForm()) openGd(guides.find((x) => x.id === ed)); return; }
+    if (gdSure !== id) { gdSure = id; drawGd(); setTimeout(() => { if (gdSure === id) { gdSure = ''; drawGd(); } }, 4000); return; }
+    gdSure = ''; const g = guides.find((x) => x.id === id); if (!canRun() || !g) return;
+    try { await send(() => F.update(F.ref(db, home), { ['lists/guides/' + id]: null, ...(gdOn ? { ['guideFiles/' + id]: null } : {}) })); if (gdEd && gdEd.was && gdEd.was.id === id) { dirty = false; closeGd(); } say('gd_msg', `${g.name} is deleted.`); } catch (x) { say('gd_msg', why(x), true); } drawGd();
+  };
+  $('gd_f').onsubmit = async (e) => {
+    e.preventDefault(); if (!gdEd || !canOps() || $('gd_go').disabled) return; const ed = gdEd, { was } = ed, o = {}, bad = (m, k) => { say('gd_err', m, true); if (k) $('gd_' + k).focus(); };
+    Object.entries(GF).forEach(([k, n]) => { const v = cut($('gd_' + k).value, n).replace(/\s+/g, ' '); if (v) o[k] = v; });
+    if (!o.name) { bad('Type the name of the guide.', 'name'); return; } if ($('gd_exp').validity.badInput) { bad('The expiry date is not complete.', 'exp'); return; }
+    const other = (f) => guides.find((x) => (!was || x.id !== was.id) && f(x)); if (other((x) => same(x.name) === same(o.name))) { bad(`${o.name} is already in the list. Press Cancel, then Edit beside that name.`, 'name'); return; }
+    const twin = o.lic && other((x) => plate(x.lic) && plate(x.lic) === plate(o.lic)); if (twin) { bad(`This licence number is already saved for ${twin.name}.`, 'lic'); return; }
+    const now = was && guides.find((x) => x.id === was.id); if (was && (!now || now.at !== was.at)) { bad(`Someone else ${now ? 'changed' : 'deleted'} this guide while you were typing. Press Cancel${now ? ', then Edit again' : ''}.`); return; }
+    const ms = String(Date.now()), id = was ? was.id : F.push(at('lists/guides')).key, up = {}; Object.values(PIC).forEach((f) => { const d = gdNew[f]; if (d !== undefined) up[`guideFiles/${id}/${f}`] = d || null; if (d !== undefined ? d : was && was[f]) o[f] = '1'; });
+    const rec = { ...o, at: ms, by: me, made: (was && was.made) || ms, madeBy: (was && was.madeBy) || me }; up['lists/guides/' + id] = rec;
+    $('gd_go').disabled = true; say('gd_err', 'Saving...');
+    try { await send(() => F.update(F.ref(db, home), up)); } catch (x) { if (gdEd === ed) { say('gd_err', why(x), true); $('gd_go').disabled = false; } return; }
+    if (view !== 'qg' || gdEd !== ed) return; dirty = false; closeGd(); gdOpen.add(id); drawGd(); say('gd_msg', `${rec.name} is saved.`); scrollTo(0, 0);
   };
   $('j_back').onclick = () => show('lw');
   $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; clearLf(); bar(); render(); };
@@ -2262,21 +2333,23 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     const s = {}; Object.keys(SM).forEach((k) => { s[k] = $(SM[k]).value; }); s.hostDel = $('s_hdel').checked ? '1' : '';
     try { await send(() => F.update(at('settings'), s)); dirty = false; if (view === 'sw') show('lw'); } catch (e) { say('smsg', why(e), true); }
   };
-  const backup = () => JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), opSheets: sheets, vehicleOwners: vOwners, nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} });
+  const backup = (files) => JSON.stringify({ bookings, payments: payments || [], settings, hotels, suppliers, staff, ...Object.fromEntries(Object.keys(PICKS).map((l) => [l, picksOf(l).map((c) => c.name)])), supplierCategories: newCats.map((c) => c.name), opSheets: sheets, vehicleOwners: vOwners, guides, guideFiles: files, nominalCodes: noms.map(({ name, code }) => ({ name, code })), dmcNominalCodes: dmcNoms.map(({ name, code }) => ({ name, code })), ourBanks: owns().map(({ id, ...a }) => a), expenseCodes: expCodes || {} });
   /* Chrome and Edge on a computer ask where to save it. Other browsers put it with their downloads. */
   $('bexp').onclick = async () => {
     if (!canRun() || $('bexp').disabled) return;
     if (!bookings || !payments || staffOn === null) { say('bmsg', 'The data is still loading. Try again in a moment.', true); return; }
     const name = 'reservation-backup-' + today() + '.json', got = () => `${many(bookings.length, 'reservation voucher')} and ${many(payments.length, 'payment voucher')}, with the hotels, suppliers and settings. Keep this file private, because it has bank details.`;
-    const load = () => { const text = backup(), n = got(); dl(name, text, 'application/json'); say('bmsg', `Backup saved in your Downloads as ${name}: ${n}`); };
-    if (!window.showSaveFilePicker) { load(); return; }
+    /* The pictures of the guides are only fetched when they are needed. */
+    const files = async () => { if (!guides.some((g) => g.photo || g.licence)) return {}; say('bmsg', 'Getting the pictures of the guides...'); return (await F.get(at('guideFiles'))).val() || {}; };
+    const load = async () => { const text = backup(await files()), n = got(); dl(name, text, 'application/json'); say('bmsg', `Backup saved in your Downloads as ${name}: ${n}`); };
     $('bexp').disabled = true;
     try {
+      if (!window.showSaveFilePicker) { await load(); return; }
       let f; try { f = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Backup file', accept: { 'application/json': ['.json'] } }] }); }
-      catch (e) { if (e.name === 'AbortError') say('bmsg', 'No backup was saved, because no place was chosen.', true); else load(); return; }
+      catch (e) { if (e.name === 'AbortError') say('bmsg', 'No backup was saved, because no place was chosen.', true); else await load(); return; }
       /* Signed out or no longer a host while the window was open. */
       if (!canRun() || !bookings || !payments) return;
-      say('bmsg', 'Saving the backup...'); const text = backup(), n = got(), w = await f.createWritable(); await w.write(text); await w.close(); say('bmsg', `Backup saved as ${f.name}: ${n}`);
+      const pics = await files(); say('bmsg', 'Saving the backup...'); const text = backup(pics), n = got(), w = await f.createWritable(); await w.write(text); await w.close(); say('bmsg', `Backup saved as ${f.name}: ${n}`);
     } catch (e) { say('bmsg', 'The backup could not be saved there. Choose another place and try again.', true); } finally { $('bexp').disabled = false; }
   };
   $('bimp').onclick = () => $('impf').click();
@@ -2348,10 +2421,11 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
     }
     let m = 0, rc = '';
     if (staffOn === true && canOps()) {
-      for (const [key, saved, pathOf, one] of [['opSheets', sheets, (x) => OPL[x.kind], 'operation sheet'], ['vehicleOwners', vOwners, () => 'vehicleOwners', 'vehicle owner']]) {
+      for (const [key, saved, pathOf, one] of [['opSheets', sheets, (x) => OPL[x.kind], 'operation sheet'], ['vehicleOwners', vOwners, () => 'vehicleOwners', 'vehicle owner'], ['guides', guides, () => 'guides', 'guide']]) {
       const up = {}, have = new Set(saved.map((x) => x.id));
-      (Array.isArray(o[key]) ? o[key] : []).forEach((x) => { if (!x || !pathOf(x) || (key === 'vehicleOwners' && saved.some((y) => same(y.name) === same(x.name))) || !/^[\w-]{4,60}$/.test(x.id || '') || have.has(x.id) || !String(x.name || '').trim()) return; up[`lists/${pathOf(x)}/${x.id}`] = Object.fromEntries(Object.entries(x).filter(([k, v]) => /^\w{1,20}$/.test(k) && !['id', 'kind'].includes(k) && typeof v === 'string' && v).map(([k, v]) => [k, v.slice(0, k === 'name' ? 200 : 500)])); });
+      (Array.isArray(o[key]) ? o[key] : []).forEach((x) => { if (!x || !pathOf(x) || (key !== 'opSheets' && saved.some((y) => same(y.name) === same(x.name))) || !/^[\w-]{4,60}$/.test(x.id || '') || have.has(x.id) || !String(x.name || '').trim()) return; up[`lists/${pathOf(x)}/${x.id}`] = Object.fromEntries(Object.entries(x).filter(([k, v]) => /^\w{1,20}$/.test(k) && !['id', 'kind'].includes(k) && typeof v === 'string' && v).map(([k, v]) => [k, v.slice(0, k === 'name' ? 200 : 500)])); });
       const n = Object.keys(up).length; if (n) { rc += ', ' + many(n, one); await send(() => F.update(F.ref(db, home), up)); }
+      if (key === 'guides') { let lost = 0; for (const p of Object.keys(up)) { const id = p.split('/')[2], f = okFiles((o.guideFiles || {})[id]); if (Object.keys(f).length) try { await send(() => F.set(at('guideFiles/' + id), f)); } catch (x) { if (!denied(x)) throw x; lost += 1; } } if (lost) rc += ' (without their pictures, because Firebase still has the old rules)'; }
       }
     }
     if (staffOn === true && canEdit()) for (const l of Object.keys(PICKS)) {
