@@ -954,11 +954,15 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     supStop = () => { clearTimeout(again); off(); }; watch();
   }
   let uEdit = null, uSure = '';
-  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...bankFields(o.banks || accountsOf(o)) });
+  /* The kinds of suppliers. uCat is the open one: '' shows all, NOCAT those saved before there were kinds. */
+  const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Other'], NOCAT = 'No category yet', catOf = (h) => (CATS.includes(h.cat) ? h.cat : NOCAT);
+  let uCat = '';
+  $('u_cat').innerHTML = '<option value="">Choose...</option>' + CATS.map((c) => `<option>${c}</option>`).join('');
+  const supOf = (o) => ({ name: cut(cut(o.name, 4000).replace(/\s+/g, ' '), 200), ...(cut(o.short, 60) ? { short: cut(cut(o.short, 200).replace(/\s+/g, ' '), 60) } : {}), ...(cut(o.nom, 30) ? { nom: cut(o.nom, 30) } : {}), ...(CATS.includes(o.cat) ? { cat: o.cat } : {}), ...bankFields(o.banks || accountsOf(o)) });
   /* nom: a nominal code given to a supplier when that was still possible. It is no longer shown, only kept. */
-  const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', banks: readBanks('u') });
+  const readSup = () => ({ name: val('u_name'), short: val('u_short'), nom: uEdit ? uEdit.nom : '', cat: $('u_cat').value, banks: readBanks('u') });
   function editSup(h) {
-    uEdit = h; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
+    uEdit = h; $('u_cat').value = CATS.find((c) => c === (h ? h.cat : uCat)) || ''; $('u_name').value = h ? h.name : ''; $('u_short').value = (h && h.short) || ''; drawAccounts('u', accountsOf(h));
     $('u_nl').textContent = h ? 'Edit supplier name' : 'Supplier name'; $('u_go').textContent = h ? 'Save changes' : 'Add supplier'; $('u_x').classList.toggle('hide', !h);
   }
   /* ---------- nominal codes: each with its description, chosen for the expenses of a payment ---------- */
@@ -997,17 +1001,21 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
       await send(() => F.update(F.ref(db, home), up)); tell(nomTextOf(o) + (was ? ' saved.' : ' added.'));
     } catch (x) { if (view === 'nw' && nList === list && !nEdit && !$('n_code').value && !$('n_name').value) { editNom(was); $('n_code').value = o.code; $('n_name').value = o.name; } tell(nomTextOf(o) + ' was not saved. ' + why(x), true); }
   };
-  function closeSup() { editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
+  function closeSup() { uCat = ''; $('u_cats').textContent = ''; editSup(null); uSure = ''; $('u_q').value = $('u_note').textContent = $('ulist').textContent = ''; say('umsg', ''); }
   function drawSup() {
-    $('uf').classList.toggle('hide', supOn !== true); $('u_q').classList.toggle('hide', supOn !== true);
+    $('uf').classList.toggle('hide', supOn !== true); $('u_q').classList.toggle('hide', supOn !== true); $('u_cats').classList.toggle('hide', supOn !== true);
     if (supOn === false) { if (!$('u_note').firstChild) { $('u_note').innerHTML = `<div class="note">${fixRules('Supplier bank details are not switched on yet.')}</div>`; wireRules(); } $('ulist').textContent = ''; return; }
     $('u_note').textContent = '';
     if (!supOn) { $('ulist').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
-    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? 'No matches.' : 'No suppliers saved yet.'}</small>`;
+    const left = suppliers.filter((h) => catOf(h) === NOCAT).length; if (uCat === NOCAT && !left) uCat = '';
+    const tabs = [['', 'All', suppliers.length], ...CATS.map((c) => [c, c, suppliers.filter((h) => h.cat === c).length]), ...(left ? [[NOCAT, NOCAT, left]] : [])].map(([c, t, n]) => `<button type="button" data-c="${c}" aria-pressed="${uCat === c}">${t} (${n})</button>`).join('');
+    if ($('u_cats').dataset.was !== tabs || !$('u_cats').firstChild) { const on = $('u_cats').contains(document.activeElement); $('u_cats').innerHTML = $('u_cats').dataset.was = tabs; if (on) $('u_cats').querySelector('[aria-pressed=true]').focus(); }
+    const q = $('u_q').value.toLowerCase().trim(), l = suppliers.filter((h) => !uCat || catOf(h) === uCat).filter((h) => !q || [h.name, h.short, ...accountsOf(h).map(bankLine)].join(' ').toLowerCase().includes(q));
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${uCat ? '' : `<span class="${catOf(h) === NOCAT ? 'bad' : 'uc'}">${catOf(h)}</span><br>`}${accountsOf(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div><div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`).join('') || `<small style="color:var(--mu)">${q ? (uCat ? `No matches in ${uCat}. Press All to search everywhere.` : 'No matches.') : uCat ? `No suppliers in ${uCat} yet.` : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
+  $('u_cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; uCat = b.dataset.c; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = CATS.includes(uCat) ? uCat : ''; drawSup(); };
   $('ulist').onclick = (e) => {
     const b = e.target.closest('[data-e],[data-d]'); if (!b) return;
     if (b.dataset.e) { editSup(suppliers.find((h) => h.id === b.dataset.e)); say('umsg', ''); scrollTo(0, 0); $('u_name').focus(); return; }
@@ -1019,14 +1027,15 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     e.preventDefault();
     const typed = readSup(), o = supOf(typed), was = uEdit, now = was && suppliers.find((h) => h.id === was.id);
     if (!o.name) { say('umsg', 'Type the supplier name.', true); return; }
+    if (!o.cat) { say('umsg', 'Choose the category.', true); $('u_cat').focus(); return; }
     if (suppliers.some((h) => same(h.name) === same(o.name) && (!was || h.id !== was.id))) { say('umsg', o.name + ' is already in the list. Press Edit beside it to change it.', true); return; }
     /* A short name stands for one supplier only, so a payment never goes to the wrong one. */
     const taken = suppliers.find((h) => (!was || h.id !== was.id) && ((o.short && [h.name, h.short].some((n) => same(n) === same(o.short))) || (h.short && same(h.short) === same(o.name)))); if (taken) { say('umsg', `${o.short && [taken.name, taken.short].some((n) => same(n) === same(o.short)) ? o.short : o.name} is already used for ${taken.name}. Use another one.`, true); return; }
     if (was && (!now || JSON.stringify(supOf(now)) !== JSON.stringify(supOf(was)))) { say('umsg', 'Someone else changed this supplier while you were editing. Press Cancel, then Edit again.', true); return; }
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     editSup(null);
-    try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); say('umsg', o.name + (was ? ' saved.' : ' added.')); }
-    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
+    try { await send(() => F.set(at('suppliers/' + (was ? was.id : F.push(at('suppliers')).key)), o)); if (uCat && uCat !== o.cat) { uCat = o.cat; if (!uEdit && !$('u_name').value.trim()) $('u_cat').value = uCat; } drawSup(); say('umsg', `${o.name}${was ? ' saved in ' : ' added to '}${o.cat}.`); }
+    catch (x) { if (view === 'uw' && !$('u_name').value) { editSup(was); $('u_cat').value = typed.cat; $('u_name').value = typed.name; $('u_short').value = typed.short; drawAccounts('u', typed.banks); } say('umsg', why(x), true); }
   };
 
   /* ---------- the Excel files for the banks: kBank is the open one, kAcc the account that pays ---------- */
@@ -1966,6 +1975,7 @@ ${invite ? `<div class="note"><b>Now send them this message:</b><br>${esc(invite
       const n = supOf(x), here = named(suppliers, n.name); if (!n.name || (here && (hasBank(here) || !hasBank(n)))) continue;
       if (here && here.short) n.short = here.short;
       if (here && here.nom) n.nom = here.nom;
+      if (here && here.cat) n.cat = here.cat;
       await send(() => F.set(at('suppliers/' + (here ? here.id : F.push(at('suppliers')).key)), n)); if (!here) u++;
     }
     let m = 0, rc = '';
