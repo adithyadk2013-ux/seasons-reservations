@@ -315,7 +315,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     else if (view === 'qw') drawVo();
     else if (view === 'qg') drawGd();
     else if (view === 'iw') { const o = sheets.find((x) => x.id === shOn.id); if (o) openSheet(o); else show('lw'); }
-    else if (view === 'ew') { shBanks(); shTotal(); }
+    else if (view === 'ew') { if (shEd) shPicks(); shBanks(); shTotal(); }
     else if (view === 'sw') drawPicks();
     else if (view === 'gw') { if (!canPay()) { dirty = false; show('lw'); } else drawPayPicks(); }
     else if (view === 'fw') { fillHotels($('f_hotel').value); drawPicks(); clash(); }
@@ -1739,31 +1739,44 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const allCars = () => vOwners.flatMap((o) => voTree(o).cars.filter((c) => c.no).map((c) => ({ ...c, o }))), allDrivers = () => vOwners.flatMap((o) => voTree(o).drivers.filter((d) => d.name).map((d) => ({ ...d, o })));
   const carOf = (no) => plate(no) && allCars().find((c) => plate(c.no) === plate(no));
   /* Two owners can have a driver with one name: the one who goes with the chosen vehicle comes first. */
-  const driverOf = (name) => { const l = allDrivers().filter((d) => same(name) && same(d.name) === same(name)), c = carOf(e$('vehicle').value); return l.find((d) => c && d.o.id === c.o.id) || l.find((d) => anyBank(d.bank)) || l[0]; };
+  const driverOf = (name) => { const l = allDrivers().filter((d) => same(name) && same(d.name) === same(name)), c = carOf(e$('vehicle').value); return l.find((d) => same(d.o.name) === same(e$('owner').value)) || l.find((d) => c && d.o.id === c.o.id) || l.find((d) => anyBank(d.bank)) || l[0]; };
   const helpers = () => suppliers.filter((h) => ['Guides', 'Chauffeur', 'Staff'].includes(h.cat)).map((h) => h.name);
   const words = (...l) => l.filter(Boolean).join(' · '), guideOf = (n) => guides.find((g) => same(n) && same(g.name) === same(n)), aboutDriver = (n) => { const d = driverOf(n); return d ? words(d.short, same(d.o.name) !== same(d.name) && 'owner ' + d.o.name) : ''; };
+  /* The row with the vehicle type, the owners who have that type, and the drivers of the chosen owner. */
+  const isType = (c) => same(c.type) === same(e$('vtype').value), ownersOf = () => vOwners.filter((o) => voTree(o).cars.some(isType)), ownerNow = () => vOwners.find((o) => same(o.name) === same(e$('owner').value));
+  const put = (k, v) => { const el = e$(k); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const auto = (k, v) => { const now = e$(k).value; if (now && now !== shMine[k]) return; shMine[k] = v; if (now !== v) put(k, v); };
+  /* The owner's only vehicle of this type fills in by itself. */
+  const shCar = () => { const c = carOf(e$('vehicle').value), o = ownerNow(); if (c && ((e$('vtype').value && !isType(c)) || (o && o.id !== c.o.id))) shMine.vehicle = e$('vehicle').value; const l = o && e$('vtype').value ? voTree(o).cars.filter((c) => c.no && isType(c)) : []; auto('vehicle', l.length === 1 ? l[0].no : ''); };
+  function shPicks(type = e$('vtype').value, owner = e$('owner').value) {
+    const fill = (k, v, first, l) => { const t = `<option value="">${first}</option>` + uniq([...l, v]).map((n) => `<option>${esc(n)}</option>`).join(''), el = e$(k); if (el.dataset.was !== t) { el.innerHTML = t; el.dataset.was = t; } el.value = v; if (v && el.value !== v) el.value = [...el.options].map((x) => x.value).find((x) => same(x) === same(v)) || ''; };
+    fill('vtype', type, 'Choose the type', [...vTypes(), ...allCars().map((c) => c.type)]); const l = type ? ownersOf().map((o) => o.name).sort((a, b) => a.localeCompare(b)) : [];
+    fill('owner', owner, !type ? 'Choose the type first' : l.length ? 'Choose the owner' : 'No owner has this type', l); e$('owner').disabled = !type && !owner;
+  }
   function shLists() {
-    cbOn(e$('vtype'), vTypes);
-    cbOn(e$('vehicle'), () => { const l = allCars(), t = same(e$('vtype').value), of = l.filter((c) => same(c.type) === t); return uniq((t && of.length && !shMine.vtype ? of : l).map((c) => c.no)); }, 'No vehicles saved yet. Add them in Vehicle Registration.', (n) => { const c = carOf(n); return c ? words(c.type, c.o.short || c.o.name) : ''; });
+    cbOn(e$('vehicle'), () => { const l = allCars(), of = shMine.top ? [] : l.filter((c) => (!e$('vtype').value || isType(c)) && (!e$('owner').value || same(c.o.name) === same(e$('owner').value))); return uniq((of.length ? of : l).map((c) => c.no)); }, 'No vehicles saved yet. Add them in Vehicle Registration.', (n) => { const c = carOf(n); return c ? words(c.type, c.o.short || c.o.name) : ''; });
     cbOn(e$('driver'), () => uniq([...allDrivers().map((d) => d.name), ...helpers()]), 'No drivers saved yet. Add them in Vehicle Registration.', aboutDriver);
-    cbOn(e$('guide'), () => uniq([...guides.map((g) => g.name), ...allDrivers().map((d) => d.name), ...helpers()]), 'No guides saved yet. Add them in Guide Registration.', (n) => { const g = guideOf(n); return g ? words(g.short, g.langs) : aboutDriver(n); });
-    /* A type chosen by hand makes the list of vehicles shorter. One that came with the vehicle does not, so another vehicle can still be chosen. */
-    { const c = carOf(e$('vehicle').value); shMine.vtype = !!c && same(c.type) === same(e$('vtype').value); }
-    e$('vtype').addEventListener('input', () => { shMine.vtype = false; });
-    e$('vehicle').addEventListener('input', () => { const c = carOf(e$('vehicle').value); if (c && c.type) { e$('vtype').value = c.type; shMine.vtype = true; } else if (shMine.vtype) { e$('vtype').value = ''; shMine.vtype = false; } });
+    cbOn(e$('guide'), () => { const o = ownerNow(); return o ? uniq(voTree(o).drivers.map((d) => d.name)) : []; }, 'Choose the owner first, or type a name.', (n) => (driverOf(n) || {}).short || '');
+    /* Another type empties the owner, and another owner the driver and the vehicle, but never something that was typed by hand. */
+    const top = () => { shMine.top = shMine.tour = false; shPicks(); };
+    e$('vtype').onchange = () => { if (!ownersOf().some((o) => o.name === e$('owner').value)) { e$('owner').value = ''; e$('owner').onchange(); } else { top(); shCar(); } };
+    e$('owner').onchange = () => { top(); if (shMine.pick && e$('guide').value === shMine.pick) { put('guide', ''); shMine.pick = ''; } shCar(); };
+    e$('guide').addEventListener('input', () => { const n = e$('guide').value, d = n && driverOf(n); shMine.pick = d ? n : ''; if (d || shMine.driver) auto('driver', d ? n : ''); });
+    /* The vehicle number first: its type and owner come along. */
+    e$('vehicle').addEventListener('input', () => { const c = carOf(e$('vehicle').value); if (!c || !(shMine.top || (!e$('vtype').value && !e$('owner').value))) return; shPicks(c.type, c.o.name); shMine.top = true; });
     e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = (g && g.phone) || ''; if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
   }
   function openSheetForm(o = null) {
-    if (!canOps()) return; const g = (...x) => `<div class="g2">${x.join('')}</div>`, lines = (k) => `<div id="e_rows${k}" style="margin-top:8px"></div><button type="button" id="e_add${k}">+ Add line</button>`, part = (t) => `<h3 class="shp">${t}</h3>`;
+    if (!canOps()) return; const g = (...x) => `<div class="g2">${x.join('')}</div>`, g3 = (...x) => `<div class="g3">${x.join('')}</div>`, shSel = (k, l) => `<div><label for="e_${k}">${l}</label><select id="e_${k}" data-f></select></div>`, lines = (k) => `<div id="e_rows${k}" style="margin-top:8px"></div><button type="button" id="e_add${k}">+ Add line</button>`, part = (t) => `<h3 class="shp">${t}</h3>`;
     show('ew'); shEd = { was: o }; shMine = {}; shBank = { log: '', exp: '' }; $('e_h').textContent = 'Log sheet & Tour expense';
     $('e_form').innerHTML = '<div class="m">Fill this in once. It makes both the log sheet and the tour expense sheet.</div>' + part('For both sheets')
       + g(shBox('tourNo', 'Tour no', 'placeholder="26/ATD/3117"'), shBox('name', 'Name of client / tour')) + '<div class="m" id="e_hint" role="status"></div>'
       + g(shBox('arr', 'Arrival date', DATE), shBox('dep', 'Departure date', DATE)) + '<div class="m" id="e_dur"></div>'
       + g(shBox('pax', 'No. of pax'), shBox('nat', 'Nationality', 'list="e_nats"')) + `<datalist id="e_nats">${NATIONALITIES.ALL.map((n) => `<option>${esc(n)}</option>`).join('')}</datalist>`
-      + g(shCb('guide', 'Guide / chauffeur'), shBox('guideTel', 'Contact no', 'type="tel"')) + g(shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
+      + g3(shSel('vtype', 'Vehicle type'), shSel('owner', 'Vehicle owner'), shCb('guide', 'Driver (guide / chauffeur)')) + g3(shBox('guideTel', 'Contact no', 'type="tel"'), shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
       + part('Log sheet') + `<div class="tks" style="margin-top:8px">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>`
       + g(shBox('arrF', 'Arrival flight no'), shBox('arrT', 'Arrival time', 'type="time"')) + g(shBox('depF', 'Departure flight no'), shBox('depT', 'Departure time', 'type="time"'))
-      + g(shCb('vtype', 'Vehicle type'), shCb('vehicle', 'Vehicle no')) + g(shCb('driver', 'Driver'), shBox('driverTel', 'Contact no', 'type="tel"')) + g(shBox('pickup', 'Pickup from'))
+      + g(shCb('vehicle', 'Vehicle no'), shBox('pickup', 'Pickup from')) + g(shCb('driver', 'Driver'), shBox('driverTel', 'Contact no', 'type="tel"'))
       + '<h3>Fuel advances</h3>' + [1, 2].map((i) => `<div class="g3">${shBox('a' + i, `Amount paid ${i} (Rs.)`, NUMBER)}${shBox('d' + i, 'Date', DATE)}${shBox('r' + i, 'Ref')}</div>`).join('')
       + '<h3>Point to point mileage (km)</h3><div class="m" style="margin-bottom:8px">Can be left empty and written by hand on the printed sheet.</div>' + lines('log')
       + '<h3>Payment calculation</h3>' + g(shBox('km', 'Total mileage (km)', NUMBER), shBox('rate', 'Rate per km (Rs.)', NUMBER)) + g(shBox('bata', 'Bata (Rs.)', NUMBER), shBox('bataN', 'Bata: how many', NUMBER)) + g(shBox('park', 'Parking tickets (Rs.)', NUMBER), shBox('adj', 'Adjustments (Rs., minus to take off)', NUMBER))
@@ -1779,13 +1792,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       sel.onchange = () => { if (sel.value) bank.value = shBank[k] = sel.value; sel.value = ''; };
       e$(who).addEventListener('input', () => { const s = named(suppliers, e$(who).value), r = driverOf(e$(who).value), b = r && anyBank(r.bank) ? bankOne(r.bank) : s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; });
     });
-    shLists(); shBanks(); shTotal(); dirty = false;
+    shPicks(d.vtype || '', d.owner || ''); shLists(); shBanks(); shTotal(); dirty = false;
     $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
     e$('tourNo').addEventListener('input', () => { clearTimeout(shT); shT = setTimeout(shFill, 300); });
     scrollTo(0, 0); if (!o) e$('tourNo').focus();
   }
   function closeSheet() { clearTimeout(shT); shEd = null; $('e_form').textContent = ''; }
-  const shFields = () => [...$('e_form').querySelectorAll('input[id],textarea[id]')];
+  const shFields = () => [...$('e_form').querySelectorAll('input[id],textarea[id],select[data-f]')];
   const bankOne = (a) => [a.accNo, a.accName, [a.bank, a.bankCode && `(${a.bankCode})`].filter(Boolean).join(' '), [a.branch, a.branchCode && `(${a.branchCode})`].filter(Boolean).join(' ')].filter(Boolean).join(' - ');
   function shBanks() {
     if (!shEd) return; const one = (a, n, what) => [bankOne(a), `${n} (${what}) · ${[a.bank, a.accNo].filter(Boolean).join(' · ')}`], l = [...vOwners.flatMap((o) => { const t = voTree(o); return [...(anyBank(t.bank) ? [one(t.bank, t.name, 'vehicle owner')] : []), ...t.drivers.filter((d) => anyBank(d.bank)).map((d) => one(d.bank, d.name || t.name, 'driver'))]; }), ...suppliers.filter(hasBank).flatMap((h) => accountsOf(h).map((a) => [bankOne(a), `${h.name} · ${[a.bank, a.accNo].filter(Boolean).join(' · ')}`]))];
@@ -1817,9 +1830,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (k) {
       const s = sheets.filter((x) => tourKey(x.tourNo) === k).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)), b = (bookings || []).filter((x) => tourKey(x.tourNo) === k && x.type !== 'Cancellation').sort((a, c) => (c.updated || 0) - (a.updated || 0)), from = (key) => (s.find((x) => x[key]) || {})[key];
       const ins = b.filter((x) => isDate(x.checkin)), outs = ins.map((x) => new Date(Date.parse(x.checkin) + (Number(x.nights) || 0) * 864e5).toISOString().slice(0, 10)).sort(), p = b.map((x) => ['adults', 'children', 'infants'].reduce((t, n) => t + (Number(x[n]) || 0), 0)).find(Boolean);
-      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide'), guideTel: from('guideTel') });
+      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide'), guideTel: from('guideTel') }); const last = s.find((x) => x.vtype && x.owner); f.last = last;
       if (!f.name) f.name = await findTour(asked); if (shEd !== ed || e$('tourNo').value !== asked) return;
     }
+    if (f.last ? shMine.tour || (!e$('vtype').value && !e$('owner').value) : shMine.tour) { shPicks(f.last ? f.last.vtype : '', f.last ? f.last.owner : ''); shMine.tour = !!f.last; }
     let any = false; ['name', 'arr', 'dep', 'pax', 'nat', 'guide', 'guideTel'].forEach((x) => { const el = e$(x), v = f[x] || ''; if (el.value && el.value !== shMine[x]) return; if (el.value !== v) { el.value = v; if (x === 'guide') el.dispatchEvent(new Event('input', { bubbles: true })); } shMine[x] = v; if (v) any = true; });
     const twin = k && sheets.filter((x) => tourKey(x.tourNo) === k).length; say('e_hint', [any && 'Filled in from the tour number. Please check.', twin && `This tour number is already saved${twin > 1 ? ` ${twin} times` : ''} in the list. To change it, open that one and press Edit.`].filter(Boolean).join(' ')); shTotal();
   }
@@ -1864,7 +1878,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const vTypes = () => picksOf('vehicleTypes').map((c) => c.name);
   /* A box that can be typed in, with a list of the saved names under it. */
   const cbIn = (input) => `<div class="cb">${input.replace('<input', '<input role="combobox" aria-autocomplete="list" aria-expanded="false"')}<div class="hide" role="listbox" aria-label="Saved names"></div></div>`;
-  function cbOn(box, names, none, short) { const c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', names, (n) => { if (n) { box.value = n; box.dispatchEvent(new Event('input', { bubbles: true })); } c.shut(); }, none, short); box.onblur = c.shut; }
+  function cbOn(box, names, none, short) { const c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', names, (n) => { if (n) { box.value = n; box.dispatchEvent(new Event('input', { bubbles: true })); } c.shut(); }, none, short), typed = box.oninput; box.onblur = c.shut; /* Filled in by the page: the list stays shut. */ box.oninput = () => { if (document.activeElement === box) typed(); else c.shut(); }; }
   const voBox = (k, l, v, max = 200, more = '') => { voN += 1; return `<div><label for="vo_${voN}">${l}</label><input id="vo_${voN}" data-k="${k}" value="${esc(v || '')}" maxlength="${max}" autocomplete="off" ${more}></div>`; };
   const voBank = (b) => `<h3>Bank details</h3><div class="g2">${bankKeys.map((k) => voBox(k, BANK[k], b && b[k], 200, /No|Code/.test(k) ? 'inputmode="numeric"' : '')).join('')}</div>`;
   const voEl = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h; return d; };
