@@ -1870,8 +1870,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const PFI = { car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.4A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.4 1.6L19 11a2 2 0 0 1 2 2v4h-2v1.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V17H8v1.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V17H3v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.5a.8.8 0 0 0-.7-.5H9a.8.8 0 0 0-.7.5z"/></svg>', man: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7.5 2-7.5 5v1h15v-1c0-3-3.5-5-7.5-5z"/></svg>' };
   const pfHtml = (kind, key, name, edit) => {
     const d = key ? vpGot.get(key) : '', icon = PFI[kind];
-    if (d) return `<span class="pf"><button type="button" class="pfb" aria-expanded="false" aria-label="Picture of ${esc(name)}"><img src="${d}" alt=""></button><span class="pfc"><img src="${d}" alt="${esc(name)}">${edit ? '<span class="row"><button type="button" data-pa>Change</button><button type="button" class="d" data-px>Remove</button></span>' : `<b>${esc(name)}</b>`}</span></span>`;
-    return edit ? `<span class="pf"><button type="button" class="pfb no" data-pa title="Add picture" aria-label="Add a picture of the ${name}" ${gdOn === true && (!key || d === '') ? '' : 'disabled'}>${icon}<i>+</i></button></span>` : `<span class="pf"><span class="pfb no">${icon}</span></span>`;
+    if (d) return `<span class="vpic"><button type="button" class="pfb" aria-expanded="false" aria-label="Picture of ${esc(name)}"><img src="${d}" alt=""></button><span class="pfc"><img src="${d}" alt="${esc(name)}">${edit ? '<span class="row"><button type="button" data-pa>Change</button><button type="button" class="d" data-px>Remove</button></span>' : `<b>${esc(name)}</b>`}</span></span>`;
+    return edit ? `<span class="vpic"><button type="button" class="pfb no" data-pa title="Add picture" aria-label="Add a picture of the ${name}" ${gdOn === true && (!key || d === '') ? '' : 'disabled'}>${icon}<i>+</i></button></span>` : `<span class="vpic"><span class="pfb no">${icon}</span></span>`;
   };
   function drawVp() {
     [['vo_cars', 'car', 'vehicle'], ['vo_drs', 'man', 'driver']].forEach(([box, kind, name]) => { if ($(box)) [...$(box).children].forEach((el) => { const h = pfHtml(kind, el.dataset.pic, name, true); if (el.pfh !== h) { el.pfh = h; el.querySelector('.pfw').innerHTML = h; } }); });
@@ -1882,14 +1882,14 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     Promise.all(l.map(async (k) => { let d = ''; try { d = okFiles((await F.get(at('guideFiles/' + k))).val()).photo || ''; } catch (x) { say('vo_msg', 'Some pictures could not be loaded. Close this page and try again later.', true); } vpGot.set(k, d); })).then(drawVo);
   }
   const pfPin = (el, on) => { if (!el) return; el.classList.toggle('on', on); el.querySelector('.pfb').setAttribute('aria-expanded', on); if (!on && el.matches(':hover')) { el.classList.add('shut'); el.onpointerleave = () => el.classList.remove('shut'); } };
-  const pfOff = (but) => document.querySelectorAll('.pf.on').forEach((x) => { if (x !== but) pfPin(x, false); });
+  const pfOff = (but) => document.querySelectorAll('.vpic.on').forEach((x) => { if (x !== but) pfPin(x, false); });
   let vpFor = null;
   $('qw').addEventListener('click', (e) => {
-    const b = e.target.closest('.pf button'); if (!b) return; const el = b.closest('.cbox'), f = b.closest('.pf');
+    const b = e.target.closest('.vpic button'); if (!b) return; const el = b.closest('.cbox'), f = b.closest('.vpic');
     if (b.matches('[data-pa]')) { vpFor = el; $('vp_in').click(); } else if (b.matches('[data-px]')) { el.dataset.pic = ''; dirty = true; drawVp(); el.querySelector('.pfb').focus(); } else { pfOff(f); pfPin(f, !f.classList.contains('on')); }
   });
-  document.addEventListener('pointerdown', (e) => pfOff(e.target.closest('.pf')));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.pf.on,.pf:hover').forEach((x) => pfPin(x, false)); });
+  document.addEventListener('pointerdown', (e) => pfOff(e.target.closest('.vpic')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.vpic.on,.vpic:hover').forEach((x) => pfPin(x, false)); });
   $('vp_in').onchange = async function () {
     const x = this.files[0], el = vpFor; this.value = ''; if (!x || !el || !el.isConnected) return; say('vo_err', 'Opening the picture...'); const n = el.vpN = (el.vpN || 0) + 1;
     try { const d = await readPic(x, 480, 15e4); if (!el.isConnected || el.vpN !== n) return; const k = 'pic' + F.push(at('guideFiles')).key; vpGot.set(k, d); vpNew.set(k, d); el.dataset.pic = k; dirty = true; say('vo_err', ''); drawVp(); } catch (y) { if (el.isConnected) say('vo_err', y.message, true); }
