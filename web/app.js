@@ -1803,7 +1803,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   /* Chauffeur and coach need both sheets, a guide only the tour expense sheet. A file from before this choice stays open without one. */
   const SFOR = [['kChf', 'Chauffeur'], ['kCoa', 'Coach'], ['kGui', 'Guide']], isGui = () => !isTrf() && e$('kGui').checked;
   /* First of all: a fleet vehicle (kFlt) or a transfer vehicle (kTrf). A transfer only has the log sheet. Its supplier is an owner of transfer vehicles,
-     or a chauffeur (sup chf, the name in chf). With an owner, the driver and the contact number are typed and stay in this file only. With a chauffeur they fill in. */
+     or a chauffeur (sup chf, the name in chf). With an owner, the driver and the contact number are typed and stay in this file only. So they are with a chauffeur. */
   const isTrf = () => e$('kTrf').checked, byChf = () => e$('sup').value === 'chf', boxOf = (k) => e$(k).closest('.g2>div,.g3>div');
   const chfs = () => suppliers.filter((h) => h.cat === 'Chauffeur'), chfOf = (n) => { const l = allDrivers().filter((d) => same(n) && same(d.name) === same(n)), s = named(chfs(), n); return l.find((d) => anyBank(d.bank)) || (s ? { ...s, bank: accountsOf(s)[0] || {} } : l[0]); };
   /* The driver's two boxes of the log sheet stand in the top row for a transfer, in the place of the guide's. */
@@ -1822,17 +1822,15 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     { const [x, y] = trf ? ['tRound', 'tTrans'] : ['tTrans', 'tRound']; if (e$(x).checked && (trf || shMine.trans)) { e$(x).checked = false; e$(y).checked = true; shMine.trans = trf; } }
     shEd.gui = isGui(); shLock();
     /* What a fleet vehicle filled in by itself goes away for a transfer, and the other way round. */
-    if (trf) { auto('driver', ''); auto('driverTel', ''); auto('vehicle', ''); shChf(); shOwnBank(); } else if (shBank.log && e$('bank').value === shBank.log) { e$('bank').value = shBank.log = ''; put('driver', e$('driver').value); }
-    if (!trf) ['driver', 'driverTel', 'vehicle'].forEach((k) => { if (wasTrf) auto(k, ''); });
+    if (trf) { auto('vehicle', ''); shChf(); shOwnBank(); } else if (shBank.log && e$('bank').value === shBank.log) { e$('bank').value = shBank.log = ''; put('driver', e$('driver').value); }
+    if (!trf && wasTrf) auto('vehicle', '');
     shTotal(); if (e$('tourNo').value) shFill();
   }
-  /* A chosen chauffeur fills in the driver's name and the contact number, also over typed ones, and the vehicle number when that is not typed yet. The number is the registered one,
-     else the one in the last file with that chauffeur, else the owner's when the chauffeur is the owner. first: as in shOwnBank. */
+  /* A chosen chauffeur fills in the vehicle number, when that is not typed yet. The driver's name and the contact number are always typed by hand. first: as in shOwnBank. */
   const chfCars = (n) => allDrivers().filter((d) => same(n) && same(d.name) === same(n)).flatMap((d) => voTree(d.o).cars).map((c) => c.no).filter(Boolean);
   function shChf(first) {
-    if (!isTrf()) return; const n = byChf() ? e$('chf').value.trim() : '', d = n && chfOf(n), f = { driver: '', driverTel: '', vehicle: '' };
-    if (d) { const l = allDrivers().filter((x) => same(x.name) === same(n)), phone = (l.find((x) => x.phone) || {}).phone, last = sheets.filter((x) => x.driverTel && same(x.driver) === same(n) && (!shEd.was || x.id !== shEd.was.id)).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))[0], own = l.find((x) => same(x.o.name) === same(n)), cars = uniq(chfCars(n)); Object.assign(f, { driver: d.name, driverTel: phone || (last && last.driverTel) || (own && own.o.phone) || '', vehicle: cars.length === 1 ? cars[0] : '' }); }
-    Object.entries(f).forEach(([k, v]) => { if (!first && d && k !== 'vehicle') { shMine[k] = v; if (e$(k).value !== v) put(k, v); } else if (!first) auto(k, v); else if (v && e$(k).value === v) shMine[k] = v; });
+    if (!isTrf()) return; const n = byChf() ? e$('chf').value.trim() : '', d = n && chfOf(n), cars = d ? uniq(chfCars(n)) : [], v = cars.length === 1 ? cars[0] : '';
+    if (!first) auto('vehicle', v); else if (v && e$('vehicle').value === v) shMine.vehicle = v;
   }
   /* The bank details of the chosen owner or chauffeur, never over ones that were typed. first: a saved file opens, so only see whether they are still those. */
   function shOwnBank(first) {
@@ -1867,16 +1865,15 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     /* Another type empties the owner, and another owner the driver and the vehicle, but never something that was typed by hand. */
     /* Only one in each row of tick boxes: ticking one unticks the others. */
     document.querySelectorAll('#e_form .adt,#e_form .tks').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); }; });
-    e$('driver').addEventListener('input', () => { if (!isTrf()) auto('driverTel', (driverOf(e$('driver').value) || {}).phone || ''); });
     const top = () => { shMine.top = shMine.tour = false; shPicks(); };
     e$('vtype').onchange = () => { if (!ownersOf().some((o) => o.name === e$('owner').value)) { e$('owner').value = ''; e$('owner').onchange(); } else { top(); shCar(); } };
     e$('owner').onchange = () => { if (isTrf()) { shOwnBank(); return; } top(); if (shMine.pick && e$('guide').value === shMine.pick) { put('guide', ''); shMine.pick = ''; } shCar(); ownDrives(); };
     /* An owner who is also the driver fills in as the driver. */
     const ownDrives = () => { const o = ownerNow(); if (o && o.od && !isGui() && !e$('guide').value) put('guide', o.name); };
-    e$('guide').addEventListener('input', () => { const n = e$('guide').value, d = n && driverOf(n); shMine.pick = d ? n : ''; if (d || shMine.driver) auto('driver', d ? n : ''); });
+    e$('guide').addEventListener('input', () => { const n = e$('guide').value, d = n && driverOf(n); shMine.pick = d ? n : ''; });
     /* The vehicle number first: its type and owner come along. */
     e$('vehicle').addEventListener('input', () => { const c = carOf(e$('vehicle').value); if (isTrf() || !c || !(shMine.top || (!e$('vtype').value && !e$('owner').value))) return; shPicks(c.type, c.o.name); shMine.top = true; ownDrives(); });
-    e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = (g && g.phone) || (!isGui() && (driverOf(e$('guide').value) || {}).phone) || ''; if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
+    e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = (isGui() && g && g.phone) || ''; if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
   }
   function openSheetForm(o = null) {
     if (!canOps()) return; const g = (...x) => `<div class="g2">${x.join('')}</div>`, g3 = (...x) => `<div class="g3">${x.join('')}</div>`, shSel = (k, l) => `<div><label for="e_${k}">${l}</label><select id="e_${k}" data-f></select></div>`, lines = (k) => `<div id="e_rows${k}" style="margin-top:8px"></div><button type="button" id="e_add${k}">+ Add line</button>`, part = (t) => `<h3 class="shp">${t}</h3>`;
@@ -1905,7 +1902,10 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       const l = OS.rows(k, d), bank = e$(BK[k]), sel = $('e_sel' + k); (l.length ? l : [{}]).forEach((r) => shRow(k, r)); picker(sel);
       $('e_add' + k).onclick = () => { shRow(k, {}); dirty = true; $('e_rows' + k).lastChild.querySelector('input').focus(); };
       sel.onchange = () => { if (sel.value) bank.value = shBank[k] = sel.value; sel.value = ''; };
-      e$(who).addEventListener('input', () => { if (isTrf()) return; const s = named(suppliers, e$(who).value), r = driverOf(e$(who).value), g = who === 'guide' && isGui() && guideOf(e$(who).value), b = g && anyBank(bankIn(g, '')) ? bankOne(bankIn(g, '')) : r && anyBank(r.bank) ? bankOne(r.bank) : s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; });
+      const bankBy = (n) => { const s = named(suppliers, n), r = driverOf(n), g = who === 'guide' && isGui() && guideOf(n); return g && anyBank(bankIn(g, '')) ? bankOne(bankIn(g, '')) : r && anyBank(r.bank) ? bankOne(r.bank) : s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; };
+      /* The driver of the log sheet is typed by hand, so its bank details come from the chauffeur chosen above, unless the typed driver has others. */
+      const fill = () => { if (isTrf()) return; const b = bankBy(e$(who).value) || (k === 'log' && !isGui() && driverOf(e$('guide').value) ? bankBy(e$('guide').value) : ''); if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; };
+      e$(who).addEventListener('input', fill); if (k === 'log') e$('guide').addEventListener('input', fill);
     });
     shEd.gui = isGui(); shPicks(d.vtype || '', d.owner || ''); shLock(); shLists(); shBanks(); shChf(true); shOwnBank(true); shTotal(); dirty = false;
     $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
@@ -1969,7 +1969,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (k) {
       const s = sheets.filter((x) => tourKey(x.tourNo) === k).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)), b = (bookings || []).filter((x) => tourKey(x.tourNo) === k && x.type !== 'Cancellation').sort((a, c) => (c.updated || 0) - (a.updated || 0)), from = (key, l = s) => (l.find((x) => x[key]) || {})[key], own = trf ? [] : s.filter((x) => !!x.kGui === gui && !x.kTrf);
       const ins = b.filter((x) => isDate(x.checkin)), outs = ins.map((x) => new Date(Date.parse(x.checkin) + (Number(x.nights) || 0) * 864e5).toISOString().slice(0, 10)).sort(), p = b.map((x) => ['adults', 'children', 'infants'].reduce((t, n) => t + (Number(x[n]) || 0), 0)).find(Boolean);
-      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide', own), guideTel: from('guideTel', own) }); const last = !gui && own.find((x) => x.vtype && x.owner); f.last = last;
+      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide', own), guideTel: gui ? from('guideTel', own) : '' }); const last = !gui && own.find((x) => x.vtype && x.owner); f.last = last;
       if (!f.name) f.name = await findTour(asked); if (shEd !== ed || e$('tourNo').value !== asked || isGui() !== gui || isTrf() !== trf) return;
     }
     if (trf) shMine.tour = false; else if (f.last ? shMine.tour || (!e$('vtype').value && !e$('owner').value) : shMine.tour) { shPicks(f.last ? f.last.vtype : '', f.last ? f.last.owner : ''); shMine.tour = !!f.last; }
