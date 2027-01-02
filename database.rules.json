@@ -8,10 +8,10 @@
     ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()",
     "$person": {
      ".read": "auth != null && auth.token.email_verified === true && $person === auth.token.email.toLowerCase().replace('.', ',')",
-     ".write": "auth != null && auth.token.email_verified === true && ((auth.token.email.toLowerCase() === 'put-your-email-here' && ($person === auth.token.email.toLowerCase().replace('.', ',') ? newData.child('role').val() === 'owner' : newData.child('role').val() !== 'owner')) || (root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' && (!data.exists() || data.child('role').val().matches(/^(editor|viewer|accounts|full)$/)) && (!newData.exists() || newData.child('role').val().matches(/^(editor|viewer|accounts|full)$/))))",
+     ".write": "auth != null && auth.token.email_verified === true && ((auth.token.email.toLowerCase() === 'put-your-email-here' && ($person === auth.token.email.toLowerCase().replace('.', ',') ? newData.child('role').val() === 'owner' : newData.child('role').val() !== 'owner')) || (root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'host' && (!data.exists() || data.child('role').val().matches(/^(editor|viewer|accounts|full|operation)$/)) && (!newData.exists() || newData.child('role').val().matches(/^(editor|viewer|accounts|full|operation)$/))))",
      ".validate": "newData.hasChildren(['role', 'name']) && $person === $person.toLowerCase() && $person.matches(/^[^@ ]+@[^@ ]+,[^@ ]+$/)",
      "role": {
-      ".validate": "newData.isString() && newData.val().matches(/^(owner|host|editor|viewer|accounts|full)$/)"
+      ".validate": "newData.isString() && newData.val().matches(/^(owner|host|editor|viewer|accounts|full|operation)$/)"
      },
      "name": {
       ".validate": "newData.isString() && newData.val().length <= 80"
@@ -160,7 +160,7 @@
     ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()",
     "$list": {
      "$id": {
-      ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|editor|full)$/) : auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host)$/)",
+      ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && (root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|editor|full)$/) || (root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'operation' && $list.matches(/^(opLogSheets|opExpenseSheets|vehicleOwners|vehicleTypes|guides|restaurants|activities)$/))) : auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host)$/)",
       ".validate": "$list.matches(/^[A-Za-z]+$/) && $list.length <= 30 && newData.hasChildren(['name'])",
       "name": {
        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
@@ -252,9 +252,9 @@
     }
    },
    "guideFiles": {
-    ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|viewer|full)$/)",
+    ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|viewer|full|operation)$/)",
     "$id": {
-     ".write": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|full)$/)",
+     ".write": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|full|operation)$/)",
      "photo": {
       ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 400000"
      },
@@ -324,7 +324,7 @@
     ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner'",
     "$tour": {
      ".read": "auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',')).exists()",
-     ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|editor|accounts|full)$/) : auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner'",
+     ".write": "newData.exists() ? auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val().matches(/^(owner|host|editor|accounts|full|operation)$/) : auth != null && auth.token.email_verified === true && root.child($s + '/members/' + auth.token.email.toLowerCase().replace('.', ',') + '/role').val() === 'owner'",
      ".validate": "$tour.length <= 300 && newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
     }
    }
