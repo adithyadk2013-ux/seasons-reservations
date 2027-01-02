@@ -1884,7 +1884,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('e_flt').innerHTML = [['kFlt', 'Fleet Vehicle'], ['kTrf', 'Transfer Vehicle']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join(''); $('e_flt').onchange = shFleet;
     $('e_kind').innerHTML = SFOR.map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join(''); $('e_kind').onchange = shKind;
     $('e_form').innerHTML = '<div class="m" id="e_top" role="status"></div><fieldset id="e_fb">' + '<h3 class="shp" id="e_ph">For both sheets</h3>'
-      + g(shBox('tourNo', 'Tour no', 'placeholder="26/ATD/3117"'), shBox('name', 'Name of client / tour')) + '<div class="m" id="e_hint" role="status"></div>'
+      + g(shBox('tourNo', 'Tour no', 'placeholder="26/ATD/3117" autocomplete="off"').replace(/<input.*>(?=<\/div>)/, cbIn), shBox('name', 'Name of client / tour')) + '<div class="m" id="e_hint" role="status"></div>'
       + g(shBox('arr', 'Arrival date', DATE), shBox('dep', 'Departure date', DATE)) + '<div class="m" id="e_dur"></div>'
       + g(shBox('pax', 'No. of pax'), shBox('nat', 'Nationality', 'list="e_nats"')) + `<datalist id="e_nats">${NATIONALITIES.ALL.map((n) => `<option>${esc(n)}</option>`).join('')}</datalist>`
       + g3('<div><label for="e_sup">Supplier</label><select id="e_sup" data-f><option value="">Transfer vehicle</option><option value="chf">Chauffeurs</option></select></div>', shSel('vtype', 'Vehicle type'), shSel('owner', 'Vehicle owner'), shCb('chf', 'Chauffeur'), shCb('guide', 'Driver (guide / chauffeur)')) + g3(shBox('guideTel', 'Contact no', 'type="tel"'), shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
@@ -1909,7 +1909,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     });
     shEd.gui = isGui(); shPicks(d.vtype || '', d.owner || ''); shLock(); shLists(); shBanks(); shChf(true); shOwnBank(true); shTotal(); dirty = false;
     $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
-    e$('tourNo').addEventListener('input', () => { clearTimeout(shT); shT = setTimeout(shFill, 300); });
+    e$('tourNo').addEventListener('input', () => { shEd.typed = true; clearTimeout(shT); shT = setTimeout(tourLook, 300); }); e$('tourNo').addEventListener('change', () => tourLook(true));
+    cbOn(e$('tourNo'), () => { const q = tourLine(e$('tourNo').value), l = q ? toursOf().filter((t) => t.k.includes(q)) : []; return l.length === 1 && l[0].k === q ? [] : l.map((t) => t.no); }, '', (n) => (toursOf().find((t) => t.k === tourLine(n)) || {}).name || '');
     scrollTo(0, 0); if (!o) e$('kFlt').focus();
   }
   function closeSheet() { clearTimeout(shT); shEd = null; $('e_form').textContent = $('e_kind').textContent = $('e_flt').textContent = ''; }
@@ -1939,6 +1940,29 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     $('e_sumlog').innerHTML = row('Mileage cost', c2.cost) + row('Bata', c2.bata) + row('Total cost', c2.total, 1) + row('Less advance paid', c2.adv) + row('Balance payment', c2.bal, 1);
   }
   $('e_form').oninput = () => { dirty = true; say('e_msg', ''); shTotal(); };
+  /* The last numbers of a tour number are enough: 3117 finds 26/ATD/3117. The tours are those of the vouchers and sheets that this person can see. */
+  const tourLine = (t) => String(t || '').replace(/\s+/g, '').toLowerCase();
+  function toursOf() {
+    const m = new Map(), add = (no, name, at) => { const k = tourLine(no), o = m.get(k); if (k && (!o || at > o.at)) m.set(k, { k, no: String(no).trim(), name: name || (o && o.name) || '', at }); };
+    (bookings || []).forEach((b) => add(b.tourNo, b.guest, b.updated || 0)); (payments || []).forEach((p) => add(p.tourNo, p.guest, p.updated || 0)); const own = new Set(m.keys());
+    sheets.forEach((o) => { if (/\D/.test(tourLine(o.tourNo)) && !own.has(tourLine(o.tourNo))) add(o.tourNo, o.name, Number(o.at) || 0); }); return [...m.values()];
+  }
+  /* The tours that end with what was typed; none when it is a whole tour number already. */
+  function toursEnd(typed) {
+    const q = tourLine(typed), l = q ? toursOf() : []; if (!q || l.some((t) => t.k === q)) return [];
+    return l.filter((t) => t.k.endsWith(q) && !/^\d\d$/.test(t.k[t.k.length - q.length - 1] + q[0]));
+  }
+  /* sure: the person has left the box. Before that, only four numbers or more that cannot become another tour's. */
+  function tourFull(sure) {
+    const el = e$('tourNo'), q = tourLine(el.value), l = toursEnd(q); if (shEd.was && !shEd.typed) return [];
+    if (l.length === 1 && (sure || (/^\d{4,}$/.test(q) && !toursOf().some((t) => t.k !== l[0].k && t.k.split(/\D+/).pop().startsWith(q))))) { el.value = l[0].no; if (document.activeElement === el) el.dispatchEvent(new Event('input', { bubbles: true })); dirty = true; return []; }
+    return l;
+  }
+  function tourLook(sure) {
+    clearTimeout(shT); if (!shEd || !e$('tourNo')) return; const l = tourFull(sure), q = e$('tourNo').value.trim(); clearTimeout(shT);
+    shEd.note = l.length > 1 ? `${l.length} tours end with ${q}. Choose the right one from the list.` : sure && /^\d+$/.test(q) && !toursOf().some((t) => t.k === q) && !(shEd.was && same(shEd.was.tourNo) === q) ? `No saved tour ends with ${q}. Type the full tour number.` : '';
+    say('e_hint', shEd.note); shFill();
+  }
   /* From the tour number: the other sheets and the reservation vouchers of the same tour. Never over something that was typed. */
   async function shFill() {
     if (!shEd || shEd.was) return; const ed = shEd, asked = e$('tourNo').value, k = tourKey(asked), f = {}, gui = isGui(), trf = isTrf();
@@ -1950,12 +1974,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     }
     if (trf) shMine.tour = false; else if (f.last ? shMine.tour || (!e$('vtype').value && !e$('owner').value) : shMine.tour) { shPicks(f.last ? f.last.vtype : '', f.last ? f.last.owner : ''); shMine.tour = !!f.last; }
     let any = false; ['name', 'arr', 'dep', 'pax', 'nat', 'guide', 'guideTel'].forEach((x) => { const el = e$(x), v = f[x] || ''; if (el.value && el.value !== shMine[x]) return; if (el.value !== v) { el.value = v; if (x === 'guide') el.dispatchEvent(new Event('input', { bubbles: true })); } shMine[x] = v; if (v) any = true; });
-    const twin = k && sheets.filter((x) => tourKey(x.tourNo) === k).length; say('e_hint', [any && 'Filled in from the tour number. Please check.', twin && `This tour number is already saved${twin > 1 ? ` ${twin} times` : ''} in the list. To change it, open that one and press Edit.`].filter(Boolean).join(' ')); shTotal();
+    const twin = k && sheets.filter((x) => tourKey(x.tourNo) === k).length; say('e_hint', [ed.note, any && 'Filled in from the tour number. Please check.', twin && `This tour number is already saved${twin > 1 ? ` ${twin} times` : ''} in the list. To change it, open that one and press Edit.`].filter(Boolean).join(' ')); shTotal();
   }
   $('e_form').onsubmit = async (e) => {
-    e.preventDefault(); if (!shEd || !canOps() || $('e_go').disabled) return; const { was } = shEd, kind = was ? was.kind : 'log', o = readSheet(), bad = (t, k) => { say('e_msg', t, true); if (k) e$(k).focus(); };
+    e.preventDefault(); if (!shEd || !canOps() || $('e_go').disabled) return; const ends = tourFull(true), { was } = shEd, kind = was ? was.kind : 'log', o = readSheet(), bad = (t, k) => { say('e_msg', t, true); if (k) e$(k).focus(); };
     if ([...$('e_form').querySelectorAll('input')].some((x) => !x.matches(':disabled') && x.validity.badInput)) { bad('One of the numbers, dates or times is not complete.'); return; }
     if (isTrf() && [...$('e_rowsexp').querySelectorAll('[data-k]')].some((x) => x.value.trim())) { bad('This file has tour expenses, and a transfer vehicle only has a log sheet. Tick Fleet Vehicle to keep them, or remove them there first.'); return; }
+    if (ends.length > 1) { bad(`${ends.length} tours end with ${o.tourNo}: ${ends.slice(0, 5).map((t) => t.no).join(', ')}. Type the full tour number, or choose it from the list.`, 'tourNo'); return; }
     if (!o.tourNo) { bad('Type the tour number.', 'tourNo'); return; } if (!o.name) { bad('Type the name of the client or tour.', 'name'); return; }
     if (o.arr && o.dep && o.dep < o.arr) { bad('The departure date is before the arrival date.', 'dep'); return; }
     if (OS.rows('exp', o).some((r) => !r.d || !r.c !== !r.u)) { bad('Tour expense sheet: each line needs a description. Fill in both the cost and the units, or neither.'); return; }
