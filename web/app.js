@@ -1826,13 +1826,13 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!trf) ['driver', 'driverTel', 'vehicle'].forEach((k) => { if (wasTrf) auto(k, ''); });
     shTotal(); if (e$('tourNo').value) shFill();
   }
-  /* A chosen chauffeur fills in the driver's name, the contact number and the vehicle number, when those are not typed yet. The number is the registered one,
+  /* A chosen chauffeur fills in the driver's name and the contact number, also over typed ones, and the vehicle number when that is not typed yet. The number is the registered one,
      else the one in the last file with that chauffeur, else the owner's when the chauffeur is the owner. first: as in shOwnBank. */
   const chfCars = (n) => allDrivers().filter((d) => same(n) && same(d.name) === same(n)).flatMap((d) => voTree(d.o).cars).map((c) => c.no).filter(Boolean);
   function shChf(first) {
     if (!isTrf()) return; const n = byChf() ? e$('chf').value.trim() : '', d = n && chfOf(n), f = { driver: '', driverTel: '', vehicle: '' };
     if (d) { const l = allDrivers().filter((x) => same(x.name) === same(n)), phone = (l.find((x) => x.phone) || {}).phone, last = sheets.filter((x) => x.driverTel && same(x.driver) === same(n) && (!shEd.was || x.id !== shEd.was.id)).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))[0], own = l.find((x) => same(x.o.name) === same(n)), cars = uniq(chfCars(n)); Object.assign(f, { driver: d.name, driverTel: phone || (last && last.driverTel) || (own && own.o.phone) || '', vehicle: cars.length === 1 ? cars[0] : '' }); }
-    Object.entries(f).forEach(([k, v]) => { if (!first) auto(k, v); else if (v && e$(k).value === v) shMine[k] = v; });
+    Object.entries(f).forEach(([k, v]) => { if (!first && d && k !== 'vehicle') { shMine[k] = v; if (e$(k).value !== v) put(k, v); } else if (!first) auto(k, v); else if (v && e$(k).value === v) shMine[k] = v; });
   }
   /* The bank details of the chosen owner or chauffeur, never over ones that were typed. first: a saved file opens, so only see whether they are still those. */
   function shOwnBank(first) {
