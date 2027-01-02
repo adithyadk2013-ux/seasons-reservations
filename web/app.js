@@ -336,6 +336,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     try { const r = await fetch(location.pathname, { cache: 'no-store' }), v = r.ok && verOf(await r.text()); if (v) $('fresh').classList.toggle('hide', v === myVer); } catch (e) { /* offline: looked at again later */ }
   }
   setInterval(checkVer, 3e5);
+  /* A page left open overnight moves the tours by itself. */
+  setInterval(() => { if (role && bookings && view === 'lw' && tab === 'res' && drawnDay !== today()) render(); }, 6e4);
   const backAgain = () => { if (Date.now() - verAt > 3e4) checkVer(); };
   document.addEventListener('visibilitychange', backAgain); addEventListener('focus', backAgain);
   $('fresh_go').onclick = () => { if (leaveForm()) location.reload(); };
@@ -364,7 +366,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* To the first name with this letter, or the next one that has any. */
   function goLetter(l) {
     if (view === 'lw') setOrder(true);
-    const rows = azRows(), n = AZ.indexOf(l), r = rows.find((x) => AZ.indexOf(x.l) >= n) || rows[rows.length - 1]; if (!r) return;
+    const rows = azRows().sort((x, y) => AZ.indexOf(x.l) - AZ.indexOf(y.l)), n = AZ.indexOf(l), r = rows.find((x) => AZ.indexOf(x.l) >= n) || rows[rows.length - 1]; if (!r) return;
     scrollTo(0, r.el.getBoundingClientRect().top + scrollY - 12);
     /* Near the end of a list the name cannot reach the top, so it is also marked for a moment. */
     document.querySelectorAll('.azhit').forEach((x) => x.classList.remove('azhit')); void r.el.offsetWidth; r.el.classList.add('azhit');
@@ -451,9 +453,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- list and voucher ---------- */
   /* The filter under the search box. Both lists go by voucher date; payment vouchers also by our company, bank and account. */
   const LF = ['lf_from', 'lf_to', 'lf_co', 'lf_bank', 'lf_acc'];
-  function clearLf(shut) { LF.forEach((i) => { $(i).value = ''; }); if (shut) { $('lf_bank').textContent = $('lf_acc').textContent = ''; $('lf').classList.add('hide'); $('lf_b').setAttribute('aria-expanded', false); } }
+  function clearLf(shut) { LF.forEach((i) => { $(i).value = ''; }); if (shut) { allTours = false; $('lf_bank').textContent = $('lf_acc').textContent = ''; $('lf').classList.add('hide'); $('lf_b').setAttribute('aria-expanded', false); } }
   function sifted(all) {
-    const pay = tab === 'pay', from = $('lf_from').value, to = $('lf_to').value; $('lf_pay').classList.toggle('hide', !pay);
+    const pay = tab === 'pay', from = $('lf_from').value, to = $('lf_to').value; $('lf_pay').classList.toggle('hide', !pay); if (pay) $('lf_hide').classList.add('hide');
     let fits = () => true;
     if (pay) {
       if (!$('lf_co').options.length) $('lf_co').innerHTML = coOpts('All companies');
@@ -469,15 +471,30 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const lfSay = (f, n) => { $('lf_n').textContent = f.wrong ? 'The From date is after the To date.' : f.on ? many(n, 'voucher') + ' found' : ''; };
   LF.forEach((i) => { $(i).oninput = () => render(); });
   $('lf_b').onclick = () => { const on = $('lf').classList.toggle('hide'); $('lf_b').setAttribute('aria-expanded', !on); };
-  $('lf_x').onclick = () => { clearLf(); render(); };
+  $('lf_x').onclick = () => { clearLf(); if (tab === 'res') allTours = true; render(); };
+  $('lf_hide').onclick = () => { allTours = false; render(); };
+  /* A tour is all the bookings with one tour number. It is active from its first check-in to its last check-out, and completed from the day after. Cancelled bookings do not count. */
+  let allTours = false, drawnDay = '';
+  function tourStates() {
+    const now = today(), span = new Map(), keyOf = (b) => tourKey(b.tourNo) || ' ' + b.id, own = (b) => (b.checkin ? [b.checkin, checkout(b) || b.checkin] : null);
+    bookings.forEach((b) => { const d = b.type !== 'Cancellation' && own(b); if (!d) return; const k = keyOf(b), s = span.get(k); span.set(k, s ? [s[0] < d[0] ? s[0] : d[0], s[1] > d[1] ? s[1] : d[1]] : d); });
+    return (b) => { const s = span.get(keyOf(b)) || own(b); return !s ? '' : s[1] < now ? 'done' : s[0] <= now ? 'on' : 'next'; };
+  }
+  const DOTS = { on: 'Active tour', done: 'Completed tour', off: 'Cancelled' };
+  const dotOf = (b, s) => { const k = b.type === 'Cancellation' ? 'off' : s; return DOTS[k] ? `<i class="tdot ${k}" role="img" aria-label="${DOTS[k]}" title="${DOTS[k]}"></i>` : ''; };
   function render() {
     if (!bookings) return;
     if (tab === 'ops') { drawOps(); return; }
     if (tab === 'pay') { renderPay(); return; }
-    const q = $('q').value.toLowerCase().trim();
-    const f = sifted(bookings), rows = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
-    $('list').innerHTML = rows.length ? rows.map((b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : '', f.dated ? 'Voucher date ' + fd(b.date) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('')
-      : `<small style="color:var(--mu)">${bookings.length ? 'No matches.' : 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '')}</small>`;
+    const q = $('q').value.toLowerCase().trim(), stateOf = tourStates();
+    const f = sifted(bookings), all = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)), rows = all.filter((b) => allTours || stateOf(b) !== 'done').sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
+    const rowHtml = (b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${i ? '' : dotOf(b, stateOf(b))}${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : '', f.dated ? 'Voucher date ' + fd(b.date) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`;
+    const part = (b) => (stateOf(b) === 'done' ? 'done' : b.type === 'Cancellation' ? 'off' : stateOf(b) || 'next'), off = all.length - rows.length;
+    $('list').innerHTML = (rows.length ? [['on', 'Active Tours'], ['next', 'Upcoming Tours'], ['off', 'Cancelled'], ['done', 'Completed Tours']].map(([k, t]) => { const l = rows.filter((b) => part(b) === k); return l.length ? `<section><h3 class="ch tsec">${t}</h3>${l.map(rowHtml).join('')}</section>` : ''; }).join('')
+      : `<small style="color:var(--mu)">${!bookings.length ? 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '') : off && !q && !f.on ? 'No active or upcoming tours.' : 'No matches.'}</small>`)
+      + (off ? `<div class="toff"><small>${many(off, 'booking')} in Completed Tours ${off === 1 ? 'is' : 'are'} hidden.</small> <button type="button" class="lk" id="lt_all">Show all</button></div>` : '');
+    if (off) $('lt_all').onclick = () => { allTours = true; render(); };
+    $('lf_hide').classList.toggle('hide', !allTours); drawnDay = today();
   }
   const openRow = (e) => { const r = e.target.closest('.b'); if (r) { backTo = 'lw'; openV((tab === 'pay' ? payments : bookings).find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
   $('list').onclick = openRow;
@@ -1970,7 +1987,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (view !== 'qg' || gdEd !== ed) return; dirty = false; closeGd(); gdOpen.add(id); drawGd(); say('gd_msg', `${rec.name} is saved.`); scrollTo(0, 0);
   };
   $('j_back').onclick = () => show('lw');
-  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; clearLf(); bar(); render(); };
+  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; allTours = false; clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
     const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.kind === 'other' ? 'other payment' : '', p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
