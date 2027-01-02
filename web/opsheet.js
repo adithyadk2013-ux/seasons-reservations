@@ -52,8 +52,8 @@ window.OS = (() => {
   const sign = (l) => `<div class="sg">${l.map(([t, v]) => `<div>${t} : <span>${esc(v)}</span></div>`).join('')}</div>`;
 
   const ticks = (l) => `<div class="tk">${l.map(([v, t]) => `<span><i>${v ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>`;
-  /* Printed only when one of the two is ticked. */
-  const paidTo = (o, p) => (o[p + 'Own'] || o[p + 'Chf'] ? `<div class="pt"><b>Tour Advance paid to :</b>${ticks([[o[p + 'Own'], 'Owner'], [o[p + 'Chf'], 'Chauffeur']])}</div>` : '');
+  /* Printed only when one of them is ticked. The tour expense sheet has the guide too. */
+  const paidTo = (o, p) => { const l = [['Own', 'Owner'], ['Chf', 'Chauffeur'], ...(p === 'xp' ? [['Gui', 'Guide']] : [])].map(([k, t]) => [o[p + k], t]); return l.some((x) => x[0]) ? `<div class="pt"><b>Tour Advance paid to :</b>${ticks(l)}</div>` : ''; };
 
   function log(o, S) {
     const c = calc(o), list = rows('log', o), more = Math.max(0, 32 - list.length), u = (v, w) => `<u style="width:${w}px">${esc(v)}</u>`;
