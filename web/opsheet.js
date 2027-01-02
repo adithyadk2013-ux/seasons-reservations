@@ -58,7 +58,7 @@ window.OS = (() => {
   function log(o, S) {
     const c = calc(o), list = rows('log', o), more = Math.max(0, 32 - list.length), u = (v, w) => `<u style="width:${w}px">${esc(v)}</u>`;
     return `<div class="osp"><div class="oh"><div><b class="n">${esc(COMPANY())}</b><div class="ad">${office(S)}${contact(S).map((t) => `<div>${t}</div>`).join('')}</div></div>${logo()}</div>
-<h1>VEHICLE LOG SHEET</h1><div class="hr"><div class="tk">${[['tArr', 'ARRIVAL'], ['tDep', 'DEPARTURE'], ['tRound', 'ROUND TOUR'], ['tTrans', 'TRANSFER']].map(([k, t]) => `<span><i>${o[k] ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>${tourNo(o)}</div>
+<h1>VEHICLE LOG SHEET</h1><div class="hr"><div class="tk">${[['tArr', 'ARRIVAL'], ['tDep', 'DEPARTURE'], ['tRound', 'ROUND TOUR'], ['tTrans', 'TRANSFER']].filter(([k]) => !o.kTrf || k !== 'tRound').map(([k, t]) => `<span><i>${o[k] ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>${tourNo(o)}</div>
 <div class="f"><span><b>Name of Client / Tour:</b></span>${v1(o.name, 'big')}</div>
 <div class="two">${f('Duration', duration(o.arr, o.dep))}${f('Pickup From', o.pickup)}
 ${f('Arrival Date', day(o.arr))}<div class="r2">${f('Flight No :', o.arrF, '')}${f('Time :', hrs(o.arrT), '')}</div>

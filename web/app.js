@@ -1811,15 +1811,15 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   function shMode() {
     const trf = isTrf(), chf = trf && byChf(), see = (el, on) => el.classList.toggle('hide', !on);
     if (!!shEd.trf !== trf) { swap(boxOf('guide'), boxOf('driver')); swap(boxOf('guideTel'), boxOf('driverTel')); shEd.trf = trf; }
-    see(e$('kind'), !trf); see($('e_fx'), !trf); see($('e_xpr'), !trf); ['guide', 'guideTel', 'vtype'].forEach((k) => see(boxOf(k), !trf)); see(boxOf('sup'), trf); see(boxOf('chf'), chf); see(boxOf('owner'), !chf);
+    see(e$('kind'), !trf); see($('e_fx'), !trf); see($('e_xpr'), !trf); ['guide', 'guideTel', 'vtype'].forEach((k) => see(boxOf(k), !trf)); see(e$('tRound').closest('label'), !trf); see(boxOf('sup'), trf); see(boxOf('chf'), chf); see(boxOf('owner'), !chf);
     $('e_h').textContent = trf ? 'Log sheet' : OPV.she; $('e_bhlog').textContent = `Bank details for the log sheet (${trf ? 'supplier' : 'driver'})`; $('e_ph').textContent = trf ? 'Details' : 'For both sheets'; document.querySelector('label[for=e_driver]').textContent = trf ? 'Driver name' : 'Driver';
     e$('driver').placeholder = trf ? 'Type the name' : 'Choose or type'; e$('vehicle').placeholder = trf && !chf ? 'Type the number' : 'Choose or type';
   }
   function shFleet(e) {
     const t = e.target, o = ownerNow(); if (t.checked) ['kFlt', 'kTrf'].forEach((k) => { if (e$(k) !== t) e$(k).checked = false; }); dirty = true; say('e_msg', ''); const trf = isTrf(), wasTrf = !!shEd.trf;
     if (!o || !!o.tv !== trf) { e$('owner').value = ''; shMine.tour = shMine.top = false; }
-    /* A new file starts as a round tour, a transfer as a transfer. */
-    if (!shEd.was) { const [x, y] = trf ? ['tRound', 'tTrans'] : ['tTrans', 'tRound']; if (e$(x).checked && (trf || shMine.trans)) { e$(x).checked = false; e$(y).checked = true; shMine.trans = trf; } }
+    /* A transfer has no round tour: that tick goes to Transfer, and comes back with a fleet vehicle. */
+    { const [x, y] = trf ? ['tRound', 'tTrans'] : ['tTrans', 'tRound']; if (e$(x).checked && (trf || shMine.trans)) { e$(x).checked = false; e$(y).checked = true; shMine.trans = trf; } }
     shEd.gui = isGui(); shLock();
     /* What a fleet vehicle filled in by itself goes away for a transfer, and the other way round. */
     if (trf) { auto('driver', ''); auto('driverTel', ''); auto('vehicle', ''); shChf(); shOwnBank(); } else if (shBank.log && e$('bank').value === shBank.log) { e$('bank').value = shBank.log = ''; put('driver', e$('driver').value); }
@@ -1923,7 +1923,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     d.querySelectorAll('[data-k]').forEach((x) => { x.value = r[x.dataset.k] || ''; }); d.lastChild.onclick = () => { d.remove(); if (!box.children.length) shRow(kind, {}); dirty = true; shTotal(); }; box.append(d);
   }
   function readSheet() {
-    const o = {}, gui = isGui(), trf = isTrf(), not = trf ? ['vtype', 'guide', 'guideTel', 'kChf', 'kCoa', 'kGui', byChf() ? 'owner' : 'chf'] : ['sup', 'chf'], skip = (el) => not.includes(el.id.slice(2)) || (trf && ($('e_fx').contains(el) || $('e_xpr').contains(el))) || gui && ($('e_fl').contains(el) || $('e_lgr').contains(el) || ['e_vtype', 'e_owner'].includes(el.id));
+    const o = {}, gui = isGui(), trf = isTrf(), not = trf ? ['tRound', 'vtype', 'guide', 'guideTel', 'kChf', 'kCoa', 'kGui', byChf() ? 'owner' : 'chf'] : ['sup', 'chf'], skip = (el) => not.includes(el.id.slice(2)) || (trf && ($('e_fx').contains(el) || $('e_xpr').contains(el))) || gui && ($('e_fl').contains(el) || $('e_lgr').contains(el) || ['e_vtype', 'e_owner'].includes(el.id));
     shFields().forEach((el) => { if (skip(el)) return; const v = el.type === 'checkbox' ? (el.checked ? '1' : '') : cut(el.value, 500); if (v) o[el.id.slice(2)] = v; });
     Object.entries(OS.ROWS).forEach(([kind, [p, ks]]) => { if (gui ? kind === 'log' : trf && kind === 'exp') return; let n = 0; [...$('e_rows' + kind).children].forEach((d) => { const r = ks.map((k) => cut(d.querySelector(`[data-k=${k}]`).value, 300)); if (r.some(Boolean)) { ks.forEach((k, i) => { if (r[i]) o[p + n + k] = r[i]; }); n += 1; } }); });
     return o;
