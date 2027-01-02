@@ -1758,8 +1758,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     cbOn(e$('driver'), () => uniq([...allDrivers().map((d) => d.name), ...helpers()]), 'No drivers saved yet. Add them in Vehicle Registration.', aboutDriver);
     cbOn(e$('guide'), () => { const o = ownerNow(); return o ? uniq(voTree(o).drivers.map((d) => d.name)) : []; }, 'Choose the owner first, or type a name.', (n) => (driverOf(n) || {}).short || '');
     /* Another type empties the owner, and another owner the driver and the vehicle, but never something that was typed by hand. */
-    /* Only one of Owner and Chauffeur: ticking one unticks the other. */
-    document.querySelectorAll('#e_form .adt').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); }; });
+    /* Only one in each row of tick boxes: ticking one unticks the others. */
+    document.querySelectorAll('#e_form .adt,#e_form .tks').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); }; });
     const top = () => { shMine.top = shMine.tour = false; shPicks(); };
     e$('vtype').onchange = () => { if (!ownersOf().some((o) => o.name === e$('owner').value)) { e$('owner').value = ''; e$('owner').onchange(); } else { top(); shCar(); } };
     e$('owner').onchange = () => { top(); if (shMine.pick && e$('guide').value === shMine.pick) { put('guide', ''); shMine.pick = ''; } shCar(); };
