@@ -453,9 +453,9 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   /* ---------- list and voucher ---------- */
   /* The filter under the search box. Both lists go by voucher date; payment vouchers also by our company, bank and account. */
   const LF = ['lf_from', 'lf_to', 'lf_co', 'lf_bank', 'lf_acc'];
-  function clearLf(shut) { LF.forEach((i) => { $(i).value = ''; }); if (shut) { allTours = false; $('lf_bank').textContent = $('lf_acc').textContent = ''; $('lf').classList.add('hide'); $('lf_b').setAttribute('aria-expanded', false); } }
+  function clearLf(shut) { LF.forEach((i) => { $(i).value = ''; }); if (shut) { showOnly(); $('lf_bank').textContent = $('lf_acc').textContent = ''; $('lf').classList.add('hide'); $('lf_b').setAttribute('aria-expanded', false); } }
   function sifted(all) {
-    const pay = tab === 'pay', from = $('lf_from').value, to = $('lf_to').value; $('lf_pay').classList.toggle('hide', !pay); if (pay) $('lf_hide').classList.add('hide');
+    const pay = tab === 'pay', from = $('lf_from').value, to = $('lf_to').value; $('lf_pay').classList.toggle('hide', !pay); $('lf_res').classList.toggle('hide', pay);
     let fits = () => true;
     if (pay) {
       if (!$('lf_co').options.length) $('lf_co').innerHTML = coOpts('All companies');
@@ -471,10 +471,12 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
   const lfSay = (f, n) => { $('lf_n').textContent = f.wrong ? 'The From date is after the To date.' : f.on ? many(n, 'voucher') + ' found' : ''; };
   LF.forEach((i) => { $(i).oninput = () => render(); });
   $('lf_b').onclick = () => { const on = $('lf').classList.toggle('hide'); $('lf_b').setAttribute('aria-expanded', !on); };
-  $('lf_x').onclick = () => { clearLf(); if (tab === 'res') allTours = true; render(); };
-  $('lf_hide').onclick = () => { allTours = false; render(); };
+  $('lf_x').onclick = () => { clearLf(); if (tab === 'res') showOnly(Object.keys(PARTS)); render(); };
   /* A tour is all the bookings with one tour number. It is active from its first check-in to its last check-out, and completed from the day after. Cancelled bookings do not count. */
-  let allTours = false, drawnDay = '';
+  const PARTS = { on: 'Active Tours', next: 'Upcoming Tours', done: 'Completed Tours', off: 'Cancelled Tours' };
+  let shown = new Set(['on', 'next']), drawnDay = '';
+  const showOnly = (l = ['on', 'next']) => { shown = new Set(l); Object.keys(PARTS).forEach((k) => { $('lt_' + k).checked = shown.has(k); }); };
+  Object.keys(PARTS).forEach((k) => { $('lt_' + k).onchange = (e) => { if (e.target.checked) shown.add(k); else shown.delete(k); render(); }; });
   function tourStates() {
     const now = today(), span = new Map(), keyOf = (b) => tourKey(b.tourNo) || ' ' + b.id, own = (b) => (b.checkin ? [b.checkin, checkout(b) || b.checkin] : null);
     bookings.forEach((b) => { const d = b.type !== 'Cancellation' && own(b); if (!d) return; const k = keyOf(b), s = span.get(k); span.set(k, s ? [s[0] < d[0] ? s[0] : d[0], s[1] > d[1] ? s[1] : d[1]] : d); });
@@ -487,14 +489,14 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     if (tab === 'ops') { drawOps(); return; }
     if (tab === 'pay') { renderPay(); return; }
     const q = $('q').value.toLowerCase().trim(), stateOf = tourStates();
-    const f = sifted(bookings), all = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)), canQ = q.startsWith('cancel'), rows = all.filter((b) => allTours || (b.type === 'Cancellation' ? canQ : stateOf(b) !== 'done')).sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
+    const f = sifted(bookings), all = f.rows.filter((b) => !q || [b.guest, b.hotel, b.tourNo, b.voucherNo, b.type === 'Cancellation' ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)), part = (b) => (b.type === 'Cancellation' ? 'off' : stateOf(b) || 'next'), seen = (b) => shown.has(part(b)) || (part(b) === 'off' && q.startsWith('cancel')), rows = all.filter(seen).sort(inOrder((b) => b.hotel)); lfSay(f, rows.length);
     const rowHtml = (b) => `<div class="b" role="button" tabindex="0" data-id="${esc(b.id)}"><strong>${[b.hotel, b.guest || '(no name)'].filter(Boolean).map((t, i) => `<span class="${i ? 'l2' : 'l1'}">${i ? '' : dotOf(b, stateOf(b))}${esc(t)}</span>`).join('<span class="dt"> · </span>')}${b.type === 'Cancellation' ? '<span class="cx">Cancelled</span>' : ''}</strong><div><small>${vno(b) ? '<span class="vn">' + esc(vno(b)) + '</span><span class="dt"> · </span>' : ''}${[V.type(b), b.checkin ? 'Check-in ' + fd(b.checkin) : '', f.dated ? 'Voucher date ' + fd(b.date) : ''].filter(Boolean).map(esc).join(' · ')}</small></div></div>`;
-    const part = (b) => (stateOf(b) === 'done' ? 'done' : b.type === 'Cancellation' ? 'off' : stateOf(b) || 'next'), off = all.length - rows.length, offC = off && !canQ ? all.filter((b) => b.type === 'Cancellation').length : 0;
-    $('list').innerHTML = (rows.length ? [['on', 'Active Tours'], ['next', 'Upcoming Tours'], ['off', 'Cancelled'], ['done', 'Completed Tours']].map(([k, t]) => { const l = rows.filter((b) => part(b) === k); return l.length ? `<section><h3 class="ch tsec">${t}</h3>${l.map(rowHtml).join('')}</section>` : ''; }).join('')
-      : `<small style="color:var(--mu)">${!bookings.length ? 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '') : off && !q && !f.on ? 'No active or upcoming tours.' : 'No matches.'}</small>`)
-      + (off ? `<div class="toff"><small>${[off - offC && off - offC + ' completed', offC && offC + ' cancelled'].filter(Boolean).join(' and ')} ${off === 1 ? 'booking is' : 'bookings are'} hidden.</small> <button type="button" class="lk" id="lt_all">Show all</button></div>` : '');
-    if (off) $('lt_all').onclick = () => { allTours = true; render(); };
-    $('lf_hide').classList.toggle('hide', !allTours); drawnDay = today();
+    const gone1 = all.filter((b) => !seen(b)), off = gone1.length, words = Object.entries(PARTS).map(([k, t]) => [gone1.filter((b) => part(b) === k).length, t.split(' ')[0].toLowerCase()]).filter(([n]) => n).map(([n, t]) => n + ' ' + t);
+    $('list').innerHTML = (rows.length ? Object.entries(PARTS).map(([k, t]) => { const l = rows.filter((b) => part(b) === k); return l.length ? `<section><h3 class="ch tsec">${t}</h3>${l.map(rowHtml).join('')}</section>` : ''; }).join('')
+      : `<small style="color:var(--mu)">${!bookings.length ? 'No bookings yet.' + (canEdit() ? ' Tap + New.' : '') : off && !q && !f.on ? 'Nothing to show in the groups you ticked.' : 'No matches.'}</small>`)
+      + (off ? `<div class="toff"><small>${words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words.slice(-1) : words} ${off === 1 ? 'booking is' : 'bookings are'} hidden.</small> <button type="button" class="lk" id="lt_all">Show all</button></div>` : '');
+    if (off) $('lt_all').onclick = () => { showOnly(Object.keys(PARTS)); render(); };
+    drawnDay = today();
   }
   const openRow = (e) => { const r = e.target.closest('.b'); if (r) { backTo = 'lw'; openV((tab === 'pay' ? payments : bookings).find((b) => b.id === r.dataset.id)); scrollTo(0, 0); } };
   $('list').onclick = openRow;
@@ -1987,7 +1989,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (view !== 'qg' || gdEd !== ed) return; dirty = false; closeGd(); gdOpen.add(id); drawGd(); say('gd_msg', `${rec.name} is saved.`); scrollTo(0, 0);
   };
   $('j_back').onclick = () => show('lw');
-  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; allTours = false; clearLf(); bar(); render(); };
+  $('t_res').onclick = $('t_ops').onclick = $('t_pay').onclick = (e) => { const was = tab; tab = { t_pay: 'pay', t_ops: 'ops' }[e.target.id] || 'res'; if (was !== tab) { tourForm(false); say('tmsg', ''); } $('q').value = ''; $('opw').dataset.k = ''; showOnly(); clearLf(); bar(); render(); };
   function renderPay() {
     if (!payments) { $('list').innerHTML = '<small style="color:var(--mu)">Loading...</small>'; return; }
     const q = $('q').value.toLowerCase().trim(), f = sifted(payments), rows = f.rows.filter((p) => !q || [p.payTo, shortOf(p.payTo), p.guest, p.tourNo, p.no, bookOf(p), coName(p.co), p.resNo, p.kind === 'other' ? 'other payment' : '', p.cancelled ? 'cancelled' : ''].join(' ').toLowerCase().includes(q)).sort(inOrder((p) => p.payTo)); lfSay(f, rows.length);
