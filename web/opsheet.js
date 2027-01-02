@@ -32,7 +32,8 @@ window.OS = (() => {
 .osp.xp .sg{margin-top:12px}.osp.xp{padding:50px 58px 26px 64px}.osp .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.osp .oh b.n{display:block;font-size:20.5px;line-height:1.35}.osp .oh .ad{font-size:12.8px;line-height:1.34}.osp .oh img{width:292px;height:auto;filter:grayscale(1);margin:-6px -18px 0 0}.osp.xp .oh b.n{font-size:22px}
 .osp h1{margin:18px 0 0;font-size:20.5px;line-height:1.2;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}.osp.xp h1{margin:0;font-size:22px}
 .osp .tn{display:flex;border:1px solid #222;height:35px;line-height:33px;min-width:222px}.osp .tn b{background:#d7d7d7;border-right:1px solid #222;padding:0 8px;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.osp .tn span{flex:1;padding:0 6px;font-size:20px;white-space:nowrap;text-align:center}
-.osp .hr{display:flex;justify-content:space-between;align-items:center;gap:20px}.osp .tk{display:flex;gap:22px}.osp .tk i{display:inline-block;width:14px;height:14px;border:1px solid #222;margin-right:8px;font:700 18px/10px Arial;vertical-align:-1px}
+.osp .hr{display:flex;justify-content:space-between;align-items:center;gap:12px}.osp .tk{display:flex;gap:10px}.osp .tk i{display:inline-block;width:14px;height:14px;border:1px solid #222;margin-right:5px;font:700 18px/10px Arial;vertical-align:-1px}
+.osp .tk span{white-space:nowrap}.osp .pt{display:flex;align-items:center;gap:16px;font-size:13.5px;line-height:19px}.osp.xp .pt{margin-top:7px}
 .osp .f{display:flex;align-items:flex-end;min-width:0;height:31.4px}.osp .f>span:first-child{flex:none;white-space:nowrap}.osp .f .v1{flex:1;min-width:0;border-bottom:1.5px dotted #333;padding:0 6px 0 8px;height:22px;line-height:21px;font-size:14.5px;white-space:nowrap;overflow:hidden}.osp .f .big{font-size:17px;height:24px;line-height:23px}
 .osp .two{display:grid;grid-template-columns:278px 300px;justify-content:space-between}.osp .w>span:first-child{width:108px;display:flex}.osp .w>span:first-child::after{content:":";margin-left:auto;padding-right:4px}.osp .r2{display:grid;grid-template-columns:156px 120px;gap:24px}
 .osp hr{border:0;border-top:2px solid #111;margin:17px 0 12px}.osp h2{margin:0;font-size:14.5px;line-height:1.3}.osp .adv{display:grid;grid-template-columns:224px 144px 146px;justify-content:space-between}
@@ -50,16 +51,20 @@ window.OS = (() => {
   const COMPANY = () => (window.COMPANIES && COMPANIES.sw ? COMPANIES.sw.name : ''), logo = () => `<img src="${window.LOGO}" alt="Seasons Holidays">`;
   const sign = (l) => `<div class="sg">${l.map(([t, v]) => `<div>${t} : <span>${esc(v)}</span></div>`).join('')}</div>`;
 
+  const ticks = (l) => `<div class="tk">${l.map(([v, t]) => `<span><i>${v ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>`;
+  /* Printed only when one of the two is ticked. */
+  const paidTo = (o, p) => (o[p + 'Own'] || o[p + 'Chf'] ? `<div class="pt"><b>Tour Advance paid to :</b>${ticks([[o[p + 'Own'], 'Owner'], [o[p + 'Chf'], 'Chauffeur']])}</div>` : '');
+
   function log(o, S) {
     const c = calc(o), list = rows('log', o), more = Math.max(0, 32 - list.length), u = (v, w) => `<u style="width:${w}px">${esc(v)}</u>`;
     return `<div class="osp"><div class="oh"><div><b class="n">${esc(COMPANY())}</b><div class="ad">${office(S)}${contact(S).map((t) => `<div>${t}</div>`).join('')}</div></div>${logo()}</div>
-<h1>VEHICLE LOG SHEET</h1><div class="hr"><div class="tk">${[['tArr', 'ARRIVAL'], ['tDep', 'DEPARTURE'], ['tRound', 'ROUND TOUR']].map(([k, t]) => `<span><i>${o[k] ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>${tourNo(o)}</div>
+<h1>VEHICLE LOG SHEET</h1><div class="hr"><div class="tk">${[['tArr', 'ARRIVAL'], ['tDep', 'DEPARTURE'], ['tRound', 'ROUND TOUR'], ['tTrans', 'TRANSFER']].map(([k, t]) => `<span><i>${o[k] ? '&#10003;' : ''}</i>${t}</span>`).join('')}</div>${tourNo(o)}</div>
 <div class="f"><span><b>Name of Client / Tour:</b></span>${v1(o.name, 'big')}</div>
 <div class="two">${f('Duration', duration(o.arr, o.dep))}${f('Pickup From', o.pickup)}
 ${f('Arrival Date', day(o.arr))}<div class="r2">${f('Flight No :', o.arrF, '')}${f('Time :', hrs(o.arrT), '')}</div>
 ${f('Departure Date', day(o.dep))}<div class="r2">${f('Flight No :', o.depF, '')}${f('Time :', hrs(o.depT), '')}</div>
 ${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :', o.guide, '')}${f('Contact No', o.guideTel)}${f('Driver', o.driver)}${f('Contact No', o.driverTel)}${f('Vehicle No', o.vehicle)}</div>
-<hr><h2>FUEL ADVANCES :</h2>${[1, 2].map((i) => `<div class="adv">${f('Amount Paid', num(o['a' + i]) === null ? '' : 'Rs.' + plain(num(o['a' + i])))}${f('Date :', o['d' + i] ? dm(o['d' + i]) + '/' + o['d' + i].slice(0, 4) : '', '')}${f('Ref :', o['r' + i], '')}</div>`).join('')}
+<hr><div class="hr"><h2>FUEL ADVANCES :</h2>${paidTo(o, 'lg')}</div>${[1, 2].map((i) => `<div class="adv">${f('Amount Paid', num(o['a' + i]) === null ? '' : 'Rs.' + plain(num(o['a' + i])))}${f('Date :', o['d' + i] ? dm(o['d' + i]) + '/' + o['d' + i].slice(0, 4) : '', '')}${f('Ref :', o['r' + i], '')}</div>`).join('')}
 <hr style="margin-bottom:14px"><h2>PAYMENT CALCULATION :</h2><div class="pc"><div>${f('Milage Cost', money(c.cost), '')}<div class="f bt"><span>Bata (Rs.${u(plain(num(o.bata)), 46)} x ${u(plain(num(o.bataN)), 24)} )</span>${v1(money(c.bata))}</div>${f('Parking Tickets', money(c.park), '')}${f('Adjustments', money(c.adj), '')}${f('<b>Total Cost</b>', money(c.total), '')}${f('(Less - Advance Paid)', c.total === null ? '' : money(c.adv), '')}${f('<b>Balance Payment</b>', money(c.bal), '')}</div>
 <div><div class="km"><span style="font-size:22px;line-height:20px">[</span>Total Milage : ${u(plain(c.km), 62)}&nbsp;&nbsp; X &nbsp;Rate per km : Rs. ${u(plain(num(o.rate)), 44)} <span style="font-size:22px;line-height:20px">]</span></div><div class="of">Office Use Only :</div></div></div>
 <div class="bd"><b>Bank Details</b><div>${esc(o.bank)}</div></div>${sign([['Prepared By', o.prep], ['Checked By', o.check], ['Paid By', o.paid]])}</div>
@@ -67,12 +72,12 @@ ${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :
 <div class="sg" style="margin-top:46px;gap:90px"><div style="font-weight:400">Chauffeur/Driver Signature : <span></span></div><div style="font-weight:400">Checked By : <span></span></div></div></div>`;
   }
   function exp(o, S) {
-    const list = rows('exp', o), more = Math.max(0, 22 - list.length);
+    const list = rows('exp', o), pt = paidTo(o, 'xp'), more = Math.max(0, (pt ? 21 : 22) - list.length);
     return `<div class="osp xp"><div class="oh"><div><b class="n">${esc(COMPANY())}.</b><div class="ad">${office(S)}<div class="ol">${contact(S).join(' | ')}</div></div></div>${logo()}</div>
 <div class="hr" style="margin:20px 0 6px"><h1>TOUR EXPENSES SHEET</h1>${tourNo(o)}</div>
 <div class="f"><span><b>Name of Client / Tour:</b></span>${v1(o.name, 'big')}</div>
 <div class="two" style="grid-template-columns:292px 340px;margin-bottom:18px">${f('Arrival Date', day(o.arr, 1))}${f('Departure Date', day(o.dep, 1))}${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :', o.guide, '')}${f('Contact No', o.guideTel)}</div>
-<table><colgroup><col><col style="width:108px"><col style="width:91px"><col style="width:139px"></colgroup><thead><tr style="height:46px"><th>Sites / Activities / Lunches</th><th>Cost per Person</th><th>Units</th><th>Total</th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(r.d)}</td><td class="nr">${money(num(r.c))}</td><td class="ct">${esc(plain(num(r.u)))}</td><td class="nr">${money(line(r))}</td></tr>`).join('')}${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(more)}<tr class="gt"><td colspan="3" class="nr" style="font-size:19px">TOTAL</td><td class="nr" style="font-size:15px">${money(expTotal(o))}</td></tr></tbody></table>
+<table><colgroup><col><col style="width:108px"><col style="width:91px"><col style="width:139px"></colgroup><thead><tr style="height:46px"><th>Sites / Activities / Lunches</th><th>Cost per Person</th><th>Units</th><th>Total</th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(r.d)}</td><td class="nr">${money(num(r.c))}</td><td class="ct">${esc(plain(num(r.u)))}</td><td class="nr">${money(line(r))}</td></tr>`).join('')}${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(more)}<tr class="gt"><td colspan="3" class="nr" style="font-size:19px">TOTAL</td><td class="nr" style="font-size:15px">${money(expTotal(o))}</td></tr></tbody></table>${pt}
 <div class="bd" style="margin:8px 0 0;min-height:58px"><b>Bank Details :</b> <span style="font-size:15px;color:#333">${esc(o.bankX)}</span></div>${sign([['Prepared By', o.prep], ['Paid By', o.paid], ['Collected By', o.coll]])}</div>`;
   }
   return { css, page, ROWS, rows, num, money, plain, calc, line, expTotal, duration, day, html: (o, S = {}) => `<div class="od" data-d="log">${log(o, S)}</div><div class="od" data-d="exp">${exp(o, S)}</div>` };

@@ -1758,6 +1758,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     cbOn(e$('driver'), () => uniq([...allDrivers().map((d) => d.name), ...helpers()]), 'No drivers saved yet. Add them in Vehicle Registration.', aboutDriver);
     cbOn(e$('guide'), () => { const o = ownerNow(); return o ? uniq(voTree(o).drivers.map((d) => d.name)) : []; }, 'Choose the owner first, or type a name.', (n) => (driverOf(n) || {}).short || '');
     /* Another type empties the owner, and another owner the driver and the vehicle, but never something that was typed by hand. */
+    /* Only one of Owner and Chauffeur: ticking one unticks the other. */
+    document.querySelectorAll('#e_form .adt').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); }; });
     const top = () => { shMine.top = shMine.tour = false; shPicks(); };
     e$('vtype').onchange = () => { if (!ownersOf().some((o) => o.name === e$('owner').value)) { e$('owner').value = ''; e$('owner').onchange(); } else { top(); shCar(); } };
     e$('owner').onchange = () => { top(); if (shMine.pick && e$('guide').value === shMine.pick) { put('guide', ''); shMine.pick = ''; } shCar(); };
@@ -1774,7 +1776,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       + g(shBox('arr', 'Arrival date', DATE), shBox('dep', 'Departure date', DATE)) + '<div class="m" id="e_dur"></div>'
       + g(shBox('pax', 'No. of pax'), shBox('nat', 'Nationality', 'list="e_nats"')) + `<datalist id="e_nats">${NATIONALITIES.ALL.map((n) => `<option>${esc(n)}</option>`).join('')}</datalist>`
       + g3(shSel('vtype', 'Vehicle type'), shSel('owner', 'Vehicle owner'), shCb('guide', 'Driver (guide / chauffeur)')) + g3(shBox('guideTel', 'Contact no', 'type="tel"'), shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
-      + part('Log sheet') + `<div class="tks" style="margin-top:8px">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>`
+      + `<h3>Tour Advance paid to:</h3>${[['lg', 'Log sheet'], ['xp', 'Tour expense']].map(([p, t]) => `<div class="adt" role="group" aria-label="Tour Advance paid to, ${t}"><span>${t}</span>${[['Own', 'Owner'], ['Chf', 'Chauffeur']].map(([k, n]) => `<label class="tick"><input type="checkbox" id="e_${p}${k}"> ${n}</label>`).join('')}</div>`).join('')}`
+      + part('Log sheet') + `<div class="tks" style="margin-top:8px">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour'], ['tTrans', 'Transfer']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>`
       + g(shBox('arrF', 'Arrival flight no'), shBox('arrT', 'Arrival time', 'type="time"')) + g(shBox('depF', 'Departure flight no'), shBox('depT', 'Departure time', 'type="time"'))
       + g(shCb('vehicle', 'Vehicle no'), shBox('pickup', 'Pickup from')) + g(shCb('driver', 'Driver'), shBox('driverTel', 'Contact no', 'type="tel"'))
       + '<h3>Fuel advances</h3>' + [1, 2].map((i) => `<div class="g3">${shBox('a' + i, `Amount paid ${i} (Rs.)`, NUMBER)}${shBox('d' + i, 'Date', DATE)}${shBox('r' + i, 'Ref')}</div>`).join('')
