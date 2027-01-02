@@ -21,6 +21,8 @@ window.OS = (() => {
   function rows(kind, o) { const [p, ks] = ROWS[kind], l = []; for (let i = 0; i < 200; i++) { const r = Object.fromEntries(ks.map((k) => [k, o[p + i + k] || ''])); if (ks.some((k) => r[k])) l.push(r); } return l; }
   const sum = (l) => (l.some((x) => x !== null) ? c2(l.reduce((t, x) => t + (x || 0), 0)) : null), times = (a, b) => (a === null || b === null ? null : c2(a * b));
   /* Every amount of a log sheet. null is not filled in yet: it stays an empty line, to be written by hand. */
+  /* Is anything typed in the fuel advances? */
+  const fuel = (o) => [1, 2].some((i) => o['a' + i] || o['d' + i] || o['r' + i]);
   function calc(o) {
     const own = sum(rows('log', o).map((r) => num(r.k))), km = own === null ? num(o.km) : own, cost = times(km, num(o.rate)), bata = times(num(o.bata), num(o.bataN)), park = num(o.park), adj = num(o.adj);
     const total = sum([cost, bata, park, adj]), adv = sum([num(o.a1), num(o.a2)]);
@@ -64,7 +66,7 @@ window.OS = (() => {
 ${f('Arrival Date', day(o.arr))}<div class="r2">${f('Flight No :', o.arrF, '')}${f('Time :', hrs(o.arrT), '')}</div>
 ${f('Departure Date', day(o.dep))}<div class="r2">${f('Flight No :', o.depF, '')}${f('Time :', hrs(o.depT), '')}</div>
 ${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :', o.kTrf ? o.chf : o.guide, '')}${f('Contact No', o.guideTel)}${f('Driver', o.driver)}${f('Contact No', o.driverTel)}${f('Vehicle No', o.vehicle)}</div>
-<hr><div class="hr"><h2>FUEL ADVANCES :</h2>${paidTo(o, 'lg')}</div>${[1, 2].map((i) => `<div class="adv">${f('Amount Paid', num(o['a' + i]) === null ? '' : 'Rs.' + plain(num(o['a' + i])))}${f('Date :', o['d' + i] ? dm(o['d' + i]) + '/' + o['d' + i].slice(0, 4) : '', '')}${f('Ref :', o['r' + i], '')}</div>`).join('')}
+${o.tTrans && !fuel(o) ? (paidTo(o, 'lg') ? `<hr>${paidTo(o, 'lg')}` : '') : `<hr><div class="hr"><h2>FUEL ADVANCES :</h2>${paidTo(o, 'lg')}</div>` + [1, 2].map((i) => `<div class="adv">${f('Amount Paid', num(o['a' + i]) === null ? '' : 'Rs.' + plain(num(o['a' + i])))}${f('Date :', o['d' + i] ? dm(o['d' + i]) + '/' + o['d' + i].slice(0, 4) : '', '')}${f('Ref :', o['r' + i], '')}</div>`).join('')}
 <hr style="margin-bottom:14px"><h2>PAYMENT CALCULATION :</h2><div class="pc"><div>${f('Milage Cost', money(c.cost), '')}<div class="f bt"><span>Bata (Rs.${u(plain(num(o.bata)), 46)} x ${u(plain(num(o.bataN)), 24)} )</span>${v1(money(c.bata))}</div>${f('Parking Tickets', money(c.park), '')}${f('Adjustments', money(c.adj), '')}${f('<b>Total Cost</b>', money(c.total), '')}${f('(Less - Advance Paid)', c.total === null ? '' : money(c.adv), '')}${f('<b>Balance Payment</b>', money(c.bal), '')}</div>
 <div><div class="km"><span style="font-size:22px;line-height:20px">[</span>Total Milage : ${u(plain(c.km), 62)}&nbsp;&nbsp; X &nbsp;Rate per km : Rs. ${u(plain(num(o.rate)), 44)} <span style="font-size:22px;line-height:20px">]</span></div><div class="of">Office Use Only :</div></div></div>
 <div class="bd"><b>Bank Details</b><div>${esc(o.bank)}</div></div>${sign([['Prepared By', o.prep], ['Checked By', o.check], ['Paid By', o.paid]])}</div>
@@ -80,5 +82,5 @@ ${f('No. Of PAX', pax(o.pax))}${f('Nationality', o.nat)}${f('Guide / Chauffeur :
 <table><colgroup><col><col style="width:108px"><col style="width:91px"><col style="width:139px"></colgroup><thead><tr style="height:46px"><th>Sites / Activities / Lunches</th><th>Cost per Person</th><th>Units</th><th>Total</th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(r.d)}</td><td class="nr">${money(num(r.c))}</td><td class="ct">${esc(plain(num(r.u)))}</td><td class="nr">${money(line(r))}</td></tr>`).join('')}${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(more)}<tr class="gt"><td colspan="3" class="nr" style="font-size:19px">TOTAL</td><td class="nr" style="font-size:15px">${money(expTotal(o))}</td></tr></tbody></table>${pt}
 <div class="bd" style="margin:8px 0 0;min-height:58px"><b>Bank Details :</b> <span style="font-size:15px;color:#333">${esc(o.bankX)}</span></div>${sign([['Prepared By', o.prep], ['Paid By', o.paid], ['Collected By', o.coll]])}</div>`;
   }
-  return { css, page, ROWS, rows, num, money, plain, calc, line, expTotal, duration, day, html: (o, S = {}) => `${o.kGui ? '' : `<div class="od" data-d="log">${log(o, S)}</div>`}${o.kTrf ? '' : `<div class="od" data-d="exp">${exp(o, S)}</div>`}` };
+  return { css, page, ROWS, rows, num, money, plain, calc, fuel, line, expTotal, duration, day, html: (o, S = {}) => `${o.kGui ? '' : `<div class="od" data-d="log">${log(o, S)}</div>`}${o.kTrf ? '' : `<div class="od" data-d="exp">${exp(o, S)}</div>`}` };
 })();

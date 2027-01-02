@@ -1864,7 +1864,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     cbOn(e$('guide'), () => { if (isGui()) return uniq([...guides.map((g) => g.name), ...suppliers.filter((h) => h.cat === 'Guides').map((h) => h.name)]); const o = ownerNow(); return o ? uniq(voTree(o).drivers.map((d) => d.name)) : []; }, () => (isGui() ? 'No guides saved yet. Add them in Guide Registration.' : 'Choose the owner first, or type a name.'), (n) => { const g = isGui() && guideOf(n); return g ? words(g.short, g.langs) : isGui() ? '' : (driverOf(n) || {}).short || ''; });
     /* Another type empties the owner, and another owner the driver and the vehicle, but never something that was typed by hand. */
     /* Only one in each row of tick boxes: ticking one unticks the others. */
-    document.querySelectorAll('#e_form .adt,#e_form .tks').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); }; });
+    document.querySelectorAll('#e_form .adt,#e_form .tks').forEach((d) => { d.onchange = (e) => { if (e.target.checked) d.querySelectorAll('input').forEach((x) => { if (x !== e.target) x.checked = false; }); shTotal(); }; });
     const top = () => { shMine.top = shMine.tour = false; shPicks(); };
     e$('vtype').onchange = () => { if (!ownersOf().some((o) => o.name === e$('owner').value)) { e$('owner').value = ''; e$('owner').onchange(); } else { top(); shCar(); } };
     e$('owner').onchange = () => { if (isTrf()) { shOwnBank(); return; } top(); if (shMine.pick && e$('guide').value === shMine.pick) { put('guide', ''); shMine.pick = ''; } shCar(); ownDrives(); };
@@ -1889,7 +1889,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       + '</fieldset><fieldset id="e_fl">' + part('Log sheet') + '<div class="m" id="e_no"></div>' + `<div class="tks" style="margin-top:8px">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour'], ['tTrans', 'Transfer']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>`
       + g(shBox('arrF', 'Arrival flight no'), shBox('arrT', 'Arrival time', 'type="time"')) + g(shBox('depF', 'Departure flight no'), shBox('depT', 'Departure time', 'type="time"'))
       + g(shCb('vehicle', 'Vehicle no'), shBox('pickup', 'Pickup from')) + g(shCb('driver', 'Driver'), shBox('driverTel', 'Contact no', 'type="tel"'))
-      + '<h3>Fuel advances</h3>' + [1, 2].map((i) => `<div class="g3">${shBox('a' + i, `Amount paid ${i} (Rs.)`, NUMBER)}${shBox('d' + i, 'Date', DATE)}${shBox('r' + i, 'Ref')}</div>`).join('')
+      + '<div id="e_fuel"><h3>Fuel advances</h3>' + [1, 2].map((i) => `<div class="g3">${shBox('a' + i, `Amount paid ${i} (Rs.)`, NUMBER)}${shBox('d' + i, 'Date', DATE)}${shBox('r' + i, 'Ref')}</div>`).join('') + '</div>'
       + '<h3>Point to point mileage (km)</h3><div class="m" style="margin-bottom:8px">Can be left empty and written by hand on the printed sheet.</div>' + lines('log')
       + '<h3>Payment calculation</h3>' + g(shBox('km', 'Total mileage (km)', NUMBER), shBox('rate', 'Rate per km (Rs.)', NUMBER)) + g(shBox('bata', 'Bata (Rs.)', NUMBER), shBox('bataN', 'Bata: how many', NUMBER)) + g(shBox('park', 'Parking tickets (Rs.)', NUMBER), shBox('adj', 'Adjustments (Rs., minus to take off)', NUMBER))
       + '<div class="shs" id="e_sumlog" aria-live="polite"></div>' + shSign('log') + shBox('check', 'Checked by')
@@ -1926,13 +1926,17 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     d.querySelectorAll('[data-k]').forEach((x) => { x.value = r[x.dataset.k] || ''; }); d.lastChild.onclick = () => { d.remove(); if (!box.children.length) shRow(kind, {}); dirty = true; shTotal(); }; box.append(d);
   }
   function readSheet() {
-    const o = {}, gui = isGui(), trf = isTrf(), not = trf ? ['tRound', 'vtype', 'guide', 'guideTel', 'kChf', 'kCoa', 'kGui', byChf() ? 'owner' : 'chf'] : ['sup', 'chf'], skip = (el) => not.includes(el.id.slice(2)) || (trf && ($('e_fx').contains(el) || $('e_xpr').contains(el))) || gui && ($('e_fl').contains(el) || $('e_lgr').contains(el) || ['e_vtype', 'e_owner'].includes(el.id));
+    const o = {}, gui = isGui(), trf = isTrf(), not = trf ? ['tRound', 'vtype', 'guide', 'guideTel', 'kChf', 'kCoa', 'kGui', byChf() ? 'owner' : 'chf'] : ['sup', 'chf'], skip = (el) => not.includes(el.id.slice(2)) || ($('e_fuel').contains(el) && $('e_fuel').matches('.hide')) || (trf && ($('e_fx').contains(el) || $('e_xpr').contains(el))) || gui && ($('e_fl').contains(el) || $('e_lgr').contains(el) || ['e_vtype', 'e_owner'].includes(el.id));
     shFields().forEach((el) => { if (skip(el)) return; const v = el.type === 'checkbox' ? (el.checked ? '1' : '') : cut(el.value, 500); if (v) o[el.id.slice(2)] = v; });
     Object.entries(OS.ROWS).forEach(([kind, [p, ks]]) => { if (gui ? kind === 'log' : trf && kind === 'exp') return; let n = 0; [...$('e_rows' + kind).children].forEach((d) => { const r = ks.map((k) => cut(d.querySelector(`[data-k=${k}]`).value, 300)); if (r.some(Boolean)) { ks.forEach((k, i) => { if (r[i]) o[p + n + k] = r[i]; }); n += 1; } }); });
     return o;
   }
+  /* A transfer has no fuel advances. What was typed there is then not saved or counted, and is back when the tick goes. A transfer saved with them before still shows them. */
+  function shFuel() {
+    const was = shEd.was, off = e$('tTrans').checked && !(was && was.tTrans && OS.fuel(was)); $('e_fuel').classList.toggle('hide', off); $('e_fuel').querySelectorAll('input').forEach((x) => { x.disabled = off; });
+  }
   function shTotal() {
-    if (!shEd) return; const o = readSheet(), row = (t, v, b) => (v === null ? '' : `<div>${b ? '<b>' : ''}${t}: Rs. ${OS.money(v)}${b ? '</b>' : ''}</div>`);
+    if (!shEd) return; shFuel(); const o = readSheet(), row = (t, v, b) => (v === null ? '' : `<div>${b ? '<b>' : ''}${t}: Rs. ${OS.money(v)}${b ? '</b>' : ''}</div>`);
     [...$('e_rowsexp').children].forEach((d) => { const v = (k) => d.querySelector(`[data-k=${k}]`).value, t = OS.line({ c: v('c'), u: v('u') }); d.querySelector('output').textContent = t === null ? '' : OS.money(t); }); $('e_sumexp').innerHTML = `<b>Total: ${OS.money(OS.expTotal(o) ?? 0)}</b>`;
     /* Lines with km make the total themselves. */
     const own = OS.rows('log', o).some((r) => OS.num(r.k) !== null), c = OS.calc(o); if (own) { e$('km').value = c.own; shMine.km = true; } else if (shMine.km) { e$('km').value = ''; shMine.km = false; } e$('km').readOnly = own;
