@@ -611,14 +611,16 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     roomCategories: { k: 'cat', btn: 'rknew', title: 'Room categories', one: 'room category', ph: 'Deluxe Garden View' },
     roomTypes: { k: 'type', btn: 'rtnew', title: 'Room types', one: 'room type', ph: 'DBL' },
     mealPlans: { k: 'basis', btn: 'mpnew', title: 'Meal plans', one: 'meal plan', ph: 'HB' },
-  };
+    vehicleTypes: { btn: 'vtnew', title: 'Vehicle types', one: 'vehicle type', ph: 'Double cab', fixed: ['Car', 'Van', 'Mini coach', 'Coach', 'SUV'] },
+  }, ROOMS = Object.keys(PICKS).filter((l) => PICKS[l].k);
   let savedNames = {}, pickOn = null, pickEd = null, pickSure = '', boxNo = 0;
   const cleanPick = (v) => cut(String(v ?? '').replace(/\s+/g, ' '), 100), picksOf = (l) => savedNames[l] || [];
   const upper = (t) => t[0].toUpperCase() + t.slice(1);
   function pickForm(l) {
     pickOn = l; pickEd = null; pickSure = ''; $('rkf').classList.toggle('hide', !l); $('rk_name').value = ''; say('rk_msg', '');
     Object.keys(PICKS).forEach((x) => $(PICKS[x].btn).setAttribute('aria-expanded', x === l));
-    if (l) { $('rk_ti').textContent = PICKS[l].title; $('rk_l').textContent = upper(PICKS[l].one); $('rk_name').placeholder = PICKS[l].ph; }
+    /* The same form, on the page whose button opened it. */
+    if (l) { if (PICKS[l].k) $('rkadd').append($('rkf')); else $('vo_top').after($('rkf')); $('rk_n').textContent = PICKS[l].k ? 'Saved for everyone, and suggested when you fill in the rooms of a reservation voucher.' : 'Saved for everyone. They show in the vehicle type list of Vehicle Registration and of the Log sheet & Tour expense form.'; $('rk_ti').textContent = PICKS[l].title; $('rk_l').textContent = upper(PICKS[l].one); $('rk_name').placeholder = PICKS[l].ph; }
     drawPickList();
   }
   function drawPickList() {
@@ -626,13 +628,13 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const l = picksOf(pickOn), P = PICKS[pickOn];
     if (pickEd && !l.some((c) => c.id === pickEd)) { pickEd = null; $('rk_name').value = ''; }
     $('rk_go').textContent = pickEd ? 'Save changes' : 'Save ' + P.one;
-    $('rk_list').innerHTML = l.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${pickSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || `<div class="m">No ${P.title.toLowerCase()} saved yet.</div>`;
+    $('rk_list').innerHTML = l.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${pickSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || `<div class="m">No ${P.title.toLowerCase()} saved yet.</div>`; if (P.fixed) $('rk_list').insertAdjacentHTML('beforeend', `<div class="m">Always in the list: ${P.fixed.join(', ')}.</div>`);
   }
   Object.keys(PICKS).forEach((l) => { $(PICKS[l].btn).onclick = () => { if (pickOn === l) { pickForm(null); return; } pickForm(l); $('rk_name').focus(); }; });
   $('rk_x').onclick = () => pickForm(null);
   $('rkf').onsubmit = async (e) => {
     e.preventDefault(); if ($('rk_go').disabled) return;
-    const on = pickOn, name = cleanPick($('rk_name').value), id = pickEd, had = picksOf(on).find((c) => same(c.name) === same(name) && c.id !== id);
+    const on = pickOn, name = cleanPick($('rk_name').value), id = pickEd, had = [...picksOf(on), ...(PICKS[on].fixed || []).map((n) => ({ name: n }))].find((c) => same(c.name) === same(name) && (!c.id || c.id !== id));
     if (!name) { say('rk_msg', `Type the ${PICKS[on].one}.`, true); return; }
     if (had) { say('rk_msg', had.name + ' is already in the list.', true); return; }
     /* Emptied at once, so a name typed while this one is saving is never lost. */
@@ -653,7 +655,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const d = document.createElement('div'); d.className = 'rr';
     d.innerHTML = [['cat', 'Room category', 'Room category'], ['type', 'DBL', 'Room type'], ['n', 'No', 'No. of rooms'], ['basis', 'HB', 'Meal plan'], ['cur', '', 'Currency'], ['rate', 'Amount', 'Amount']].map(([k, p, l]) => (['cat', 'type', 'basis'].includes(k) ? `<div class="cb"><input data-k="${k}" placeholder="${p}" aria-label="${l}" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${esc(r[k])}"><div class="hide" role="listbox" aria-label="Saved names"></div></div>` : k === 'cur' ? `<select data-k="cur" aria-label="${l}">${curOpts(r.cur)}</select>` : `<input data-k="${k}"${k === 'rate' ? ' inputmode="decimal"' : ''} placeholder="${p}" aria-label="${l}" maxlength="100" value="${esc(r[k])}">`)).join('') + '<button type="button" aria-label="Remove room">✕</button>';
     d.lastChild.onclick = () => { d.remove(); dirty = true; };
-    Object.keys(PICKS).forEach((l) => {
+    ROOMS.forEach((l) => {
       const P = PICKS[l], box = d.querySelector(`[data-k=${P.k}]`), c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', () => picksOf(l).map((x) => x.name), (n) => { if (n) { box.value = n; dirty = true; } c.shut(); }, `None saved yet. Add them with "+ ${upper(P.one)}" on the first page.`);
       box.onblur = c.shut;
     });
@@ -1702,7 +1704,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       $('ol_l').onclick = (e) => { const b = e.target.closest('[data-id]'), o = b && sheets.find((x) => x.id === b.dataset.id); if (o) { openSheet(o); scrollTo(0, 0); } };
       $('ol_l').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.id) { e.preventDefault(); e.target.click(); } };
     }
-    const all = sheets, q = same(shQ), l = all.filter((o) => !q || same([o.name, o.tourNo, o.guide, o.driver, o.vehicle, o.nat].join(' ')).includes(q)).sort((a, b) => (Number(b.made) || 0) - (Number(a.made) || 0));
+    const all = sheets, q = same(shQ), l = all.filter((o) => !q || same([o.name, o.tourNo, o.guide, o.driver, o.vehicle, o.vtype, o.nat].join(' ')).includes(q)).sort((a, b) => (Number(b.made) || 0) - (Number(a.made) || 0));
     $('ol_q').classList.toggle('hide', !all.length);
     $('ol_l').innerHTML = l.map((o) => `<div class="b" role="button" tabindex="0" data-id="${esc(o.id)}"><strong><span class="l1">${esc(o.name)}</span>${o.tourNo ? `<span class="dt"> · </span><span class="l2">${esc(o.tourNo)}</span>` : ''}</strong><div><small>${[shDates(o), o.guide, o.vehicle, OS.calc(o).bal !== null && 'Log sheet balance ' + OS.money(OS.calc(o).bal), OS.expTotal(o) !== null && 'Tour expenses ' + OS.money(OS.expTotal(o))].filter(Boolean).map(esc).join(' · ')}</small></div></div>`).join('') || `<small style="color:var(--mu)">${staffOn === null ? 'Loading...' : all.length ? 'No matches.' : 'Nothing saved yet.' + (canOps() ? ' Tap + New.' : '')}</small>`;
   }
@@ -1725,19 +1727,38 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
 
   /* The form. Each box is e_ and the name of its text in the record. */
   const shBox = (k, l, more = '') => `<div><label for="e_${k}">${l}</label><input id="e_${k}" maxlength="200" ${more}></div>`, NUMBER = 'type="number" step="0.01" inputmode="decimal"', DATE = 'type="date"';
-  const shSign = (k) => `<h3>Bank details for the ${k === 'log' ? 'log sheet (driver)' : 'tour expense sheet (guide)'}</h3><label for="e_sel${k}">Fill in from Suppliers</label><select id="e_sel${k}"></select><label for="e_${BK[k]}">Bank details</label><textarea id="e_${BK[k]}" rows="2" maxlength="500" placeholder="Account number - name - bank - branch"></textarea>`;
+  const shCb = (k, l) => shBox(k, l, 'placeholder="Choose or type"').replace(/<input.*>(?=<\/div>)/, cbIn);
+  const shSign = (k) => `<h3>Bank details for the ${k === 'log' ? 'log sheet (driver)' : 'tour expense sheet (guide)'}</h3><label for="e_sel${k}">Fill in from the saved bank details</label><select id="e_sel${k}"></select><label for="e_${BK[k]}">Bank details</label><textarea id="e_${BK[k]}" rows="2" maxlength="500" placeholder="Account number - name - bank - branch"></textarea>`;
   const BK = { log: 'bank', exp: 'bankX' };
+  /* What is saved in the registrations, for the lists in the form. */
+  const allCars = () => vOwners.flatMap((o) => voTree(o).cars.filter((c) => c.no).map((c) => ({ ...c, o }))), allDrivers = () => vOwners.flatMap((o) => voTree(o).drivers.filter((d) => d.name).map((d) => ({ ...d, o })));
+  const carOf = (no) => plate(no) && allCars().find((c) => plate(c.no) === plate(no));
+  /* Two owners can have a driver with one name: the one who goes with the chosen vehicle comes first. */
+  const driverOf = (name) => { const l = allDrivers().filter((d) => same(name) && same(d.name) === same(name)), c = carOf(e$('vehicle').value); return l.find((d) => c && d.o.id === c.o.id) || l.find((d) => anyBank(d.bank)) || l[0]; };
+  const helpers = () => suppliers.filter((h) => ['Guides', 'Chauffeur', 'Staff'].includes(h.cat)).map((h) => h.name);
+  const words = (...l) => l.filter(Boolean).join(' · '), guideOf = (n) => guides.find((g) => same(n) && same(g.name) === same(n)), aboutDriver = (n) => { const d = driverOf(n); return d ? words(d.short, same(d.o.name) !== same(d.name) && 'owner ' + d.o.name) : ''; };
+  function shLists() {
+    cbOn(e$('vtype'), vTypes);
+    cbOn(e$('vehicle'), () => { const l = allCars(), t = same(e$('vtype').value), of = l.filter((c) => same(c.type) === t); return uniq((t && of.length && !shMine.vtype ? of : l).map((c) => c.no)); }, 'No vehicles saved yet. Add them in Vehicle Registration.', (n) => { const c = carOf(n); return c ? words(c.type, c.o.short || c.o.name) : ''; });
+    cbOn(e$('driver'), () => uniq([...allDrivers().map((d) => d.name), ...helpers()]), 'No drivers saved yet. Add them in Vehicle Registration.', aboutDriver);
+    cbOn(e$('guide'), () => uniq([...guides.map((g) => g.name), ...allDrivers().map((d) => d.name), ...helpers()]), 'No guides saved yet. Add them in Guide Registration.', (n) => { const g = guideOf(n); return g ? words(g.short, g.langs) : aboutDriver(n); });
+    /* A type chosen by hand makes the list of vehicles shorter. One that came with the vehicle does not, so another vehicle can still be chosen. */
+    { const c = carOf(e$('vehicle').value); shMine.vtype = !!c && same(c.type) === same(e$('vtype').value); }
+    e$('vtype').addEventListener('input', () => { shMine.vtype = false; });
+    e$('vehicle').addEventListener('input', () => { const c = carOf(e$('vehicle').value); if (c && c.type) { e$('vtype').value = c.type; shMine.vtype = true; } else if (shMine.vtype) { e$('vtype').value = ''; shMine.vtype = false; } });
+    e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = (g && g.phone) || ''; if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
+  }
   function openSheetForm(o = null) {
     if (!canOps()) return; const g = (...x) => `<div class="g2">${x.join('')}</div>`, lines = (k) => `<div id="e_rows${k}" style="margin-top:8px"></div><button type="button" id="e_add${k}">+ Add line</button>`, part = (t) => `<h3 class="shp">${t}</h3>`;
     show('ew'); shEd = { was: o }; shMine = {}; shBank = { log: '', exp: '' }; $('e_h').textContent = 'Log sheet & Tour expense';
     $('e_form').innerHTML = '<div class="m">Fill this in once. It makes both the log sheet and the tour expense sheet.</div>' + part('For both sheets')
       + g(shBox('tourNo', 'Tour no', 'placeholder="26/ATD/3117"'), shBox('name', 'Name of client / tour')) + '<div class="m" id="e_hint" role="status"></div>'
       + g(shBox('arr', 'Arrival date', DATE), shBox('dep', 'Departure date', DATE)) + '<div class="m" id="e_dur"></div>'
-      + g(shBox('pax', 'No. of pax'), shBox('nat', 'Nationality', 'list="e_nats"')) + `<datalist id="e_nats">${NATIONALITIES.ALL.map((n) => `<option>${esc(n)}</option>`).join('')}</datalist><datalist id="e_sups"></datalist>`
-      + g(shBox('guide', 'Guide / chauffeur', 'list="e_sups"'), shBox('guideTel', 'Contact no', 'type="tel"')) + g(shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
+      + g(shBox('pax', 'No. of pax'), shBox('nat', 'Nationality', 'list="e_nats"')) + `<datalist id="e_nats">${NATIONALITIES.ALL.map((n) => `<option>${esc(n)}</option>`).join('')}</datalist>`
+      + g(shCb('guide', 'Guide / chauffeur'), shBox('guideTel', 'Contact no', 'type="tel"')) + g(shBox('prep', 'Prepared by'), shBox('paid', 'Paid by'))
       + part('Log sheet') + `<div class="tks" style="margin-top:8px">${[['tArr', 'Arrival'], ['tDep', 'Departure'], ['tRound', 'Round tour']].map(([k, t]) => `<label class="tick"><input type="checkbox" id="e_${k}"> ${t}</label>`).join('')}</div>`
       + g(shBox('arrF', 'Arrival flight no'), shBox('arrT', 'Arrival time', 'type="time"')) + g(shBox('depF', 'Departure flight no'), shBox('depT', 'Departure time', 'type="time"'))
-      + g(shBox('driver', 'Driver', 'list="e_sups"'), shBox('driverTel', 'Contact no', 'type="tel"')) + g(shBox('vehicle', 'Vehicle no'), shBox('pickup', 'Pickup from'))
+      + g(shCb('vtype', 'Vehicle type'), shCb('vehicle', 'Vehicle no')) + g(shCb('driver', 'Driver'), shBox('driverTel', 'Contact no', 'type="tel"')) + g(shBox('pickup', 'Pickup from'))
       + '<h3>Fuel advances</h3>' + [1, 2].map((i) => `<div class="g3">${shBox('a' + i, `Amount paid ${i} (Rs.)`, NUMBER)}${shBox('d' + i, 'Date', DATE)}${shBox('r' + i, 'Ref')}</div>`).join('')
       + '<h3>Point to point mileage (km)</h3><div class="m" style="margin-bottom:8px">Can be left empty and written by hand on the printed sheet.</div>' + lines('log')
       + '<h3>Payment calculation</h3>' + g(shBox('km', 'Total mileage (km)', NUMBER), shBox('rate', 'Rate per km (Rs.)', NUMBER)) + g(shBox('bata', 'Bata (Rs.)', NUMBER), shBox('bataN', 'Bata: how many', NUMBER)) + g(shBox('park', 'Parking tickets (Rs.)', NUMBER), shBox('adj', 'Adjustments (Rs., minus to take off)', NUMBER))
@@ -1751,9 +1772,9 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       const l = OS.rows(k, d), bank = e$(BK[k]), sel = $('e_sel' + k); (l.length ? l : [{}]).forEach((r) => shRow(k, r)); picker(sel);
       $('e_add' + k).onclick = () => { shRow(k, {}); dirty = true; $('e_rows' + k).lastChild.querySelector('input').focus(); };
       sel.onchange = () => { if (sel.value) bank.value = shBank[k] = sel.value; sel.value = ''; };
-      e$(who).addEventListener('input', () => { const s = named(suppliers, e$(who).value), b = s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; });
+      e$(who).addEventListener('input', () => { const s = named(suppliers, e$(who).value), r = driverOf(e$(who).value), b = r && anyBank(r.bank) ? bankOne(r.bank) : s && hasBank(s) ? bankOne(accountsOf(s)[0]) : ''; if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; });
     });
-    shBanks(); shTotal(); dirty = false;
+    shLists(); shBanks(); shTotal(); dirty = false;
     $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
     e$('tourNo').addEventListener('input', () => { clearTimeout(shT); shT = setTimeout(shFill, 300); });
     scrollTo(0, 0); if (!o) e$('tourNo').focus();
@@ -1762,9 +1783,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const shFields = () => [...$('e_form').querySelectorAll('input[id],textarea[id]')];
   const bankOne = (a) => [a.accNo, a.accName, [a.bank, a.bankCode && `(${a.bankCode})`].filter(Boolean).join(' '), [a.branch, a.branchCode && `(${a.branchCode})`].filter(Boolean).join(' ')].filter(Boolean).join(' - ');
   function shBanks() {
-    if (!shEd) return; const l = suppliers.filter(hasBank).flatMap((h) => accountsOf(h).map((a) => [bankOne(a), `${h.name} · ${[a.bank, a.accNo].filter(Boolean).join(' · ')}`]));
-    const t = `<option value="">${l.length ? 'Choose a supplier...' : 'No suppliers with bank details yet'}</option>` + l.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); Object.keys(BK).forEach((k) => { const el = $('e_sel' + k); if (el.dataset.was !== t) el.innerHTML = el.dataset.was = t; });
-    $('e_sups').innerHTML = suppliers.filter((h) => ['Guides', 'Chauffeur', 'Staff'].includes(h.cat)).map((h) => `<option>${esc(h.name)}</option>`).join('');
+    if (!shEd) return; const one = (a, n, what) => [bankOne(a), `${n} (${what}) · ${[a.bank, a.accNo].filter(Boolean).join(' · ')}`], l = [...vOwners.flatMap((o) => { const t = voTree(o); return [...(anyBank(t.bank) ? [one(t.bank, t.name, 'vehicle owner')] : []), ...t.drivers.filter((d) => anyBank(d.bank)).map((d) => one(d.bank, d.name || t.name, 'driver'))]; }), ...suppliers.filter(hasBank).flatMap((h) => accountsOf(h).map((a) => [bankOne(a), `${h.name} · ${[a.bank, a.accNo].filter(Boolean).join(' · ')}`]))];
+    const t = `<option value="">${l.length ? 'Choose whose bank details...' : 'No bank details saved yet'}</option>` + l.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); Object.keys(BK).forEach((k) => { const el = $('e_sel' + k); if (el.dataset.was !== t) el.innerHTML = el.dataset.was = t; });
   }
   function shRow(kind, r) {
     const log = kind === 'log', box = $('e_rows' + kind), d = document.createElement('div'), b = (k, l, more) => `<input data-k="${k}" aria-label="${l}" placeholder="${l}" ${more}>`; d.className = log ? 'er' : 'er xr2';
@@ -1821,7 +1841,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
      v0p, d0p name a picture, kept in guideFiles/<that name>/photo. A changed picture gets a new name, so one that is loaded never goes out of date. */
   let vOwners = [], voEd = null, voSure = '', voN = 0;
   const vpGot = new Map(), vpNew = new Map(), vpOk = (k) => (/^pic[-\w]{10,40}$/.test(k || '') ? k : ''), voPics = (o) => { const t = voTree(o); return [...t.cars, ...t.drivers].map((x) => x.pic).filter(Boolean); };
-  const voOpen = new Set(), VTYPES = ['Car', 'Van', 'Mini coach', 'Coach', 'SUV'], plate = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const voOpen = new Set(), plate = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const bankIn = (o, p) => Object.fromEntries(bankKeys.map((k) => [k, o[p + k] || '']));
   /* The record as an owner with vehicles and drivers, and back. */
   function voTree(o) {
@@ -1835,11 +1855,16 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     t.drivers.forEach((d, i) => { const p = 'd' + i; o[p + 'n'] = d.name; o[p + 's'] = d.short; o[p + 'p'] = d.pic; bankKeys.forEach((k) => { o[p + k] = d.bank[k]; }); });
     return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
   }
+  const uniq = (l) => { const had = new Set(); return l.filter((t) => same(t) && !had.has(same(t)) && had.add(same(t))); };
+  const vTypes = () => uniq([...PICKS.vehicleTypes.fixed, ...picksOf('vehicleTypes').map((c) => c.name), ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type))]);
+  /* A box that can be typed in, with a list of the saved names under it. */
+  const cbIn = (input) => `<div class="cb">${input.replace('<input', '<input role="combobox" aria-autocomplete="list" aria-expanded="false"')}<div class="hide" role="listbox" aria-label="Saved names"></div></div>`;
+  function cbOn(box, names, none, short) { const c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', names, (n) => { if (n) { box.value = n; box.dispatchEvent(new Event('input', { bubbles: true })); } c.shut(); }, none, short); box.onblur = c.shut; }
   const voBox = (k, l, v, max = 200, more = '') => { voN += 1; return `<div><label for="vo_${voN}">${l}</label><input id="vo_${voN}" data-k="${k}" value="${esc(v || '')}" maxlength="${max}" autocomplete="off" ${more}></div>`; };
   const voBank = (b) => `<h3>Bank details</h3><div class="g2">${bankKeys.map((k) => voBox(k, BANK[k], b && b[k], 200, /No|Code/.test(k) ? 'inputmode="numeric"' : '')).join('')}</div>`;
   const voEl = (cls, h) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = h; return d; };
-  const voAdd = (box, cls, h, pic) => { const el = voEl('cbox ' + cls, h); el.dataset.pic = pic || ''; el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; $(box).append(el); voNames(); drawVp(); return el; };
-  const voCar = (c = {}) => voAdd('vo_cars', 'vc', `<div class="hd"><b></b><button type="button" class="d">Remove vehicle</button></div><div class="g2"><div class="pfr"><div class="pfw"></div>${voBox('type', 'Vehicle type', c.type, 100, 'list="vo_types" placeholder="Choose or type"')}</div>${voBox('no', 'Vehicle number', c.no, 40)}</div>`, c.pic);
+  const voAdd = (box, cls, h, pic) => { const el = voEl('cbox ' + cls, h); el.dataset.pic = pic || ''; el.querySelector('.hd button').onclick = () => { el.remove(); dirty = true; voNames(); }; $(box).append(el); voNames(); drawVp(); const ty = el.querySelector('[data-k=type]'); if (ty) cbOn(ty, vTypes); return el; };
+  const voCar = (c = {}) => voAdd('vo_cars', 'vc', `<div class="hd"><b></b><button type="button" class="d">Remove vehicle</button></div><div class="g2"><div class="pfr"><div class="pfw"></div>${voBox('type', 'Vehicle type', c.type, 100, 'placeholder="Choose or type"').replace(/<input.*>(?=<\/div>)/, cbIn)}</div>${voBox('no', 'Vehicle number', c.no, 40)}</div>`, c.pic);
   const voDriver = (d = {}) => voAdd('vo_drs', 'vd', `<div class="hd"><b></b><button type="button" class="d">Remove driver</button></div><div class="g2"><div class="pfr"><div class="pfw"></div>${voBox('name', 'Driver name', d.name)}</div>${voBox('short', 'Short name', d.short, 60)}</div>${voBank(d.bank)}`, d.pic);
   /* The very small picture in front of a vehicle or a driver. It opens on hover and stays open when pressed, like the people circle. */
   const PFI = { car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.6-4.4A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.4 1.6L19 11a2 2 0 0 1 2 2v4h-2v1.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V17H8v1.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V17H3v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.5a.8.8 0 0 0-.7-.5H9a.8.8 0 0 0-.7.5z"/></svg>', man: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7.5 2-7.5 5v1h15v-1c0-3-3.5-5-7.5-5z"/></svg>' };
@@ -1872,11 +1897,11 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
   const voNames = () => [['vo_cars', 'Vehicle '], ['vo_drs', 'Driver ']].forEach(([box, t]) => [...$(box).children].forEach((el, i) => { el.querySelector('.hd b').textContent = t + (i + 1); }));
   function openVo(was = null) {
     if (!canOps() || staffOn !== true) return; const t = was ? voTree(was) : { cars: [{}], drivers: [{}] }, part = (x) => `<h3 class="shp">${x}</h3>`; voEd = { was }; say('vo_msg', '');
-    $('vo_f').innerHTML = `${part('Owner')}<div id="vo_own"><div class="g3">${voBox('name', 'Owner name', t.name)}${voBox('short', 'Short name', t.short, 60)}${voBox('phone', 'Phone number', t.phone, 100, 'type="tel"')}</div>${voBank(t.bank)}</div>${part('Vehicles')}<div id="vo_cars"></div><datalist id="vo_types">${[...new Set([...VTYPES, ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type)).filter(Boolean)])].map((x) => `<option>${esc(x)}</option>`).join('')}</datalist><div class="row"><button type="button" id="vo_addv">+ Add vehicle</button></div>${part('Drivers')}<div id="vo_drs"></div><div class="row"><button type="button" id="vo_addd">+ Add driver</button></div><div class="row"><button class="p" id="vo_go">${was ? 'Save changes' : 'Save'}</button><button type="button" id="vo_x">Cancel</button></div><div class="m" id="vo_err" role="alert"></div>`;
+    $('vo_f').innerHTML = `${part('Owner')}<div id="vo_own"><div class="g3">${voBox('name', 'Owner name', t.name)}${voBox('short', 'Short name', t.short, 60)}${voBox('phone', 'Phone number', t.phone, 100, 'type="tel"')}</div>${voBank(t.bank)}</div>${part('Vehicles')}<div id="vo_cars"></div><div class="row"><button type="button" id="vo_addv">+ Add vehicle</button></div>${part('Drivers')}<div id="vo_drs"></div><div class="row"><button type="button" id="vo_addd">+ Add driver</button></div><div class="row"><button class="p" id="vo_go">${was ? 'Save changes' : 'Save'}</button><button type="button" id="vo_x">Cancel</button></div><div class="m" id="vo_err" role="alert"></div>`;
     t.cars.forEach((c) => voCar(c)); t.drivers.forEach((d) => voDriver(d)); dirty = false; [['vo_addv', voCar], ['vo_addd', voDriver]].forEach(([b, add]) => { $(b).onclick = () => { dirty = true; add().querySelector('input').focus(); }; }); $('vo_x').onclick = () => { if (leaveForm()) { closeVo(); drawVo(); } };
-    vpNew.clear(); $('vo_f').classList.remove('hide'); drawVo(); scrollTo(0, 0); $('vo_own').querySelector('input').focus();
+    vpNew.clear(); pickForm(null); $('vo_f').classList.remove('hide'); drawVo(); scrollTo(0, 0); $('vo_own').querySelector('input').focus();
   }
-  function closeVo() { voEd = null; vpNew.clear(); $('vo_f').textContent = ''; $('vo_f').classList.add('hide'); if (view !== 'qw') { $('vo_q').value = ''; voOpen.clear(); vpGot.clear(); voSure = ''; $('vo_note').textContent = ''; } say('vo_msg', ''); }
+  function closeVo() { if (pickOn && !PICKS[pickOn].k) pickForm(null); voEd = null; vpNew.clear(); $('vo_f').textContent = ''; $('vo_f').classList.add('hide'); if (view !== 'qw') { $('vo_q').value = ''; voOpen.clear(); vpGot.clear(); voSure = ''; $('vo_note').textContent = ''; } say('vo_msg', ''); }
   function readVo() {
     const get = (el) => { const o = { el, pic: el.dataset.pic || '' }; el.querySelectorAll('[data-k]').forEach((x) => { o[x.dataset.k] = cut(x.value, Number(x.maxLength)).replace(/\s+/g, ' '); }); return { ...o, bank: Object.fromEntries(bankKeys.map((k) => [k, o[k] || ''])) }; };
     return { ...get($('vo_own')), cars: [...$('vo_cars').children].map(get).filter((c) => c.type || c.no || c.pic), drivers: [...$('vo_drs').children].map(get).filter((d) => d.name || d.short || d.pic || anyBank(d.bank)) };

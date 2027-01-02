@@ -306,7 +306,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
  </div>
 
  <div class="card hide" id="qw"><h2>Vehicle Registration</h2><div id="vo_note"></div><input type="file" id="vp_in" class="hide" accept="image/*" aria-label="Picture">
-  <div class="row hide" id="vo_top" style="margin:0 0 10px"><button type="button" class="p" id="vo_new">New owner</button></div>
+  <div class="row hide" id="vo_top" style="margin:0 0 10px"><button type="button" class="p" id="vo_new">New owner</button><button type="button" id="vtnew" aria-expanded="false" aria-controls="rkf" style="margin-left:auto">+ Vehicle Type</button></div>
   <form id="vo_f" class="hide" autocomplete="off" novalidate></form>
   <div class="m" id="vo_msg" role="status"></div>
   <input id="vo_q" type="search" placeholder="Search owner, driver, vehicle number..." aria-label="Search owners, vehicles and drivers" style="margin-top:14px">
@@ -436,7 +436,7 @@ body:not([data-view=lw]) #bnew,body:not([data-view=lw]) #pc{display:none!importa
     <div class="row"><button class="p" id="t_go">Save tour no</button><button type="button" id="t_x">Close</button></div></form>
    <div class="m" id="tmsg" role="status"></div></div>
   <div id="rkadd" class="hide"><button type="button" id="rknew" aria-expanded="false" aria-controls="rkf">+ Room category</button> <button type="button" id="rtnew" aria-expanded="false" aria-controls="rkf">+ Room type</button> <button type="button" id="mpnew" aria-expanded="false" aria-controls="rkf">+ Meal plan</button> <button type="button" id="bres">Import / Export (Excel)</button>
-   <form id="rkf" class="note hide"><b id="rk_ti">Room categories</b><div class="m">Saved for everyone, and suggested when you fill in the rooms of a reservation voucher.</div>
+   <form id="rkf" class="note hide"><b id="rk_ti">Room categories</b><div class="m" id="rk_n"></div>
     <label for="rk_name" id="rk_l">Room category</label><input id="rk_name" maxlength="100" autocomplete="off" placeholder="Deluxe Garden View">
     <div class="row"><button class="p" id="rk_go">Save room category</button><button type="button" id="rk_x">Close</button></div><div class="m" id="rk_msg" role="status"></div><div id="rk_list"></div></form></div>
   <div id="ops" class="hide"><div class="tabs" id="otabs"><button type="button" id="o_she">Log sheet &amp; Tour expense</button><button type="button" id="o_meal">Meal voucher</button><button type="button" id="o_act">Activity voucher</button><button type="button" id="o_shop">Shopping voucher</button><button type="button" id="o_page">Paging board</button></div><section class="cbox" id="opw"></section></div>
