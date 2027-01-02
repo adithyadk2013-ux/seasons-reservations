@@ -1826,6 +1826,8 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (!trf && wasTrf) auto('vehicle', '');
     shTotal(); if (e$('tourNo').value) shFill();
   }
+  /* The registered phone number of a driver: the one of the chosen owner first, and the owner's own when the driver is that owner. */
+  const telOf = (n) => { const l = same(n) ? allDrivers().filter((d) => same(d.name) === same(n)) : [], at = e$('owner').value, mine = l.filter((d) => same(d.o.name) === same(at)), by = mine.length ? mine : l; return by.map((d) => d.phone || (same(d.o.name) === same(n) && d.o.phone)).find(Boolean) || (guideOf(n) || {}).phone || ''; };
   /* A chosen chauffeur fills in the vehicle number, when that is not typed yet. The driver's name and the contact number are always typed by hand. first: as in shOwnBank. */
   const chfCars = (n) => allDrivers().filter((d) => same(n) && same(d.name) === same(n)).flatMap((d) => voTree(d.o).cars).map((c) => c.no).filter(Boolean);
   function shChf(first) {
@@ -1873,7 +1875,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     e$('guide').addEventListener('input', () => { const n = e$('guide').value, d = n && driverOf(n); shMine.pick = d ? n : ''; });
     /* The vehicle number first: its type and owner come along. */
     e$('vehicle').addEventListener('input', () => { const c = carOf(e$('vehicle').value); if (isTrf() || !c || !(shMine.top || (!e$('vtype').value && !e$('owner').value))) return; shPicks(c.type, c.o.name); shMine.top = true; ownDrives(); });
-    e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = (isGui() && g && g.phone) || ''; if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
+    e$('guide').addEventListener('input', () => { const g = guideOf(e$('guide').value), el = e$('guideTel'), v = isGui() ? (g && g.phone) || '' : telOf(e$('guide').value); if ((v || shMine.guideOwn) && (!el.value || el.value === shMine.guideTel)) { el.value = shMine.guideTel = v; shMine.guideOwn = !!v; } });
   }
   function openSheetForm(o = null) {
     if (!canOps()) return; const g = (...x) => `<div class="g2">${x.join('')}</div>`, g3 = (...x) => `<div class="g3">${x.join('')}</div>`, shSel = (k, l) => `<div><label for="e_${k}">${l}</label><select id="e_${k}" data-f></select></div>`, lines = (k) => `<div id="e_rows${k}" style="margin-top:8px"></div><button type="button" id="e_add${k}">+ Add line</button>`, part = (t) => `<h3 class="shp">${t}</h3>`;
@@ -1907,7 +1909,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
       const fill = () => { if (isTrf()) return; const b = bankBy(e$(who).value) || (k === 'log' && !isGui() && driverOf(e$('guide').value) ? bankBy(e$('guide').value) : ''); if ((b || shBank[k]) && (!bank.value.trim() || bank.value === shBank[k])) bank.value = shBank[k] = b; };
       e$(who).addEventListener('input', fill); if (k === 'log') e$('guide').addEventListener('input', fill);
     });
-    shEd.gui = isGui(); shPicks(d.vtype || '', d.owner || ''); shLock(); shLists(); shBanks(); shChf(true); shOwnBank(true); shTotal(); dirty = false;
+    shEd.gui = isGui(); shPicks(d.vtype || '', d.owner || ''); shLock(); shLists(); shBanks(); shChf(true); shOwnBank(true); if (d.guideTel && d.guideTel === (isGui() ? (guideOf(d.guide) || {}).phone : telOf(d.guide))) { shMine.guideTel = d.guideTel; shMine.guideOwn = true; } shTotal(); dirty = false;
     $('e_x').onclick = () => { if (leaveForm()) { if (o && sheets.some((x) => x.id === o.id)) openSheet(sheets.find((x) => x.id === o.id)); else show('lw'); } };
     e$('tourNo').addEventListener('input', () => { shEd.typed = true; clearTimeout(shT); shT = setTimeout(tourLook, 300); }); e$('tourNo').addEventListener('change', () => tourLook(true));
     cbOn(e$('tourNo'), () => { const q = tourLine(e$('tourNo').value), l = q ? toursOf().filter((t) => t.k.includes(q)) : []; return l.length === 1 && l[0].k === q ? [] : l.map((t) => t.no); }, '', (n) => (toursOf().find((t) => t.k === tourLine(n)) || {}).name || '');
@@ -1973,11 +1975,11 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     if (k) {
       const s = sheets.filter((x) => tourKey(x.tourNo) === k).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)), b = (bookings || []).filter((x) => tourKey(x.tourNo) === k && x.type !== 'Cancellation').sort((a, c) => (c.updated || 0) - (a.updated || 0)), from = (key, l = s) => (l.find((x) => x[key]) || {})[key], own = trf ? [] : s.filter((x) => !!x.kGui === gui && !x.kTrf);
       const ins = b.filter((x) => isDate(x.checkin)), outs = ins.map((x) => new Date(Date.parse(x.checkin) + (Number(x.nights) || 0) * 864e5).toISOString().slice(0, 10)).sort(), p = b.map((x) => ['adults', 'children', 'infants'].reduce((t, n) => t + (Number(x[n]) || 0), 0)).find(Boolean);
-      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide', own), guideTel: gui ? from('guideTel', own) : '' }); const last = !gui && own.find((x) => x.vtype && x.owner); f.last = last;
+      Object.assign(f, { name: from('name'), arr: from('arr') || ins.map((x) => x.checkin).sort()[0], dep: from('dep') || outs[outs.length - 1], pax: from('pax') || (p ? String(p) : ''), nat: from('nat') || tourNat(asked), guide: from('guide', own), guideTel: from('guideTel', own) }); const last = !gui && own.find((x) => x.vtype && x.owner); f.last = last;
       if (!f.name) f.name = await findTour(asked); if (shEd !== ed || e$('tourNo').value !== asked || isGui() !== gui || isTrf() !== trf) return;
     }
     if (trf) shMine.tour = false; else if (f.last ? shMine.tour || (!e$('vtype').value && !e$('owner').value) : shMine.tour) { shPicks(f.last ? f.last.vtype : '', f.last ? f.last.owner : ''); shMine.tour = !!f.last; }
-    let any = false; ['name', 'arr', 'dep', 'pax', 'nat', 'guide', 'guideTel'].forEach((x) => { const el = e$(x), v = f[x] || ''; if (el.value && el.value !== shMine[x]) return; if (el.value !== v) { el.value = v; if (x === 'guide') el.dispatchEvent(new Event('input', { bubbles: true })); } shMine[x] = v; if (v) any = true; });
+    let any = false; ['name', 'arr', 'dep', 'pax', 'nat', 'guide', 'guideTel'].forEach((x) => { const el = e$(x), v = f[x] || ''; if (x === 'guideTel' && shMine.guideOwn) return; /* the registered number */ if (el.value && el.value !== shMine[x]) return; if (el.value !== v) { el.value = v; if (x === 'guide') el.dispatchEvent(new Event('input', { bubbles: true })); } shMine[x] = v; if (v) any = true; });
     const twin = k && sheets.filter((x) => tourKey(x.tourNo) === k).length; say('e_hint', [ed.note, any && 'Filled in from the tour number. Please check.', twin && `This tour number is already saved${twin > 1 ? ` ${twin} times` : ''} in the list. To change it, open that one and press Edit.`].filter(Boolean).join(' ')); shTotal();
   }
   $('e_form').onsubmit = async (e) => {
