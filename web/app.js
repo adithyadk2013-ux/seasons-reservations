@@ -1079,32 +1079,32 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     if (!canPay()) { supStop(); supStop = null; suppliers = []; supOn = null; return; }
     let off = () => {}, again;
     /* Refused until the database rules with the suppliers part are published. */
-    const watch = () => { off = F.onValue(at('suppliers'), (s) => { supOn = true; suppliers = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { const first = supOn !== false; supOn = false; suppliers = []; if (first) fresh(); again = setTimeout(watch, 5000); }); };
+    const watch = () => { off = F.onValue(at('suppliers'), (s) => { supOn = true; suppliers = Object.entries(s.val() || {}).map(([id, h]) => ({ ...h, id, ...(['Transfer vehicles', 'Vehicle owners'].includes(h.cat) ? { cat: VC } : {}) /* two categories before */ })).sort((a, b) => a.name.localeCompare(b.name)); fresh(); }, () => { const first = supOn !== false; supOn = false; suppliers = []; if (first) fresh(); again = setTimeout(watch, 5000); }); };
     supStop = () => { clearTimeout(again); off(); }; watch();
   }
   let uEdit = null, uNew = false, uSure = ''; /* like the hotels: the form is only there while a supplier is being added (uNew) or edited (uEdit) */
   /* The kinds of suppliers. uCat is the open one: '' shows all, NOCAT those saved before there were kinds. */
-  const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Transfer vehicles', 'Vehicle owners', 'Other'], NOCAT = 'No category yet';
+  const CATS = ['Chauffeur', 'Guides', 'Utility', 'Staff', 'Rent', 'Restaurants', 'Activities', 'Transfer vehicles and owners', 'Other'], VC = CATS[7], NOCAT = 'No category yet';
   /* newCats: the ones hosts added, shown before Other. */
   let newCats = [], ncSure = '';
   const cats = () => [...CATS.slice(0, -1), ...newCats.map((c) => c.name).filter((n) => !CATS.includes(n)), 'Other'], catOf = (h) => (cats().includes(h.cat) ? h.cat : NOCAT);
   let uCat = '';
   /* What the operation people registered shows with the suppliers too. It is only read here: it is changed in the registration it comes from.
-     A transfer vehicle is paid to its owner (pay). regMem keeps the lists until something changes. */
+     The vehicles stand with their owner, who is paid for them (cars: their numbers). regMem keeps the lists until something changes. */
   let regL = {}, regMem = {};
   function regs() {
     if (regMem.all) return regMem.all; const own = (t) => 'Owner: ' + t.name, V1 = 'Vehicle Registration';
-    regMem.all = [...vOwners.flatMap((o) => { const t = voTree(o); return [{ cat: 'Vehicle owners', from: V1, name: t.name, short: t.short, info: [t.phone], bank: t.bank }, ...t.cars.map((c) => ({ cat: 'Transfer vehicles', from: V1, name: c.no || c.type, pay: t.name, info: [c.no && c.type, own(t)], bank: t.bank })), ...t.drivers.map((d) => ({ cat: 'Chauffeur', from: V1, name: d.name, short: d.short, info: [own(t)], bank: d.bank }))]; }),
+    regMem.all = [...vOwners.flatMap((o) => { const t = voTree(o); return [{ cat: VC, from: V1, name: t.name, short: t.short, cars: t.cars.map((c) => c.no || c.type), info: [t.phone, t.cars.length && `Vehicle${t.cars.length > 1 ? 's' : ''}: ` + t.cars.map((c) => (c.no && c.type ? `${c.no} (${c.type})` : c.no || c.type)).join(', ')], bank: t.bank }, ...t.drivers.map((d) => ({ cat: 'Chauffeur', from: V1, name: d.name, short: d.short, info: [own(t)], bank: d.bank }))]; }),
       ...guides.map((g) => ({ cat: 'Guides', from: REGS.gui, name: g.name, short: g.short, info: [g.langs, g.phone], bank: bankIn(g, '') })), ...Object.entries(RG).flatMap(([k, R]) => (regL[R.list] || []).map((x) => ({ cat: R.cat, from: REGS[k], name: x.name, short: x.short, info: [x.place, x.phone], bank: bankIn(x, '') })))].filter((r) => r.name);
     return regMem.all;
   }
   /* The same as payees: one for each name, with every bank account that is saved for it. */
   function regPay(cat) {
     if (regMem[cat]) return regMem[cat]; const m = new Map();
-    regs().filter((r) => r.cat === cat).forEach((r) => { const n = r.pay || r.name, k = same(n); if (!m.has(k)) m.set(k, { name: n, short: [], banks: [] }); const x = m.get(k), s = r.pay ? r.name : r.short; if (s && !x.short.includes(s)) x.short.push(s); if (anyBank(r.bank) && !x.banks.some((b) => bankKeys.every((y) => b[y] === r.bank[y]))) x.banks.push(r.bank); });
+    regs().filter((r) => r.cat === cat).forEach((r) => { const k = same(r.name); if (!m.has(k)) m.set(k, { name: r.name, short: [], banks: [] }); const x = m.get(k); [r.short, ...(r.cars || [])].forEach((s) => { if (s && !x.short.includes(s)) x.short.push(s); }); if (anyBank(r.bank) && !x.banks.some((b) => bankKeys.every((y) => b[y] === r.bank[y]))) x.banks.push(r.bank); });
     regMem[cat] = [...m.values()].map((x) => ({ name: x.name, short: x.short.join(', '), cat, ...bankFields(x.banks) })); return regMem[cat];
   }
-  const regOf = (n, cat = '') => (same(n) && [cat, 'Vehicle owners', 'Chauffeur', 'Guides', 'Restaurants', 'Activities'].filter(Boolean).map((c) => regPay(c).find((r) => same(r.name) === same(n))).find(Boolean)) || null;
+  const regOf = (n, cat = '') => (same(n) && [cat, VC, 'Chauffeur', 'Guides', 'Restaurants', 'Activities'].filter(Boolean).map((c) => regPay(c).find((r) => same(r.name) === same(n))).find(Boolean)) || null;
   /* Keeps what is chosen, unless that category was deleted meanwhile. */
   function drawCats(now = $('u_cat').value) {
     const t = '<option value="">Choose...</option>' + cats().map((c) => `<option>${esc(c)}</option>`).join(''); if ($('u_cat').dataset.was !== t) $('u_cat').innerHTML = $('u_cat').dataset.was = t;
@@ -1184,7 +1184,7 @@ ${more.length ? `<div class="note">${many(more.length, 'hotel')} used in booking
     const shown = [...suppliers, ...regs()].sort((a, b) => a.name.localeCompare(b.name)), tabs = [['', 'All', shown.length], ...cats().map((c) => [c, c, shown.filter((h) => h.cat === c).length]), ...(left ? [[NOCAT, NOCAT, left]] : [])].map(([c, t, n]) => `<button type="button" data-c="${esc(c)}" aria-pressed="${uCat === c}">${esc(t)} (${n})</button>`).join('');
     if ($('u_cats').dataset.was !== tabs || !$('u_cats').firstChild) { const on = $('u_cats').contains(document.activeElement); $('u_cats').innerHTML = $('u_cats').dataset.was = tabs; if (on) $('u_cats').querySelector('[aria-pressed=true]').focus(); }
     const q = $('u_q').value.toLowerCase().trim(), banks = (h) => (h.from ? [h.bank].filter(anyBank) : accountsOf(h)), l = shown.filter((h) => !uCat || catOf(h) === uCat).filter((h) => !q || [h.name, h.short, ...(h.info || []), ...banks(h).map(bankLine)].join(' ').toLowerCase().includes(q));
-    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${uCat ? '' : `<span class="${catOf(h) === NOCAT ? 'bad' : 'uc'}">${esc(catOf(h))}</span><br>`}${h.from && h.info.some(Boolean) ? esc(h.info.filter(Boolean).join(' · ')) + '<br>' : ''}${banks(h).map((a, i, l) => `${h.pay ? 'Bank account of the owner' : 'Bank account'}${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div>${h.from ? `<small class="rgf">From ${h.from}</small></div>` : `<div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`}`).join('') || `<small style="color:var(--mu)">${q ? (uCat ? `No matches in ${esc(uCat)}. Press All to search everywhere.` : 'No matches.') : uCat ? `No suppliers in ${esc(uCat)} yet.` : 'No suppliers saved yet.'}</small>`;
+    $('ulist').innerHTML = l.map((h) => `<div class="ho"><div><strong>${esc(h.name)}${h.short ? ` (${esc(h.short)})` : ''}</strong><br><small>${uCat ? '' : `<span class="${catOf(h) === NOCAT ? 'bad' : 'uc'}">${esc(catOf(h))}</span><br>`}${h.from && h.info.some(Boolean) ? esc(h.info.filter(Boolean).join(' · ')) + '<br>' : ''}${banks(h).map((a, i, l) => `Bank account${l.length > 1 ? ' ' + (i + 1) : ''}: ${esc(bankLine(a))}`).join('<br>') || 'No bank details saved yet.'}</small></div>${h.from ? `<small class="rgf">From ${h.from}</small></div>` : `<div class="row"><button type="button" data-e="${esc(h.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(h.id)}">${uSure === h.id ? 'Sure?' : 'Delete'}</button>` : ''}</div></div>`}`).join('') || `<small style="color:var(--mu)">${q ? (uCat ? `No matches in ${esc(uCat)}. Press All to search everywhere.` : 'No matches.') : uCat ? `No suppliers in ${esc(uCat)} yet.` : 'No suppliers saved yet.'}</small>`;
   }
   $('bsup').onclick = () => { if (!canPay() || !leaveForm()) return; $('hw').textContent = $('tw').textContent = ''; closeSup(); show('uw'); drawSup(); };
   $('u_q').oninput = drawSup; $('u_back').onclick = () => show('lw'); $('u_x').onclick = () => { editSup(null); say('umsg', ''); };
