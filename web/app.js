@@ -291,7 +291,7 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     until('hotelDetails', () => { moreOn = true; fresh(); }, () => { const first = moreOn !== false; moreOn = false; if (first) fresh(); });
     /* The same for the hotels' bank details. */
     until('hotelBank', () => { bankOn = true; fresh(); }, () => { const first = bankOn !== false; bankOn = false; if (first) fresh(); });
-    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries(v[l] || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); guides = Object.entries(v.guides || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); vOwners = Object.entries(v.vehicleOwners || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
+    until('lists', (s) => { staffOn = true; const v = s.val() || {}; gone = v.deletedVouchers || {}; sift(); savedNames = Object.fromEntries(Object.keys(PICKS).map((l) => [l, Object.entries({ ...startOf(l), ...v[l] }).filter(([, c]) => !c.off).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name))])); drawPickList(); [noms, dmcNoms] = Object.keys(NLISTS).map((l) => Object.entries(v[l] || {}).map(([id, x]) => ({ id, name: x.name, code: x.code || '' })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))); drawNomSel(); guides = Object.entries(v.guides || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); vOwners = Object.entries(v.vehicleOwners || {}).map(([id, o]) => ({ ...o, id })).sort((a, b) => String(a.name).localeCompare(String(b.name))); sheets = Object.keys(OPL).flatMap((k) => Object.entries(v[OPL[k]] || {}).map(([id, o]) => oneFile({ ...o, id, kind: k }))); newCats = Object.entries(v.supplierCategories || {}).map(([id, c]) => ({ id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)); staff = Object.fromEntries(Object.keys(KINDS).map((k) => [k, Object.entries(v[k] || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => a.name.localeCompare(b.name))])); fresh(); }, () => { const first = staffOn !== false; staffOn = false; staff = {}; if (first) fresh(); });
     on('bookings', (v) => { allB = Object.entries(v).map(([id, b]) => ({ ...b, id, rooms: Object.values(b.rooms || {}).filter(Boolean) })); sift(); });
   }
   /* Something changed for everyone: bring this screen up to date, but never touch a form that is being filled in. */
@@ -613,6 +613,8 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     mealPlans: { k: 'basis', btn: 'mpnew', title: 'Meal plans', one: 'meal plan', ph: 'HB' },
     vehicleTypes: { btn: 'vtnew', title: 'Vehicle types', one: 'vehicle type', ph: 'Double cab', fixed: ['Car', 'Van', 'Mini coach', 'Coach', 'SUV'] },
   }, ROOMS = Object.keys(PICKS).filter((l) => PICKS[l].k);
+  /* The names a list starts with, until somebody changes one. A changed one is saved under its own id; a deleted one is saved as off, so it does not come back. */
+  const startOf = (l) => Object.fromEntries((PICKS[l].fixed || []).map((name, i) => ['start' + i, { name }]));
   let savedNames = {}, pickOn = null, pickEd = null, pickSure = '', boxNo = 0;
   const cleanPick = (v) => cut(String(v ?? '').replace(/\s+/g, ' '), 100), picksOf = (l) => savedNames[l] || [];
   const upper = (t) => t[0].toUpperCase() + t.slice(1);
@@ -628,25 +630,28 @@ ${mode === 'reset' ? '' : `<label for="a_pw">Password</label><input id="a_pw" ty
     const l = picksOf(pickOn), P = PICKS[pickOn];
     if (pickEd && !l.some((c) => c.id === pickEd)) { pickEd = null; $('rk_name').value = ''; }
     $('rk_go').textContent = pickEd ? 'Save changes' : 'Save ' + P.one;
-    $('rk_list').innerHTML = l.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${pickSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || `<div class="m">No ${P.title.toLowerCase()} saved yet.</div>`; if (P.fixed) $('rk_list').insertAdjacentHTML('beforeend', `<div class="m">Always in the list: ${P.fixed.join(', ')}.</div>`);
+    $('rk_list').innerHTML = l.map((c) => `<div class="xr"><span>${esc(c.name)}</span><span class="kb"><button type="button" data-e="${esc(c.id)}">Edit</button>${canRun() ? `<button type="button" class="d" data-d="${esc(c.id)}">${pickSure === c.id ? 'Sure?' : 'Delete'}</button>` : ''}</span></div>`).join('') || `<div class="m">No ${P.title.toLowerCase()} saved yet.</div>`;
   }
   Object.keys(PICKS).forEach((l) => { $(PICKS[l].btn).onclick = () => { if (pickOn === l) { pickForm(null); return; } pickForm(l); $('rk_name').focus(); }; });
   $('rk_x').onclick = () => pickForm(null);
   $('rkf').onsubmit = async (e) => {
     e.preventDefault(); if ($('rk_go').disabled) return;
-    const on = pickOn, name = cleanPick($('rk_name').value), id = pickEd, had = [...picksOf(on), ...(PICKS[on].fixed || []).map((n) => ({ name: n }))].find((c) => same(c.name) === same(name) && (!c.id || c.id !== id));
+    const on = pickOn, name = cleanPick($('rk_name').value), id = pickEd, was = picksOf(on).find((c) => c.id === id), had = picksOf(on).find((c) => same(c.name) === same(name) && c.id !== id);
     if (!name) { say('rk_msg', `Type the ${PICKS[on].one}.`, true); return; }
     if (had) { say('rk_msg', had.name + ' is already in the list.', true); return; }
     /* Emptied at once, so a name typed while this one is saving is never lost. */
     $('rk_go').disabled = true; pickEd = null; $('rk_name').value = ''; say('rk_msg', ''); drawPickList(); $('rk_name').focus();
-    try { await send(() => F.set(at('lists/' + on + '/' + (id || F.push(at('lists/' + on)).key)), { name })); if (pickOn) say('rk_msg', name + ' saved.'); }
+    /* A vehicle type with a new name gets it on the registered vehicles too. */
+    const up = { ['lists/' + on + '/' + (id || F.push(at('lists/' + on)).key)]: { name } }; let n = 0;
+    if (on === 'vehicleTypes' && was && was.name !== name) vOwners.forEach((o) => Object.keys(o).forEach((k) => { if (/^v\d+t$/.test(k) && same(o[k]) === same(was.name)) { up[`lists/vehicleOwners/${o.id}/${k}`] = name; n += 1; } }));
+    try { await send(() => F.update(F.ref(db, home), up)); if (pickOn) say('rk_msg', name + ' saved.' + (n ? ` Also changed on ${many(n, 'registered vehicle')}.` : '')); }
     catch (x) { if (pickOn === on && !$('rk_name').value) { $('rk_name').value = name; pickEd = id; drawPickList(); } if (pickOn) say('rk_msg', name + ' was not saved. ' + why(x), true); } finally { $('rk_go').disabled = false; }
   };
   $('rk_list').onclick = (e) => {
     const on = pickOn, { e: ed, d } = e.target.dataset, c = picksOf(on).find((x) => x.id === (ed || d)); if (!c) return;
     if (ed) { pickEd = ed; $('rk_name').value = c.name; say('rk_msg', ''); drawPickList(); $('rk_name').focus(); return; }
     if (pickSure !== d) { pickSure = d; drawPickList(); setTimeout(() => { if (pickSure === d) { pickSure = ''; drawPickList(); } }, 4000); return; }
-    pickSure = ''; send(() => F.remove(at('lists/' + on + '/' + d))).then(() => say('rk_msg', c.name + ' deleted from the list. Vouchers keep it.'), (x) => say('rk_msg', why(x), true));
+    pickSure = ''; send(() => (startOf(on)[d] ? F.set(at('lists/' + on + '/' + d), { name: c.name, off: '1' }) : F.remove(at('lists/' + on + '/' + d)))).then(() => say('rk_msg', c.name + ` deleted from the list. ${PICKS[on].k ? 'Vouchers' : 'Registered vehicles'} keep it.`), (x) => say('rk_msg', why(x), true));
   };
 
   /* A currency typed in an older booking, or none at all, stays as it was. */
@@ -1856,7 +1861,7 @@ ${noDate ? `<p class="rcap">${many(noDate, 'booking')} without a check-in date $
     return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
   }
   const uniq = (l) => { const had = new Set(); return l.filter((t) => same(t) && !had.has(same(t)) && had.add(same(t))); };
-  const vTypes = () => uniq([...PICKS.vehicleTypes.fixed, ...picksOf('vehicleTypes').map((c) => c.name), ...vOwners.flatMap((o) => voTree(o).cars.map((c) => c.type))]);
+  const vTypes = () => picksOf('vehicleTypes').map((c) => c.name);
   /* A box that can be typed in, with a list of the saved names under it. */
   const cbIn = (input) => `<div class="cb">${input.replace('<input', '<input role="combobox" aria-autocomplete="list" aria-expanded="false"')}<div class="hide" role="listbox" aria-label="Saved names"></div></div>`;
   function cbOn(box, names, none, short) { const c = combo(box, box.nextSibling, 'pick' + (boxNo += 1) + '_', names, (n) => { if (n) { box.value = n; box.dispatchEvent(new Event('input', { bubbles: true })); } c.shut(); }, none, short); box.onblur = c.shut; }
